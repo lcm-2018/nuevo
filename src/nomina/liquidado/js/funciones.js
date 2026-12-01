@@ -6,6 +6,7 @@ const tablenNominasEmpleados = crearDataTable(
         { data: 'descripcion' },
         { data: 'mes' },
         { data: 'tipo' },
+        { data: 'fecha' },
         { data: 'estado' },
         { data: 'accion' },
     ],
@@ -16,8 +17,8 @@ const tablenNominasEmpleados = crearDataTable(
         order: [[0, 'desc']],
         columnDefs: [
             { targets: [1, 2], className: 'text-wrap' },
-            { "orderable": false, "targets": [0, 5] },
-            { targets: [4], className: 'p-1' },
+            { "orderable": false, "targets": [0, 6] },
+            { targets: [5], className: 'p-1' },
         ],
         initComplete: function () {
             var api = this.api();
@@ -35,6 +36,7 @@ const tablenNominasEmpleados = crearDataTable(
         d.filter_descripcion = ValueInput('filter_descripcion');
         d.filter_mes = ValueInput('filter_mes');
         d.filter_tipo = ValueInput('filter_tipo');
+        d.filter_fecha = ValueInput('filter_fecha');
         d.filter_estado = ValueInput('filter_estado');
     },
     false

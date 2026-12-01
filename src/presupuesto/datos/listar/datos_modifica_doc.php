@@ -47,7 +47,7 @@ try {
                     WHERE `pto_presupuestos`.`id_pto` = `pto_mod`.`id_pto` 
                         AND `pto_presupuestos`.`id_vigencia` = $id_vigencia
                 )
-            ORDER BY `pto_mod`.`id_manu` ASC";
+            ORDER BY `pto_mod`.`fecha` DESC, `pto_mod`.`id_pto_mod` DESC";
     $rs = $cmd->query($sql);
     $listappto = $rs->fetchAll(PDO::FETCH_ASSOC);
     $rs->closeCursor();

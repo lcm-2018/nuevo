@@ -97,6 +97,7 @@ if (!empty($obj)) {
             'descripcion' => mb_strtoupper($o['descripcion']),
             'mes' => mb_strtoupper($o['nom_mes']),
             'tipo' => mb_strtoupper($o['tipo']),
+            'fecha' => '<div class="text-center">' . ($o['fecha'] ?? '') . '</div>',
             'estado' => '<div class="text-center">' . $estado . '</div>',
             'accion' => '<div class="text-center">' . $editar . $detalles . $imprimir1 . $imprimir2 . $imprimir3 . $dropdown_acciones . $reportes . '</div>',
         ];

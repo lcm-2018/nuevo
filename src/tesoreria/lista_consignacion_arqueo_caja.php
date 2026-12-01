@@ -77,6 +77,9 @@ try {
         order: [
             [1, 'desc']
         ],
+        columnDefs: [
+            { orderable: false, targets: 5 }
+        ],
         pageLength: 10
     });
     $('#tableArqueoCaja').wrap('<div class="overflow" />');
@@ -139,17 +142,40 @@ try {
         document.getElementById('id_tercero_filtro').value = '';
     }
 
+    function obtenerIdCtbDocConsignacion() {
+        const el = document.getElementById('id_ctb_doc');
+        return el ? (parseInt(el.value, 10) || 0) : 0;
+    }
+
+    function refrescarMovimientosYListaArqueo() {
+        // Refrescar movimientos contables en la página padre (con tfoot)
+        if ($.fn.DataTable.isDataTable('#tableMvtoContableDetallePag')) {
+            $('#tableMvtoContableDetallePag').DataTable().ajax.reload(function (json) {
+                var tfootData = json.tfoot;
+                var tfootHtml = '<tfoot><tr>';
+                $.each(tfootData, function (index, value) {
+                    tfootHtml += '<th>' + value + '</th>';
+                });
+                tfootHtml += '</tr></tfoot>';
+                $('#tableMvtoContableDetallePag').find('tfoot').remove();
+                $('#tableMvtoContableDetallePag').append(tfootHtml);
+            });
+        }
+        // Recargar el listado de pendientes
+        setTimeout(function () {
+            buscarArqueoCaja();
+        }, 1200);
+    }
+
     // ── Evento: asignar / desasignar arqueo al documento CTCB ────────────────
     // El id_ctb_doc del documento destino vive en la página padre
-    $(document).on('change', '.chk-doc', function () {
+    $(document).off('change.arqueoCaja', '.chk-doc').on('change.arqueoCaja', '.chk-doc', function () {
         const chk = this;
         const idArqueo = chk.value;
         // Buscar el id_ctb_doc en la página padre (lista_documentos_pag.php)
-        const idCtbDoc = document.getElementById('id_ctb_doc') ?
-            document.getElementById('id_ctb_doc').value :
-            0;
+        const idCtbDoc = obtenerIdCtbDocConsignacion();
 
-        if (!idCtbDoc || idCtbDoc <= 0) {
+        if (idCtbDoc <= 0) {
             mjeError('Error', 'No se encontró el documento de consignación (id_ctb_doc).');
             chk.checked = !chk.checked; // revertir
             return;
@@ -184,30 +210,96 @@ try {
                 function (res) {
                     if (res.status === 'ok') {
                         mje(res.msg);
-                        // Refrescar movimientos contables en la página padre (con tfoot)
-                        if ($.fn.DataTable.isDataTable('#tableMvtoContableDetallePag')) {
-                            $('#tableMvtoContableDetallePag').DataTable().ajax.reload(function (json) {
-                                var tfootData = json.tfoot;
-                                var tfootHtml = '<tfoot><tr>';
-                                $.each(tfootData, function (index, value) {
-                                    tfootHtml += '<th>' + value + '</th>';
-                                });
-                                tfootHtml += '</tr></tfoot>';
-                                $('#tableMvtoContableDetallePag').find('tfoot').remove();
-                                $('#tableMvtoContableDetallePag').append(tfootHtml);
-                            });
-                        }
-                        // Recargar el listado de pendientes
-                        setTimeout(function () {
-                            buscarArqueoCaja();
-                        }, 1200);
+                        refrescarMovimientosYListaArqueo();
                     } else {
                         mjeError('Error', res.msg);
                         chk.checked = !chk.checked; // revertir si falla
                     }
                 },
                 'json'
-            ).always(function () {
+            ).fail(function () {
+                mjeError('Error', 'No se pudo procesar la solicitud.');
+                chk.checked = !chk.checked;
+            }).always(function () {
+                ocultarOverlay();
+            });
+        });
+    });
+
+    // ── Evento masivo: seleccionar y asignar todos los registros filtrados ───
+    // Incluye registros en páginas no visibles del DataTable y respeta filtros aplicados
+    $(document).off('change.arqueoCaja', '#chkAllArqueo').on('change.arqueoCaja', '#chkAllArqueo', function () {
+        const chkAll = this;
+        const dt = $('#tableArqueoCaja').DataTable();
+        const $filteredChecks = $(dt.rows({ search: 'applied' }).nodes()).find('.chk-doc:not(:disabled)');
+
+        if (!chkAll.checked) {
+            $filteredChecks.prop('checked', false);
+            return;
+        }
+
+        const idCtbDoc = obtenerIdCtbDocConsignacion();
+        if (idCtbDoc <= 0) {
+            mjeError('Error', 'No se encontró el documento de consignación (id_ctb_doc).');
+            chkAll.checked = false;
+            return;
+        }
+
+        const idsArqueos = [];
+        $filteredChecks.each(function () {
+            const val = parseInt(this.value, 10);
+            if (val > 0) {
+                idsArqueos.push(val);
+            }
+        });
+
+        if (idsArqueos.length === 0) {
+            mjeError('Atención', 'No hay registros filtrados para seleccionar.');
+            chkAll.checked = false;
+            return;
+        }
+
+        $filteredChecks.prop('checked', true);
+
+        Swal.fire({
+            title: '¿Asignar ' + idsArqueos.length + ' arqueo(s)?',
+            text: 'Se vincularán todos los arqueos filtrados (' + idsArqueos.length + ') al documento de consignación y se generarán los movimientos contables.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#16a085',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Sí, continuar',
+            cancelButtonText: 'Cancelar'
+        }).then(function (result) {
+            if (!result.isConfirmed) {
+                $filteredChecks.prop('checked', false);
+                chkAll.checked = false;
+                return;
+            }
+
+            mostrarOverlay();
+            $.post(
+                ValueInput('host') + '/src/tesoreria/procesar/asignar_arqueo_consignacion.php', {
+                id_ctb_doc: idCtbDoc,
+                id_arqueos: JSON.stringify(idsArqueos),
+                accion: 'asignar_masivo'
+            },
+                function (res) {
+                    if (res.status === 'ok') {
+                        mje(res.msg);
+                        refrescarMovimientosYListaArqueo();
+                    } else {
+                        mjeError('Error', res.msg);
+                        $filteredChecks.prop('checked', false);
+                        chkAll.checked = false;
+                    }
+                },
+                'json'
+            ).fail(function () {
+                mjeError('Error', 'No se pudo procesar la asignación masiva.');
+                $filteredChecks.prop('checked', false);
+                chkAll.checked = false;
+            }).always(function () {
                 ocultarOverlay();
             });
         });
@@ -280,7 +372,12 @@ try {
                         <th class="bg-sofia">Tercero</th>
                         <th class="bg-sofia">DOC</th>
                         <th class="bg-sofia text-end">Valor</th>
-                        <th class="bg-sofia text-center">Acción</th>
+                        <th class="bg-sofia text-center">
+                            <div class="d-flex justify-content-center align-items-center gap-1">
+                                <input type="checkbox" id="chkAllArqueo" title="Seleccionar todos los registros filtrados">
+                                <label for="chkAllArqueo" class="mb-0" style="cursor: pointer;">Todos</label>
+                            </div>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>

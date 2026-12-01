@@ -397,20 +397,55 @@ function generarLiquidacion(
     $doceava_pn = $fs_pri_nav_ant > 0 ? round($fs_pri_nav_ant / 12, 0) : 0;
     $doceava_horas = $fs_prom_horas > 0 ? round($fs_prom_horas / 12, 0) : 0;
 
+    // Determinar qué factores salariales aplican según los conceptos con valor en LIQUIDACION
+    // y las fórmulas reales de liquidación de cada concepto.
+    $tiene_laborado   = $val_laborado > 0;
+    $tiene_grep_liq   = $g_representa_liq > 0;
+    $tiene_aux_tran   = $aux_tran_liq > 0;
+    $tiene_aux_alim   = $aux_alim_liq > 0;
+    $tiene_bsp        = $final_bsp > 0;
+    $tiene_vac_o_pvac = $final_vacacion > 0 || $final_prima_vac > 0;
+    $tiene_bon_recrea = $final_bon_recrea > 0;
+    $tiene_prima_serv = $final_prima > 0;
+    $tiene_prima_nav  = $final_prima_nav > 0;
+    $tiene_cesantias  = $final_ces > 0 || $final_ices > 0;
+    $tiene_recargos   = $horas_ext > 0;
+    $tiene_compensa   = $val_compensa > 0;
+    $tiene_indemniza  = $val_indemniza > 0;
+
+    $usa_salario = $tiene_laborado || $tiene_bsp || $tiene_vac_o_pvac || $tiene_bon_recrea
+        || $tiene_prima_serv || $tiene_prima_nav || $tiene_cesantias
+        || $tiene_recargos || $tiene_compensa || $tiene_indemniza;
+
+    $usa_grep = $tiene_grep_liq || $tiene_bsp || $tiene_vac_o_pvac
+        || $tiene_prima_serv || $tiene_prima_nav || $tiene_cesantias;
+
+    $usa_aux_trans = $tiene_aux_tran || $tiene_vac_o_pvac
+        || $tiene_prima_serv || $tiene_prima_nav || $tiene_cesantias;
+
+    $usa_aux_alim = $tiene_aux_alim || $tiene_vac_o_pvac
+        || $tiene_prima_serv || $tiene_prima_nav || $tiene_cesantias;
+
+    $usa_doceava_bsp = $tiene_vac_o_pvac || $tiene_prima_serv || $tiene_prima_nav || $tiene_cesantias;
+    $usa_doceava_ps  = $tiene_vac_o_pvac || $tiene_prima_nav || $tiene_cesantias;
+    $usa_doceava_pv  = $tiene_prima_nav || $tiene_cesantias;
+    $usa_doceava_pn  = $tiene_cesantias;
+    $usa_doceava_he  = $tiene_cesantias;
+
     $factores = [];
-    $factores[] = ['SUELDO BÁSICO', $fs_salario];
+    $factores[] = ['SUELDO BÁSICO', $usa_salario ? $fs_salario : 0];
 
     if ($fs_tiene_grep) {
-        $factores[] = ['GASTOS DE REPRESENTACIÓN', $fs_grep];
+        $factores[] = ['GASTOS DE REPRESENTACIÓN', $usa_grep ? $fs_grep : 0];
     }
 
-    $factores[] = ['SUBSIDIO DE TRANSPORTE', $fs_aux_trans];
-    $factores[] = ['SUBSIDIO DE ALIMENTACIÓN', $fs_aux_alim];
-    $factores[] = ['DOCEAVA PARTE ULT. PRIMA VAC', $doceava_pv];
-    $factores[] = ['DOCEAVA PARTE ULT. BONIFIC SERVICIOS', $doceava_bsp];
-    $factores[] = ['DOCEAVA PARTE ULT. PRIMA SERVICIOS', $doceava_ps];
-    $factores[] = ['DOCEAVA PARTE ULT. PRIMA NAV', $doceava_pn];
-    $factores[] = ['DOCEAVA PARTE ULT. Ho. Ex/RECARGOS', $doceava_horas];
+    $factores[] = ['SUBSIDIO DE TRANSPORTE', $usa_aux_trans ? $fs_aux_trans : 0];
+    $factores[] = ['SUBSIDIO DE ALIMENTACIÓN', $usa_aux_alim ? $fs_aux_alim : 0];
+    $factores[] = ['DOCEAVA PARTE ULT. PRIMA VAC', $usa_doceava_pv ? $doceava_pv : 0];
+    $factores[] = ['DOCEAVA PARTE ULT. BONIFIC SERVICIOS', $usa_doceava_bsp ? $doceava_bsp : 0];
+    $factores[] = ['DOCEAVA PARTE ULT. PRIMA SERVICIOS', $usa_doceava_ps ? $doceava_ps : 0];
+    $factores[] = ['DOCEAVA PARTE ULT. PRIMA NAV', $usa_doceava_pn ? $doceava_pn : 0];
+    $factores[] = ['DOCEAVA PARTE ULT. Ho. Ex/RECARGOS', $usa_doceava_he ? $doceava_horas : 0];
 
     $total_fs = array_sum(array_column($factores, 1));
 

@@ -31,6 +31,7 @@ $content = <<<HTML
                         <th><input type="text" class="form-control form-control-sm bg-input" placeholder="Descripción" id="filter_descripcion"></th>
                         <th><input type="text" class="form-control form-control-sm bg-input" placeholder="Mes" id="filter_mes"></th>
                         <th><input type="text" class="form-control form-control-sm bg-input" placeholder="Tipo" id="filter_tipo"></th>
+                        <th><input type="date" class="form-control form-control-sm bg-input" id="filter_fecha" title="Fecha"></th>
                         <th class="text-center">
                             <select class="form-select form-select-sm bg-input w-100" id="filter_estado" title="Estado de liquidación">
                                 <option value="">-- SELECCIONAR --</option>
@@ -50,6 +51,7 @@ $content = <<<HTML
                         <th class="text-center bg-sofia">DESCRIPCIÓN</th>
                         <th class="text-center bg-sofia">MES</th>
                         <th class="text-center bg-sofia">TIPO</th>
+                        <th class="text-center bg-sofia">FECHA</th>
                         <th class="text-center bg-sofia">ESTADO</th>
                         <th class="text-center bg-sofia">ACCIONES</th>
                     </tr>

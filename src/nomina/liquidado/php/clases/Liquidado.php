@@ -22,6 +22,48 @@ class Liquidado
     }
 
     /**
+     * Construye la cláusula WHERE y los parámetros para los filtros de búsqueda.
+     *
+     * @param array $array Filtros de búsqueda
+     * @return array{where: string, params: array}
+     */
+    private function buildWhere($array)
+    {
+        $where = '';
+        $params = [];
+        if (!empty($array)) {
+            if (isset($array['filter_descripcion']) && $array['filter_descripcion'] != '') {
+                $where .= " AND `nom_nominas`.`descripcion` LIKE :filter_descripcion";
+                $params[':filter_descripcion'] = "%{$array['filter_descripcion']}%";
+            }
+            if (isset($array['filter_mes']) && $array['filter_mes'] != '') {
+                $where .= " AND `nom_meses`.`nom_mes` LIKE :filter_mes";
+                $params[':filter_mes'] = "%{$array['filter_mes']}%";
+            }
+            if (isset($array['filter_tipo']) && $array['filter_tipo'] != '') {
+                $where .= " AND `nom_nominas`.`tipo` = :filter_tipo";
+                $params[':filter_tipo'] = $array['filter_tipo'];
+            }
+            if (isset($array['filter_fecha']) && $array['filter_fecha'] != '') {
+                $where .= " AND `nom_nominas`.`fecha` = :filter_fecha";
+                $params[':filter_fecha'] = $array['filter_fecha'];
+            }
+            if (isset($array['filter_estado'])) {
+                if ($array['filter_estado'] === '') {
+                    $where .= " AND `nom_nominas`.`estado` >= 0";
+                } else if ($array['filter_estado'] == 0) {
+                    $where .= " AND `nom_nominas`.`estado` = 0";
+                } else if ($array['filter_estado'] == 1) {
+                    $where .= " AND `nom_nominas`.`estado` = 1";
+                } else if ($array['filter_estado'] == 2) {
+                    $where .= " AND `nom_nominas`.`estado` >= 2";
+                }
+            }
+        }
+        return ['where' => $where, 'params' => $params];
+    }
+
+    /**
      * Obtiene los datos para la DataTable.
      *
      * @param int $start Índice de inicio para la paginación
@@ -38,44 +80,30 @@ class Liquidado
             $limit = "LIMIT $start, $length";
         }
 
-        $where = '';
-        if (!empty($array)) {
-            if (isset($array['filter_descripcion']) && $array['filter_descripcion'] != '') {
-                $where .= " AND `nom_nominas`.`descripcion` LIKE '%{$array['filter_descripcion']}%'";
-            }
-            if (isset($array['filter_mes']) && $array['filter_mes'] != '') {
-                $where .= " AND `nom_meses`.`nom_mes` LIKE '%{$array['filter_mes']}%'";
-            }
-            if (isset($array['filter_tipo']) && $array['filter_tipo'] != '') {
-                $where .= " AND `nom_nominas`.`tipo` = '{$array['filter_tipo']}'";
-            }
-            if (isset($array['filter_estado'])) {
-                if ($array['filter_estado'] === '') {
-                    $where .= " AND `nom_nominas`.`estado` >= 0";
-                } else if ($array['filter_estado'] == 0) {
-                    $where .= " AND `nom_nominas`.`estado` = 0";
-                } else if ($array['filter_estado'] == 1) {
-                    $where .= " AND `nom_nominas`.`estado` = 1";
-                } else if ($array['filter_estado'] == 2) {
-                    $where .= " AND `nom_nominas`.`estado` >= 2";
-                }
-            }
-        }
+        $filtro = $this->buildWhere($array);
+        $where = $filtro['where'];
         $vigencia = Sesion::Vigencia();
+        $col = intval($col);
+        $dir = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
 
         $sql = "SELECT
                     `nom_nominas`.`id_nomina`
                     , `nom_nominas`.`descripcion`
                     , `nom_meses`.`nom_mes`
                     , `nom_nominas`.`tipo`
+                    , `nom_nominas`.`fecha`
                     , `nom_nominas`.`estado`
                 FROM
                     `nom_nominas`
                     INNER JOIN `nom_meses` 
                         ON (`nom_nominas`.`mes` = `nom_meses`.`codigo`)
-                WHERE (`nom_nominas`.`vigencia` = '$vigencia' $where)
+                WHERE (`nom_nominas`.`vigencia` = :vigencia $where)
                 ORDER BY $col $dir $limit";
         $stmt = $this->conexion->prepare($sql);
+        $stmt->bindValue(':vigencia', $vigencia);
+        foreach ($filtro['params'] as $param => $value) {
+            $stmt->bindValue($param, $value);
+        }
         $stmt->execute();
         $datos = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $stmt->closeCursor();
@@ -91,29 +119,8 @@ class Liquidado
      */
     public function getRegistrosFilter($array)
     {
-        $where = '';
-        if (!empty($array)) {
-            if (isset($array['filter_descripcion']) && $array['filter_descripcion'] != '') {
-                $where .= " AND `nom_nominas`.`descripcion` LIKE '%{$array['filter_descripcion']}%'";
-            }
-            if (isset($array['filter_mes']) && $array['filter_mes'] != '') {
-                $where .= " AND `nom_meses`.`nom_mes` LIKE '%{$array['filter_mes']}%'";
-            }
-            if (isset($array['filter_tipo']) && $array['filter_tipo'] != '') {
-                $where .= " AND `nom_nominas`.`tipo` = '{$array['filter_tipo']}'";
-            }
-            if (isset($array['filter_estado'])) {
-                if ($array['filter_estado'] === '') {
-                    $where .= " AND `nom_nominas`.`estado` >= 0";
-                } else if ($array['filter_estado'] == 0) {
-                    $where .= " AND `nom_nominas`.`estado` = 0";
-                } else if ($array['filter_estado'] == 1) {
-                    $where .= " AND `nom_nominas`.`estado` = 1";
-                } else if ($array['filter_estado'] == 2) {
-                    $where .= " AND `nom_nominas`.`estado` >= 2";
-                }
-            }
-        }
+        $filtro = $this->buildWhere($array);
+        $where = $filtro['where'];
         $vigencia = Sesion::Vigencia();
 
         $sql = "SELECT
@@ -122,8 +129,12 @@ class Liquidado
                     `nom_nominas`
                     INNER JOIN `nom_meses` 
                         ON (`nom_nominas`.`mes` = `nom_meses`.`codigo`)
-                WHERE (`nom_nominas`.`vigencia` = '$vigencia' $where)";
+                WHERE (`nom_nominas`.`vigencia` = :vigencia $where)";
         $stmt = $this->conexion->prepare($sql);
+        $stmt->bindValue(':vigencia', $vigencia);
+        foreach ($filtro['params'] as $param => $value) {
+            $stmt->bindValue($param, $value);
+        }
         $stmt->execute();
         $registro = $stmt->fetch(PDO::FETCH_ASSOC);
         $stmt->closeCursor();

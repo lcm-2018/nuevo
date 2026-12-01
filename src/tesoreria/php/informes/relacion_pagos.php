@@ -24,6 +24,208 @@ function calcularDV($nit)
     return $residuo;
 }
 
+/**
+ * Une valores concatenados de múltiples documentos NCXP sin duplicados usando ' - '.
+ */
+function combinarValoresNcxpRP(array $ncxpIds, array $valoresPorNcxp): string
+{
+    if (count($ncxpIds) === 1) {
+        $onlyId = reset($ncxpIds);
+        return (string) ($valoresPorNcxp[$onlyId] ?? '');
+    }
+
+    $unicos = [];
+    foreach ($ncxpIds as $idNcxp) {
+        $raw = (string) ($valoresPorNcxp[$idNcxp] ?? '');
+        if ($raw === '') {
+            continue;
+        }
+        foreach (explode(' - ', $raw) as $item) {
+            $item = trim($item);
+            if ($item !== '') {
+                $unicos[$item] = true;
+            }
+        }
+    }
+
+    if (empty($unicos)) {
+        return '';
+    }
+
+    $lista = array_keys($unicos);
+    sort($lista, SORT_STRING);
+    return implode(' - ', $lista);
+}
+
+/**
+ * Obtiene municipios (ctb_causa_costos) y cuentas débito > 0 (ctb_libaux)
+ * de documentos tipo 3 con código NCXP para las filas de relación de pagos.
+ */
+function obtenerDatosNcxpRelacionPagos(PDO $cmd, array $datos): array
+{
+    $vacio = [
+        'mpio_causacion' => [],
+        'cta_causacion'  => [],
+        'mpio_egreso'    => [],
+        'cta_egreso'     => [],
+    ];
+    if (empty($datos)) {
+        return $vacio;
+    }
+
+    $idsCausacion     = [];
+    $idsEgresoSinCaus = [];
+
+    foreach ($datos as $row) {
+        $idCaus = intval($row['id_causacion'] ?? 0);
+        $idEg   = intval($row['id_egreso'] ?? 0);
+        if ($idCaus > 0) {
+            $idsCausacion[$idCaus] = $idCaus;
+        } elseif ($idEg > 0) {
+            $idsEgresoSinCaus[$idEg] = $idEg;
+        }
+    }
+
+    $causNcxpValidas = [];
+    if (!empty($idsCausacion)) {
+        foreach (array_chunk(array_values($idsCausacion), 500) as $chunk) {
+            $inList = implode(',', array_map('intval', $chunk));
+            $sqlVal = "SELECT d.id_ctb_doc
+                       FROM ctb_doc d
+                       INNER JOIN ctb_fuente f ON d.id_tipo_doc = f.id_doc_fuente
+                       WHERE d.id_ctb_doc IN ($inList)
+                         AND (d.id_tipo_doc = 3 OR f.cod = 'NCXP')
+                         AND d.estado > 0";
+            $rsVal = $cmd->query($sqlVal);
+            if ($rsVal) {
+                while ($r = $rsVal->fetch(PDO::FETCH_ASSOC)) {
+                    $idDoc = intval($r['id_ctb_doc']);
+                    $causNcxpValidas[$idDoc] = $idDoc;
+                }
+                $rsVal->closeCursor();
+            }
+        }
+    }
+
+    $egresoToNcxp = [];
+    if (!empty($idsEgresoSinCaus)) {
+        foreach (array_chunk(array_values($idsEgresoSinCaus), 500) as $chunk) {
+            $inList = implode(',', array_map('intval', $chunk));
+            $sqlRel = "SELECT DISTINCT
+                            rel.id_doc_mov,
+                            doc_ncxp.id_ctb_doc AS id_ncxp
+                       FROM (
+                           SELECT d.id_ctb_doc AS id_doc_mov, d.id_ctb_doc_tipo3 AS id_ncxp
+                           FROM ctb_doc d
+                           WHERE d.id_ctb_doc IN ($inList)
+                             AND d.id_ctb_doc_tipo3 IS NOT NULL
+                             AND d.id_ctb_doc_tipo3 > 0
+                           UNION
+                           SELECT trpc.id_doc_pag AS id_doc_mov, trpc.id_doc_cop AS id_ncxp
+                           FROM tes_rel_pag_cop trpc
+                           WHERE trpc.id_doc_pag IN ($inList)
+                             AND trpc.id_doc_cop IS NOT NULL
+                             AND trpc.id_doc_cop > 0
+                       ) AS rel
+                       INNER JOIN ctb_doc AS doc_ncxp ON rel.id_ncxp = doc_ncxp.id_ctb_doc
+                       INNER JOIN ctb_fuente AS f_ncxp ON doc_ncxp.id_tipo_doc = f_ncxp.id_doc_fuente
+                       WHERE (doc_ncxp.id_tipo_doc = 3 OR f_ncxp.cod = 'NCXP')
+                         AND doc_ncxp.estado > 0";
+            $rsRel = $cmd->query($sqlRel);
+            if ($rsRel) {
+                while ($r = $rsRel->fetch(PDO::FETCH_ASSOC)) {
+                    $idMov  = intval($r['id_doc_mov']);
+                    $idNcxp = intval($r['id_ncxp']);
+                    if ($idMov > 0 && $idNcxp > 0) {
+                        $egresoToNcxp[$idMov][$idNcxp] = $idNcxp;
+                    }
+                }
+                $rsRel->closeCursor();
+            }
+        }
+    }
+
+    $allNcxpIds = $causNcxpValidas;
+    foreach ($egresoToNcxp as $ncxpSet) {
+        foreach ($ncxpSet as $idNcxp) {
+            $allNcxpIds[$idNcxp] = $idNcxp;
+        }
+    }
+
+    if (empty($allNcxpIds)) {
+        return $vacio;
+    }
+
+    try {
+        $cmd->exec("SET SESSION group_concat_max_len = 65536");
+    } catch (PDOException $e) {
+        // Ignorar si no tiene permisos para ajustar la variable de sesión
+    }
+
+    $municipiosNcxp = [];
+    $cuentasNcxp    = [];
+
+    foreach (array_chunk(array_values($allNcxpIds), 500) as $chunk) {
+        $inNcxp = implode(',', array_map('intval', $chunk));
+
+        $sqlMpio = "SELECT
+                        cc.id_ctb_doc,
+                        GROUP_CONCAT(DISTINCT tm.nom_municipio ORDER BY tm.nom_municipio SEPARATOR ' - ') AS municipios
+                    FROM ctb_causa_costos cc
+                    INNER JOIN far_centrocosto_area fca ON cc.id_area_cc = fca.id_area
+                    INNER JOIN tb_centrocostos tc ON tc.id_centro = fca.id_centrocosto
+                    INNER JOIN tb_sedes ts ON fca.id_sede = ts.id_sede
+                    INNER JOIN tb_municipios tm ON ts.id_municipio = tm.id_municipio
+                    WHERE cc.id_ctb_doc IN ($inNcxp)
+                    GROUP BY cc.id_ctb_doc";
+        $rsMpio = $cmd->query($sqlMpio);
+        if ($rsMpio) {
+            while ($r = $rsMpio->fetch(PDO::FETCH_ASSOC)) {
+                $municipiosNcxp[intval($r['id_ctb_doc'])] = (string) ($r['municipios'] ?? '');
+            }
+            $rsMpio->closeCursor();
+        }
+
+        $sqlCtas = "SELECT
+                        l.id_ctb_doc,
+                        GROUP_CONCAT(DISTINCT p.cuenta ORDER BY p.cuenta SEPARATOR ' - ') AS cuentas
+                    FROM ctb_libaux l
+                    INNER JOIN ctb_pgcp p ON l.id_cuenta = p.id_pgcp
+                    WHERE l.id_ctb_doc IN ($inNcxp)
+                      AND IFNULL(l.debito, 0) > 0
+                    GROUP BY l.id_ctb_doc";
+        $rsCtas = $cmd->query($sqlCtas);
+        if ($rsCtas) {
+            while ($r = $rsCtas->fetch(PDO::FETCH_ASSOC)) {
+                $cuentasNcxp[intval($r['id_ctb_doc'])] = (string) ($r['cuentas'] ?? '');
+            }
+            $rsCtas->closeCursor();
+        }
+    }
+
+    $mpioCausacion = [];
+    $ctaCausacion  = [];
+    foreach ($causNcxpValidas as $idCaus) {
+        $mpioCausacion[$idCaus] = $municipiosNcxp[$idCaus] ?? '';
+        $ctaCausacion[$idCaus]  = $cuentasNcxp[$idCaus] ?? '';
+    }
+
+    $mpioEgreso = [];
+    $ctaEgreso  = [];
+    foreach ($egresoToNcxp as $idEg => $ncxpSet) {
+        $ncxpList = array_values($ncxpSet);
+        $mpioEgreso[$idEg] = combinarValoresNcxpRP($ncxpList, $municipiosNcxp);
+        $ctaEgreso[$idEg]  = combinarValoresNcxpRP($ncxpList, $cuentasNcxp);
+    }
+
+    return [
+        'mpio_causacion' => $mpioCausacion,
+        'cta_causacion'  => $ctaCausacion,
+        'mpio_egreso'    => $mpioEgreso,
+        'cta_egreso'     => $ctaEgreso,
+    ];
+}
+
 // extraigo las variables que llegan por post
 $fecha_inicial = $_POST['fec_ini'];
 $fecha_corte   = $_POST['fec_fin'];
@@ -148,6 +350,10 @@ WHERE
 
 // ─── Construir la consulta final según las opciones marcadas ──────────────────
 $cmd = \Config\Clases\Conexion::getConexion();
+$mpio_causacion = [];
+$cta_causacion  = [];
+$mpio_egreso    = [];
+$cta_egreso     = [];
 try {
     if ($pto == 1 && $egr_man == 1) {
         // Ambos: UNION ordenada por fecha
@@ -165,6 +371,12 @@ try {
     $datos = $res->fetchAll();
     $res->closeCursor();
     unset($res);
+
+    $ncxp_info      = obtenerDatosNcxpRelacionPagos($cmd, $datos);
+    $mpio_causacion = $ncxp_info['mpio_causacion'];
+    $cta_causacion  = $ncxp_info['cta_causacion'];
+    $mpio_egreso    = $ncxp_info['mpio_egreso'];
+    $cta_egreso     = $ncxp_info['cta_egreso'];
 
     // ── Si desc_det=1: cargar retenciones detalladas por causación ────────────
     // id_retencion_tipo: 1=Ret.fuente, 2=Ret.IVA, 3=Ret.ICA, 4=Sobretasa, 5=Estampillas, 6=Otras
@@ -238,6 +450,8 @@ $tipos_col = [
                 <th>Deducciones</th>
             <?php endif; ?>
             <th>Val. Neto</th>
+            <th>Municipios</th>
+            <th>Cuentas</th>
         </tr>
     </thead>
     <tbody id="tbRelacionPagos">
@@ -320,7 +534,17 @@ $tipos_col = [
                     echo '<td style="text-align:right; border:#A9A9A9 1px solid;">' . number_format($deduccion, 2) . '</td>';
                 }
 
+                if ($id_caus) {
+                    $municipios_row = $mpio_causacion[$id_caus] ?? '';
+                    $cuentas_row    = $cta_causacion[$id_caus] ?? '';
+                } else {
+                    $municipios_row = $mpio_egreso[$id_eg] ?? '';
+                    $cuentas_row    = $cta_egreso[$id_eg] ?? '';
+                }
+
                 echo '<td style="text-align:right; border:#A9A9A9 1px solid;">' . number_format($val_neto, 2) . '</td>
+                    <td style="text-align:left; border:#A9A9A9 1px solid;">' . htmlspecialchars(mb_strtoupper((string) $municipios_row), ENT_QUOTES, 'UTF-8') . '</td>
+                    <td style="text-align:center; border:#A9A9A9 1px solid; mso-number-format:\@;">' . htmlspecialchars((string) $cuentas_row, ENT_QUOTES, 'UTF-8') . '</td>
                 </tr>';
             }
         }
@@ -338,6 +562,8 @@ $tipos_col = [
                 <td style="text-align:right; border:#A9A9A9 1px solid;"><?php echo number_format($total_deducciones, 2); ?></td>
             <?php endif; ?>
             <td style="text-align:right; border:#A9A9A9 1px solid;"><?php echo number_format($total_neto, 2); ?></td>
+            <td style="border:#A9A9A9 1px solid;"></td>
+            <td style="border:#A9A9A9 1px solid;"></td>
         </tr>
     </tfoot>
 </table>

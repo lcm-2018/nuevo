@@ -10,6 +10,9 @@ if (!isset($_SESSION['user'])) {
 include '../../../../config/autoloader.php';
 include '../../../financiero/consultas.php';
 include 'funciones_generales.php';
+require_once dirname(__DIR__, 3) . '/common/php/clases/XlsxStreamWriter.php';
+
+use Src\Common\Php\Clases\XlsxStreamWriter;
 
 $cmd = \Config\Clases\Conexion::getConexion();
 
@@ -37,25 +40,6 @@ $sede_principal = $datos_sedes['sede_principal'];
 $bd_principal = $cmd->query("SELECT DATABASE()")->fetchColumn();
 
 /**
- * Limpia saltos de línea y caracteres de control para evitar filas partidas en Excel,
- * y escribe la fila en CSV compatible con PHP 8.4+.
- */
-function escribirFilaCsv($output, array $campos): void
-{
-    foreach ($campos as &$valor) {
-        if (is_string($valor)) {
-            $valor = trim(str_replace(["\r\n", "\r", "\n", "\t", "\v", "\f", "\0"], ' ', $valor));
-        }
-    }
-    unset($valor);
-    if (PHP_VERSION_ID >= 70400) {
-        fputcsv($output, $campos, ',', '"', '');
-    } else {
-        fputcsv($output, $campos, ',', '"');
-    }
-}
-
-/**
  * Resuelve la cuenta de detalle destino (coincidencia exacta o por prefijo).
  */
 function resolverCuentaDestino(string $cuenta, array $cuentasIdx, array $prefijosDesc): ?string
@@ -70,6 +54,186 @@ function resolverCuentaDestino(string $cuenta, array $cuentasIdx, array $prefijo
         }
     }
     return null;
+}
+
+/**
+ * Une valores concatenados de múltiples documentos NCXP sin duplicados usando ' - '.
+ *
+ * @param array<int, string> $valoresPorNcxp
+ */
+function combinarValoresNcxp(array $ncxpIds, array $valoresPorNcxp, bool $ordenar = true): string
+{
+    if (count($ncxpIds) === 1) {
+        $onlyId = reset($ncxpIds);
+        return (string) ($valoresPorNcxp[$onlyId] ?? '');
+    }
+
+    $unicos = [];
+    foreach ($ncxpIds as $idNcxp) {
+        $raw = (string) ($valoresPorNcxp[$idNcxp] ?? '');
+        if ($raw === '') {
+            continue;
+        }
+        foreach (explode(' - ', $raw) as $item) {
+            $item = trim($item);
+            if ($item !== '') {
+                $unicos[$item] = true;
+            }
+        }
+    }
+
+    if (empty($unicos)) {
+        return '';
+    }
+
+    $lista = array_keys($unicos);
+    if ($ordenar) {
+        sort($lista, SORT_STRING);
+    }
+    return implode(' - ', $lista);
+}
+
+/**
+ * Obtiene municipios (ctb_causa_costos) y cuentas débito > 0 (ctb_libaux)
+ * de documentos tipo 3 con código NCXP (directos o relacionados desde pagos).
+ *
+ * @return array{0: array<int, string>, 1: array<int, string>}
+ */
+function obtenerDatosNcxpPorDocumentos(PDO $cmdSede, array $movimientos): array
+{
+    if (empty($movimientos)) {
+        return [[], []];
+    }
+
+    $docToNcxp = [];
+    $nonNcxpDocIds = [];
+
+    foreach ($movimientos as $mov) {
+        $idDoc = (int) ($mov['id_ctb_doc'] ?? 0);
+        if ($idDoc <= 0) {
+            continue;
+        }
+        $idTipoDoc = (int) ($mov['id_tipo_doc'] ?? 0);
+        $codTipoDoc = strtoupper(trim((string) ($mov['cod_tipo_doc'] ?? '')));
+
+        if ($idTipoDoc === 3 || $codTipoDoc === 'NCXP') {
+            $docToNcxp[$idDoc][$idDoc] = $idDoc;
+        } else {
+            $nonNcxpDocIds[$idDoc] = $idDoc;
+        }
+    }
+
+    if (!empty($nonNcxpDocIds)) {
+        foreach (array_chunk(array_values($nonNcxpDocIds), 500) as $chunk) {
+            $inList = implode(',', array_map('intval', $chunk));
+            $sqlRel = "SELECT DISTINCT
+                            rel.id_doc_mov,
+                            doc_ncxp.id_ctb_doc AS id_ncxp
+                        FROM (
+                            SELECT d.id_ctb_doc AS id_doc_mov, d.id_ctb_doc_tipo3 AS id_ncxp
+                            FROM ctb_doc d
+                            WHERE d.id_ctb_doc IN ($inList)
+                              AND d.id_ctb_doc_tipo3 IS NOT NULL
+                              AND d.id_ctb_doc_tipo3 > 0
+                            UNION
+                            SELECT ppd.id_ctb_doc AS id_doc_mov, pcd.id_ctb_doc AS id_ncxp
+                            FROM pto_pag_detalle ppd
+                            INNER JOIN pto_cop_detalle pcd ON ppd.id_pto_cop_det = pcd.id_pto_cop_det
+                            WHERE ppd.id_ctb_doc IN ($inList)
+                              AND pcd.id_ctb_doc IS NOT NULL
+                              AND pcd.id_ctb_doc > 0
+                            UNION
+                            SELECT trpc.id_doc_pag AS id_doc_mov, trpc.id_doc_cop AS id_ncxp
+                            FROM tes_rel_pag_cop trpc
+                            WHERE trpc.id_doc_pag IN ($inList)
+                              AND trpc.id_doc_cop IS NOT NULL
+                              AND trpc.id_doc_cop > 0
+                        ) AS rel
+                        INNER JOIN ctb_doc AS doc_ncxp ON rel.id_ncxp = doc_ncxp.id_ctb_doc
+                        INNER JOIN ctb_fuente AS f_ncxp ON doc_ncxp.id_tipo_doc = f_ncxp.id_doc_fuente
+                        WHERE (doc_ncxp.id_tipo_doc = 3 OR f_ncxp.cod = 'NCXP')
+                          AND doc_ncxp.estado > 0";
+            $rsRel = $cmdSede->query($sqlRel);
+            if ($rsRel) {
+                while ($row = $rsRel->fetch(PDO::FETCH_ASSOC)) {
+                    $idMov = (int) $row['id_doc_mov'];
+                    $idNcxp = (int) $row['id_ncxp'];
+                    if ($idMov > 0 && $idNcxp > 0) {
+                        $docToNcxp[$idMov][$idNcxp] = $idNcxp;
+                    }
+                }
+                $rsRel->closeCursor();
+            }
+        }
+    }
+
+    $allNcxpIds = [];
+    foreach ($docToNcxp as $ncxpSet) {
+        foreach ($ncxpSet as $idNcxp) {
+            $allNcxpIds[$idNcxp] = $idNcxp;
+        }
+    }
+
+    if (empty($allNcxpIds)) {
+        return [[], []];
+    }
+
+    try {
+        $cmdSede->exec("SET SESSION group_concat_max_len = 65536");
+    } catch (PDOException $e) {
+        // Ignorar si no tiene permisos para ajustar la variable de sesión
+    }
+
+    $municipiosNcxp = [];
+    $cuentasNcxp = [];
+
+    foreach (array_chunk(array_values($allNcxpIds), 500) as $chunk) {
+        $inNcxp = implode(',', array_map('intval', $chunk));
+
+        $sqlMpio = "SELECT
+                        cc.id_ctb_doc,
+                        GROUP_CONCAT(DISTINCT tm.nom_municipio ORDER BY tm.nom_municipio SEPARATOR ' - ') AS municipios
+                    FROM ctb_causa_costos cc
+                    INNER JOIN far_centrocosto_area fca ON cc.id_area_cc = fca.id_area
+                    INNER JOIN tb_centrocostos tc ON tc.id_centro = fca.id_centrocosto
+                    INNER JOIN tb_sedes ts ON fca.id_sede = ts.id_sede
+                    INNER JOIN tb_municipios tm ON ts.id_municipio = tm.id_municipio
+                    WHERE cc.id_ctb_doc IN ($inNcxp)
+                    GROUP BY cc.id_ctb_doc";
+        $rsMpio = $cmdSede->query($sqlMpio);
+        if ($rsMpio) {
+            while ($row = $rsMpio->fetch(PDO::FETCH_ASSOC)) {
+                $municipiosNcxp[(int) $row['id_ctb_doc']] = (string) ($row['municipios'] ?? '');
+            }
+            $rsMpio->closeCursor();
+        }
+
+        $sqlCtas = "SELECT
+                        l.id_ctb_doc,
+                        GROUP_CONCAT(DISTINCT p.cuenta ORDER BY p.cuenta SEPARATOR ' - ') AS cuentas
+                    FROM ctb_libaux l
+                    INNER JOIN ctb_pgcp p ON l.id_cuenta = p.id_pgcp
+                    WHERE l.id_ctb_doc IN ($inNcxp)
+                      AND IFNULL(l.debito, 0) > 0
+                    GROUP BY l.id_ctb_doc";
+        $rsCtas = $cmdSede->query($sqlCtas);
+        if ($rsCtas) {
+            while ($row = $rsCtas->fetch(PDO::FETCH_ASSOC)) {
+                $cuentasNcxp[(int) $row['id_ctb_doc']] = (string) ($row['cuentas'] ?? '');
+            }
+            $rsCtas->closeCursor();
+        }
+    }
+
+    $municipiosPorDoc = [];
+    $cuentasPorDoc = [];
+    foreach ($docToNcxp as $idDoc => $ncxpSet) {
+        $ncxpList = array_values($ncxpSet);
+        $municipiosPorDoc[$idDoc] = combinarValoresNcxp($ncxpList, $municipiosNcxp);
+        $cuentasPorDoc[$idDoc] = combinarValoresNcxp($ncxpList, $cuentasNcxp);
+    }
+
+    return [$municipiosPorDoc, $cuentasPorDoc];
 }
 
 try {
@@ -128,25 +292,36 @@ try {
     $cmd = null;
 
     $reg = 0;
+    // Ocultar por ahora columnas de Municipios y Cuentas (cambiar a true para mostrarlas)
+    $mostrar_ncxp_extra = false;
 
-    $filename = "reporte_" . date("Y-m-d_H-i-s") . ".csv";
-
-    // Encabezados HTTP para forzar la descarga
-    header("Content-Type: text/csv; charset=UTF-8");
-    header("Content-Disposition: attachment; filename=\"$filename\"");
-    header("Pragma: no-cache");
-    header("Expires: 0");
-
-    // Abrir salida directa y escribir BOM UTF-8 para que Excel interprete tildes y ñ correctamente
-    $output = fopen("php://output", "w");
-    fwrite($output, "\xEF\xBB\xBF");
+    $filename = "reporte_" . date("Y-m-d_H-i-s") . ".xlsx";
+    $xlsx = new XlsxStreamWriter('Libros Auxiliares');
+    $columnWidths = [
+        0 => 18, // Sede
+        1 => 12, // Fecha
+        2 => 16, // Tipo Documento
+        3 => 14, // Documento
+        4 => 16, // Referencia
+        5 => 36, // Tercero
+        6 => 16, // CC/nit
+        7 => 65, // Detalle
+        8 => 16, // Debito
+        9 => 16, // Credito
+        10 => 16, // Saldo
+    ];
+    if ($mostrar_ncxp_extra) {
+        $columnWidths[11] = 28; // Municipios
+        $columnWidths[12] = 30; // Cuentas
+    }
+    $xlsx->setColumnWidths($columnWidths);
 
     // Escribir encabezados generales del reporte SIEMPRE (para evitar que descargue un archivo vacío si no hay datos)
-    escribirFilaCsv($output, ["ENTIDAD", $razhd]);
-    escribirFilaCsv($output, ["NIT", $nithd]);
-    escribirFilaCsv($output, ["REPORTE", "LIBROS AUXILIARES"]);
-    escribirFilaCsv($output, ["FECHA INICIAL", $fec_ini]);
-    escribirFilaCsv($output, ["FECHA FINAL", $fec_fin]);
+    $xlsx->addRow(["ENTIDAD", $razhd], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(["NIT", $nithd], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(["REPORTE", "LIBROS AUXILIARES"], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(["FECHA INICIAL", $fec_ini], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(["FECHA FINAL", $fec_fin], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
 
     $movimientosPorCuenta = [];
     $saldosPorCuenta = [];
@@ -171,6 +346,7 @@ try {
         }
 
         $sqlMovimientos = "SELECT
+                    ctb_doc.id_ctb_doc,
                     DATE_FORMAT(ctb_doc.fecha, '%Y-%m-%d') AS fecha,
                     ctb_pgcp.cuenta,
                     ctb_libaux.id_tercero_api,
@@ -253,15 +429,37 @@ try {
                     $rs->bindValue($param, $value, PDO::PARAM_STR);
                 }
                 $rs->execute();
+                $sedeMovs = [];
                 while ($mov = $rs->fetch(PDO::FETCH_ASSOC)) {
                     $destino = resolverCuentaDestino((string) $mov['cuenta'], $cuentasIdx, $prefijosDesc);
                     if ($destino !== null) {
                         $mov['nom_sede'] = $sede['nom_sede'];
-                        $movimientosPorCuenta[$destino][] = $mov;
+                        $mov['_destino'] = $destino;
+                        $sedeMovs[] = $mov;
                     }
                 }
                 $rs->closeCursor();
                 unset($rs);
+
+                $municipiosPorDoc = [];
+                $cuentasPorDoc = [];
+                if ($mostrar_ncxp_extra) {
+                    try {
+                        [$municipiosPorDoc, $cuentasPorDoc] = obtenerDatosNcxpPorDocumentos($cmd_sede, $sedeMovs);
+                    } catch (PDOException $e) {
+                        error_log("Error consultando municipios/cuentas NCXP en sede {$sede['nom_sede']}: " . $e->getMessage());
+                    }
+                }
+
+                foreach ($sedeMovs as $mov) {
+                    $idDoc = (int) ($mov['id_ctb_doc'] ?? 0);
+                    $mov['municipios'] = $municipiosPorDoc[$idDoc] ?? '';
+                    $mov['cuentas'] = $cuentasPorDoc[$idDoc] ?? '';
+                    $destino = $mov['_destino'];
+                    unset($mov['_destino']);
+                    $movimientosPorCuenta[$destino][] = $mov;
+                }
+                unset($sedeMovs, $municipiosPorDoc, $cuentasPorDoc);
 
                 $rsSaldos = $cmd_sede->prepare($sqlSaldos);
                 $rsSaldos->bindValue(':fec_ini', $fec_ini, PDO::PARAM_STR);
@@ -344,13 +542,22 @@ try {
 
         // (Los encabezados generales fueron movidos fuera de este ciclo)
         $reg++;
-        escribirFilaCsv($output, ["CUENTA", strval($obj_c['cuenta'] . ' - ' . $obj_c['nombre'])]);
-        escribirFilaCsv($output, []);
+        $xlsx->addRow(["CUENTA", strval($obj_c['cuenta'] . ' - ' . $obj_c['nombre'])], XlsxStreamWriter::STYLE_BOLD);
+        $xlsx->addRow([]);
         $headers = ["Sede", "Fecha", "Tipo Documento", "Documento", "Referencia", "Tercero", "CC/nit", "Detalle", "Debito", "Credito", "Saldo"];
-        escribirFilaCsv($output, $headers);
+        if ($mostrar_ncxp_extra) {
+            $headers[] = "Municipios";
+            $headers[] = "Cuentas";
+        }
+        $xlsx->addRow($headers, XlsxStreamWriter::STYLE_HEADER);
 
         $saldo_cuenta = $saldo_inicial;
-        escribirFilaCsv($output, ["", "", "", "", "", "", "", "Saldo inicial:", "", "", number_format($saldo_cuenta, 2, ".", "")]);
+        $rowSaldoInicial = ["", "", "", "", "", "", "", "Saldo inicial:", "", "", round((float) $saldo_cuenta, 2)];
+        if ($mostrar_ncxp_extra) {
+            $rowSaldoInicial[] = "";
+            $rowSaldoInicial[] = "";
+        }
+        $xlsx->addRow($rowSaldoInicial, XlsxStreamWriter::STYLE_BOLD);
 
         foreach ($obj_informe as $obj) {
             $primer_caracter = substr($obj['cuenta'], 0, 1);
@@ -362,25 +569,29 @@ try {
             }
 
             $row = [
-                $obj['nom_sede'] ?? '',
-                $obj['fecha'] ?? '',
-                $obj['cod_tipo_doc'] ?? '',
-                $obj['id_manu'] ?? '',
-                mb_strtoupper($obj['forma_pago'] ?? ''),
-                mb_strtoupper($obj['nom_tercero'] ?? ''),
-                $obj['nit_tercero'] ?? '',
-                mb_strtoupper($obj['detalle'] ?? ''),
-                number_format($obj['debito'], 2, ".", ""),
-                number_format($obj['credito'], 2, ".", ""),
-                number_format($saldo_cuenta, 2, ".", "")
+                (string) ($obj['nom_sede'] ?? ''),
+                (string) ($obj['fecha'] ?? ''),
+                (string) ($obj['cod_tipo_doc'] ?? ''),
+                (string) ($obj['id_manu'] ?? ''),
+                mb_strtoupper((string) ($obj['forma_pago'] ?? '')),
+                mb_strtoupper((string) ($obj['nom_tercero'] ?? '')),
+                (string) ($obj['nit_tercero'] ?? ''),
+                mb_strtoupper((string) ($obj['detalle'] ?? '')),
+                round((float) $obj['debito'], 2),
+                round((float) $obj['credito'], 2),
+                round((float) $saldo_cuenta, 2)
             ];
-            escribirFilaCsv($output, $row);
+            if ($mostrar_ncxp_extra) {
+                $row[] = mb_strtoupper((string) ($obj['municipios'] ?? ''));
+                $row[] = (string) ($obj['cuentas'] ?? '');
+            }
+            $xlsx->addRow($row);
 
             $total_deb += $obj['debito'];
             $total_cre += $obj['credito'];
         }
 
-        escribirFilaCsv($output, [
+        $rowTotales = [
             "",
             "",
             "",
@@ -389,15 +600,22 @@ try {
             "",
             "",
             "Totales",
-            number_format($total_deb, 2, ".", ""),
-            number_format($total_cre, 2, ".", ""),
-            number_format($saldo_cuenta, 2, ".", "")
-        ]);
-        escribirFilaCsv($output, []);
+            round((float) $total_deb, 2),
+            round((float) $total_cre, 2),
+            round((float) $saldo_cuenta, 2)
+        ];
+        if ($mostrar_ncxp_extra) {
+            $rowTotales[] = "";
+            $rowTotales[] = "";
+        }
+        $xlsx->addRow($rowTotales, XlsxStreamWriter::STYLE_BOLD);
+        $xlsx->addRow([]);
     }
 
-    fclose($output);
+    $xlsx->download($filename);
     exit;
-} catch (PDOException $e) {
-    echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
+} catch (Throwable $e) {
+    echo ($e instanceof PDOException && $e->getCode() == 2002)
+        ? 'Sin Conexión a Mysql (Error: 2002)'
+        : 'Error: ' . $e->getMessage();
 }

@@ -642,7 +642,7 @@
                 dataType: "json",
             },
             columns: [{ data: "num" }, { data: "fecha" }, { data: "documento" }, { data: "numero" }, { data: "valor" }, { data: "botones" }],
-            order: [[0, "asc"]],
+            order: [[1, "desc"]],
         });
         $("#tableModPresupuesto").wrap('<div class="overflow" />');
 

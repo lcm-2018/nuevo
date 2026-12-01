@@ -2265,7 +2265,7 @@ class Liquidacion
                     $valTotIncap = 0;
                     $filtro = $incapacidades[$id_empleado] ?? [];
                     if (!empty($filtro)) {
-                        $response = $this->LiquidaIncapacidad($filtro, $param, $novedad);
+                        $response = $this->LiquidaIncapacidad($filtro, $param, $novedad, $mes);
                         $valTotIncap = $response['valor'];
                         if (!$response['insert']) {
                             throw new Exception("Incapacidades: {$response['msg']}");
@@ -2967,7 +2967,7 @@ class Liquidacion
         return $response;
     }
 
-    public function LiquidaIncapacidad($filtro, $param, $novedad)
+    public function LiquidaIncapacidad($filtro, $param, $novedad, $mes = null)
     {
         $response = [
             'msg' => '',
@@ -2976,13 +2976,32 @@ class Liquidacion
         ];
 
         $valDia = $param['salario'] / 30;
+        $totalDiasMes = array_sum(array_map('intval', array_column($filtro, 'dias')));
+        $diasAcumulados = 0;
+        $totalItems = count($filtro);
+        $indice = 0;
 
         foreach ($filtro as $f) {
+            $indice++;
             $idIncap = $f['id_incapacidad'];
             $idTipo = $f['id_tipo'];
             $categoria = $f['categoria'];
             $liquidado = $f['liq'];
-            $dias = $f['dias'];
+            $diasRaw = (int) $f['dias'];
+
+            // Convención comercial de 30 días: máximo 30 días en meses de 31 días
+            // y 30 días en febrero cuando cubre el mes completo (28 o 29 días).
+            if (intval($mes) === 2 && $totalDiasMes >= 28 && $indice === $totalItems) {
+                $dias = max(0, 30 - $diasAcumulados);
+            } else {
+                $dias = min($diasRaw, max(0, 30 - $diasAcumulados));
+            }
+            $diasAcumulados += $dias;
+
+            if ($dias <= 0) {
+                continue;
+            }
+
             $pEmpresa = $pEps = $pArl = 0;
             if ($idTipo == 2 || $idTipo == 3) {
                 $pArl = Valores::Redondear($valDia * $dias);
