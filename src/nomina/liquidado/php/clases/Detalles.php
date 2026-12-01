@@ -222,7 +222,7 @@ class Detalles
                             INNER JOIN `nom_contratos_empleados` 
                                 ON (`nom_liq_salario`.`id_contrato` = `nom_contratos_empleados`.`id_contrato_emp`)
                             LEFT JOIN `nom_cargo_empleado` 
-                                ON (`nom_contratos_empleados`.`id_cargo` = `nom_cargo_empleado`.`id_cargo`)
+                                ON (COALESCE(`nom_liq_salario`.`id_cargo`, `nom_contratos_empleados`.`id_cargo`) = `nom_cargo_empleado`.`id_cargo`)
                         WHERE (`nom_liq_salario`.`id_nomina` = :id_nomina AND `nom_liq_salario`.`estado` = 1)
                         GROUP BY `nom_liq_salario`.`id_empleado`),
                     `paraf` AS 
@@ -389,7 +389,7 @@ class Detalles
                     INNER JOIN `nom_contratos_empleados` AS `nce`
                         ON `nce`.`id_contrato_emp` = `nls`.`id_contrato`
                     INNER JOIN `nom_cargo_empleado` AS `nca`
-                        ON `nca`.`id_cargo` = `nce`.`id_cargo`
+                        ON `nca`.`id_cargo` = COALESCE(`nls`.`id_cargo`, `nce`.`id_cargo`)
                     LEFT JOIN `nom_liq_segsocial_empdo` AS `nlse`
                         ON `nlse`.`id_empleado` = `nls`.`id_empleado` AND `nlse`.`id_nomina` = `nls`.`id_nomina` AND `nlse`.`estado` = 1
                     LEFT JOIN `nom_liq_parafiscales` AS `nlp`
@@ -445,7 +445,7 @@ class Detalles
                             INNER JOIN `nom_contratos_empleados` 
                             ON (`nom_liq_salario`.`id_contrato` = `nom_contratos_empleados`.`id_contrato_emp`)
                             LEFT JOIN `nom_cargo_empleado` 
-                            ON (`nom_contratos_empleados`.`id_cargo` = `nom_cargo_empleado`.`id_cargo`)
+                            ON (COALESCE(`nom_liq_salario`.`id_cargo`, `nom_contratos_empleados`.`id_cargo`) = `nom_cargo_empleado`.`id_cargo`)
                         WHERE (`nom_liq_salario`.`id_nomina` = :id_nomina AND `nom_liq_salario`.`estado` = 1)
                         GROUP BY `nom_liq_salario`.`id_empleado`)
                     SELECT 
@@ -483,7 +483,7 @@ class Detalles
                             INNER JOIN `nom_contratos_empleados` 
                             ON (`nom_liq_salario`.`id_contrato` = `nom_contratos_empleados`.`id_contrato_emp`)
                             LEFT JOIN `nom_cargo_empleado` 
-                            ON (`nom_contratos_empleados`.`id_cargo` = `nom_cargo_empleado`.`id_cargo`)
+                            ON (COALESCE(`nom_liq_salario`.`id_cargo`, `nom_contratos_empleados`.`id_cargo`) = `nom_cargo_empleado`.`id_cargo`)
                         WHERE (`nom_liq_salario`.`id_nomina` = :id_nomina AND `nom_liq_salario`.`estado` = 1)
                         GROUP BY `nom_liq_salario`.`id_empleado`)
                     SELECT 
@@ -2655,7 +2655,7 @@ DEDUCCIONES;
                     INNER JOIN `nom_contratos_empleados` AS `nce`
                         ON `nce`.`id_contrato_emp` = `nls`.`id_contrato`
                     INNER JOIN `nom_cargo_empleado` AS `nca`
-                        ON `nca`.`id_cargo` = `nce`.`id_cargo`
+                        ON `nca`.`id_cargo` = COALESCE(`nls`.`id_cargo`, `nce`.`id_cargo`)
                     LEFT JOIN (
                         SELECT t1.id_empleado, t1.id_ccosto, t2.cant_ccosto
                         FROM `nom_ccosto_empleado` t1
@@ -2747,7 +2747,7 @@ DEDUCCIONES;
                         SELECT `s2`.`id_empleado`, MAX(`cg`.`descripcion_carg`) AS `descripcion_carg`
                         FROM `nom_liq_salario` AS `s2`
                         INNER JOIN `nom_contratos_empleados` AS `ce` ON (`s2`.`id_contrato` = `ce`.`id_contrato_emp`)
-                        LEFT JOIN `nom_cargo_empleado` AS `cg` ON (`ce`.`id_cargo` = `cg`.`id_cargo`)
+                        LEFT JOIN `nom_cargo_empleado` AS `cg` ON (COALESCE(`s2`.`id_cargo`, `ce`.`id_cargo`) = `cg`.`id_cargo`)
                         WHERE `s2`.`id_nomina` = :id_nomina AND `s2`.`estado` = 1
                         GROUP BY `s2`.`id_empleado`
                     ) AS `cargo` ON (`e`.`id_empleado` = `cargo`.`id_empleado`)

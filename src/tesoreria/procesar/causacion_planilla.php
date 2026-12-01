@@ -248,13 +248,13 @@ if ($num_cajas === 1) {
                     SUM(`nlp`.`val_comfam`) AS `valor`
                 FROM `nom_liq_parafiscales` AS `nlp`
                 INNER JOIN (
-                    SELECT `id_empleado`, MAX(`id_contrato`) AS `id_contrato`
+                    SELECT `id_empleado`, MAX(`id_contrato`) AS `id_contrato`, MAX(`id_cargo`) AS `id_cargo`
                     FROM `nom_liq_salario`
                     WHERE `id_nomina` = ? AND `estado` = 1
                     GROUP BY `id_empleado`
                 ) AS `sal` ON `sal`.`id_empleado` = `nlp`.`id_empleado`
                 INNER JOIN `nom_contratos_empleados` AS `nce` ON `nce`.`id_contrato_emp` = `sal`.`id_contrato`
-                INNER JOIN `nom_cargo_empleado` AS `nca` ON `nca`.`id_cargo` = `nce`.`id_cargo`
+                INNER JOIN `nom_cargo_empleado` AS `nca` ON `nca`.`id_cargo` = COALESCE(`sal`.`id_cargo`, `nce`.`id_cargo`)
                 INNER JOIN `nom_empleado` AS `ne` ON `ne`.`id_empleado` = `nlp`.`id_empleado`
                 LEFT JOIN `tb_sedes` AS `s` ON `s`.`id_sede` = `ne`.`sede_emp`
                 LEFT JOIN `tb_municipios` AS `m` ON `m`.`id_municipio` = `s`.`id_municipio`

@@ -38,15 +38,18 @@ $datos = [];
 if (!empty($obj)) {
     foreach ($obj as $o) {
         $id = $o['id_salario'];
-        $actualizar = $eliminar = '';
+        $actualizar = $eliminar = $cambiarCargo = '';
+        if ($permisos->PermisosUsuario($opciones, 5101, 2) || $permisos->PermisosUsuario($opciones, 5101, 3) || $id_rol == 1) {
+            $cambiarCargo = '<button data-id="' . $o['id_contrato_emp'] . '" class="btn btn-outline-success btn-xs rounded-circle shadow me-1 cambiar_cargo" title="Cambiar Cargo (Historial)"><span class="fas fa-briefcase fa-sm"></span></button>';
+        }
         if ($permisos->PermisosUsuario($opciones, 5101, 3) || $id_rol == 1) {
-            $actualizar = '<button data-id="' . $id . '" class="btn btn-outline-primary btn-xs rounded-circle shadow me-1 actualizar" title="Actualizar Empleado"><span class="fas fa-pencil-alt fa-sm"></span></button>';
+            $actualizar = '<button data-id="' . $id . '" class="btn btn-outline-primary btn-xs rounded-circle shadow me-1 actualizar" title="Actualizar Contrato"><span class="fas fa-pencil-alt fa-sm"></span></button>';
         }
         if ($permisos->PermisosUsuario($opciones, 5101, 4) || $id_rol == 1) {
-            $eliminar = '<button data-id="' . $o['id_contrato_emp'] . '" class="btn btn-outline-danger btn-xs rounded-circle shadow me-1 eliminar" title="Eliminar Empleado"><span class="fas fa-trash-alt fa-sm"></span></button>';
+            $eliminar = '<button data-id="' . $o['id_contrato_emp'] . '" class="btn btn-outline-danger btn-xs rounded-circle shadow me-1 eliminar" title="Eliminar Contrato"><span class="fas fa-trash-alt fa-sm"></span></button>';
         }
         if ($o['estado'] == 0) {
-            $actualizar = $eliminar = '';
+            $actualizar = $eliminar = $cambiarCargo = '';
         }
         $estado = $o['estado'] == 1 ? '<i class="fas fa-toggle-on fa-lg text-success" title="Activo"></i>' : '<i class="fas fa-toggle-off fa-lg text-secondary" title="Inactivo"></i>';
         if ($o['estado'] == 1) {
@@ -56,9 +59,10 @@ if (!empty($obj)) {
             'id'      => $id,
             'inicia'   => $o['fec_inicio'],
             'termina'  => $o['fec_fin'],
+            'cargo'    => htmlspecialchars((string) ($o['descripcion_carg'] ?? ''), ENT_QUOTES, 'UTF-8'),
             'salario'  => $pesos->Pesos($o['salario_basico']),
             'estado'  => '<div class="text-center">' . $estado . '</div>',
-            'acciones' => '<div class="text-center">' . $actualizar . $eliminar . '</div>',
+            'acciones' => '<div class="text-center">' . $cambiarCargo . $actualizar . $eliminar . '</div>',
         ];
     }
 }

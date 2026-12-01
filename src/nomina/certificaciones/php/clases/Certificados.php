@@ -304,7 +304,7 @@ class Certificados
                 LEFT JOIN `nom_contratos_empleados` ce2
                     ON ce2.`id_contrato_emp` = ce.`id_contrato`
                 LEFT JOIN `nom_cargo_empleado` nc
-                    ON nc.`id_cargo` = ce2.`id_cargo`
+                    ON nc.`id_cargo` = COALESCE(ce.`id_cargo`, ce2.`id_cargo`)
                 WHERE t.`id_tercero_api` = :id_tercero
                 LIMIT 1";
         $stmt = $this->conexion->prepare($sql);
@@ -313,6 +313,55 @@ class Certificados
         $dato = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
         $stmt->closeCursor();
         return $dato;
+    }
+
+    /**
+     * Obtiene el historial cronológico de cargos de un empleado (opcionalmente filtrado por rango de fechas).
+     *
+     * @param int         $id_empleado ID del empleado
+     * @param string|null $fecha_ini   Fecha inicio de filtro (Y-m-d)
+     * @param string|null $fecha_fin   Fecha fin de filtro (Y-m-d)
+     * @return array
+     */
+    public function getHistorialCargosEmpleado(int $id_empleado, ?string $fecha_ini = null, ?string $fecha_fin = null): array
+    {
+        if ($id_empleado <= 0) {
+            return [];
+        }
+
+        $where = '';
+        $params = [':id_empleado' => $id_empleado];
+        if (!empty($fecha_ini) && !empty($fecha_fin)) {
+            $where .= " AND `ncc`.`fec_inicio` <= :fecha_fin AND (`ncc`.`fec_fin` IS NULL OR `ncc`.`fec_fin` >= :fecha_ini)";
+            $params[':fecha_ini'] = $fecha_ini;
+            $params[':fecha_fin'] = $fecha_fin;
+        }
+
+        $sql = "SELECT
+                    `ncc`.`id_cargo_ctt`,
+                    `ncc`.`id_contrato`,
+                    `ncc`.`id_cargo`,
+                    `nc`.`descripcion_carg` AS `cargo`,
+                    `nc`.`grado`,
+                    `ncc`.`fec_inicio`,
+                    `ncc`.`fec_fin`,
+                    `ncc`.`observacion`
+                FROM `nom_contratos_cargos` AS `ncc`
+                INNER JOIN `nom_cargo_empleado` AS `nc`
+                    ON (`nc`.`id_cargo` = `ncc`.`id_cargo`)
+                WHERE `ncc`.`id_empleado` = :id_empleado
+                  AND `ncc`.`estado` = 1
+                  {$where}
+                ORDER BY `ncc`.`fec_inicio` ASC, `ncc`.`id_cargo_ctt` ASC";
+
+        $stmt = $this->conexion->prepare($sql);
+        foreach ($params as $key => $val) {
+            $stmt->bindValue($key, $val, is_int($val) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->execute();
+        $datos = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $stmt->closeCursor();
+        return $datos;
     }
 
     /**

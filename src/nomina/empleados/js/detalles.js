@@ -5,6 +5,7 @@ const tableContratosEmpleado = crearDataTable(
         { data: 'id' },
         { data: 'inicia' },
         { data: 'termina' },
+        { data: 'cargo' },
         { data: 'salario' },
         { data: 'estado' },
         { data: 'acciones' }
@@ -27,6 +28,39 @@ const tableContratosEmpleado = crearDataTable(
     {
         pageLength: 10,
         order: [[0, 'desc']],
+    },
+    function (d) {
+        d.id_empleado = document.querySelector('#id_empleado').value;
+    },
+);
+
+const tableCargosEmpleado = crearDataTable(
+    '#tableCargosEmpleado',
+    'lista_contratos_cargos.php',
+    [
+        { data: 'id' },
+        { data: 'contrato' },
+        { data: 'cargo' },
+        { data: 'inicia' },
+        { data: 'termina' },
+        { data: 'observacion' },
+        { data: 'estado' },
+        { data: 'acciones' }
+    ],
+    [
+        {
+            text: plus,
+            className: 'btn btn-success btn-sm shadow',
+            titleAttr: 'Registrar cambio de cargo en contrato',
+            action: function (e, dt, node, config) {
+                mostrarOverlay();
+                VerFormulario('../php/controladores/contratos_cargos.php', 'form', { id: 0, id_empleado: ValueInput('id_empleado') }, 'modalForms', 'bodyModal', 'tamModalForms', '');
+            }
+        }
+    ],
+    {
+        pageLength: 10,
+        order: [[3, 'desc']],
     },
     function (d) {
         d.id_empleado = document.querySelector('#id_empleado').value;
@@ -565,6 +599,9 @@ const tableViaticos = crearDataTable(
     },
 );
 
+tableCargosEmpleado.on('init', function () {
+    BuscaDataTable(tableCargosEmpleado);
+});
 tableIncapacidades.on('init', function () {
     BuscaDataTable(tableIncapacidades);
 });
@@ -627,8 +664,15 @@ tableViaticos.on('init', function () {
 
 if (document.querySelector('#tableContratosEmpleado')) {
     document.querySelector('#tableContratosEmpleado').addEventListener('click', function (event) {
+        const btnCambiarCargo = event.target.closest('.cambiar_cargo');
         const btnActualizar = event.target.closest('.actualizar');
         const btnEliminar = event.target.closest('.eliminar');
+
+        if (btnCambiarCargo) {
+            mostrarOverlay();
+            const idContrato = btnCambiarCargo.dataset.id;
+            VerFormulario('../php/controladores/contratos_cargos.php', 'form', { id: 0, id_empleado: ValueInput('id_empleado'), id_contrato: idContrato }, 'modalForms', 'bodyModal', 'tamModalForms', '');
+        }
 
         if (btnActualizar) {
             mostrarOverlay();
@@ -641,6 +685,47 @@ if (document.querySelector('#tableContratosEmpleado')) {
             EliminaRegistro('../php/controladores/contratos.php', id, tableContratosEmpleado);
         }
 
+    });
+}
+
+if (document.querySelector('#tableCargosEmpleado')) {
+    document.querySelector('#tableCargosEmpleado').addEventListener('click', function (event) {
+        const btnActualizar = event.target.closest('.actualizar');
+        const btnEliminar = event.target.closest('.eliminar');
+
+        if (btnActualizar) {
+            mostrarOverlay();
+            const id = btnActualizar.dataset.id;
+            VerFormulario('../php/controladores/contratos_cargos.php', 'form', { id: id, id_empleado: ValueInput('id_empleado') }, 'modalForms', 'bodyModal', 'tamModalForms', '');
+        }
+
+        if (btnEliminar) {
+            const id = btnEliminar.dataset.id;
+            Swal.fire(Confir).then((result) => {
+                if (result.isConfirmed) {
+                    mostrarOverlay();
+                    var data = new FormData();
+                    data.append('action', 'del');
+                    data.append('id', id);
+                    data.append('id_empleado', ValueInput('id_empleado'));
+                    SendPost('../php/controladores/contratos_cargos.php', data).then((response) => {
+                        if (response.status === 'ok') {
+                            mje('Proceso realizado correctamente!');
+                            tableCargosEmpleado.ajax.reload(null, false);
+                            tableContratosEmpleado.ajax.reload(null, false);
+                            const badge = document.getElementById('badgeCargoEmpleado');
+                            if (badge && typeof response.cargo === 'string') {
+                                badge.innerHTML = '<i class="fas fa-briefcase me-1"></i>' + response.cargo;
+                            }
+                        } else {
+                            mjeError('Error!', response.msg);
+                        }
+                    }).finally(() => {
+                        ocultarOverlay();
+                    });
+                }
+            });
+        }
     });
 }
 
@@ -964,6 +1049,7 @@ document.getElementById('modalForms').addEventListener('click', function (event)
                         if (response.status === 'ok') {
                             mje('Guardado correctamente!');
                             tableContratosEmpleado.ajax.reload(null, false);
+                            tableCargosEmpleado.ajax.reload(null, false);
                             $('#modalForms').modal('hide');
                         } else {
                             mjeError('Error!', response.msg);
@@ -972,6 +1058,38 @@ document.getElementById('modalForms').addEventListener('click', function (event)
                         ocultarOverlay();
                     });
 
+                }
+                break;
+            case 'btnGuardaContratoCargo':
+                if (ValueInput('id_contrato_cargo_hid') === '0' || ValueInput('id_contrato_cargo_hid') === '') {
+                    MuestraError('slcContratoCargo', 'Seleccione un contrato válido');
+                } else if (ValueInput('slcCargoHistorial') === '0' || ValueInput('slcCargoHistorial') === '') {
+                    MuestraError('slcCargoHistorial', 'Seleccione un cargo');
+                } else if (ValueInput('datFecIniciaCargo') === '') {
+                    MuestraError('datFecIniciaCargo', 'Ingrese la fecha de inicio del cargo');
+                } else if (ValueInput('datFecFinCargo') !== '' && ValueInput('datFecIniciaCargo') > ValueInput('datFecFinCargo')) {
+                    MuestraError('datFecFinCargo', 'La fecha fin del cargo no puede ser menor a la fecha de inicio');
+                } else {
+                    mostrarOverlay();
+                    var data = Serializa('formContratoCargo');
+                    data.append('id_empleado', ValueInput('id_empleado'));
+                    data.append('action', data.get('id') == '0' ? 'add' : 'edit');
+                    SendPost('../php/controladores/contratos_cargos.php', data).then((response) => {
+                        if (response.status === 'ok') {
+                            mje('Guardado correctamente!');
+                            tableCargosEmpleado.ajax.reload(null, false);
+                            tableContratosEmpleado.ajax.reload(null, false);
+                            const badge = document.getElementById('badgeCargoEmpleado');
+                            if (badge && typeof response.cargo === 'string') {
+                                badge.innerHTML = '<i class="fas fa-briefcase me-1"></i>' + response.cargo;
+                            }
+                            $('#modalForms').modal('hide');
+                        } else {
+                            mjeError('Error!', response.msg);
+                        }
+                    }).finally(() => {
+                        ocultarOverlay();
+                    });
                 }
                 break;
             case 'btnGuardarSegSocial':

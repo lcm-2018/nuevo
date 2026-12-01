@@ -8,7 +8,10 @@ if (!isset($_SESSION['user'])) {
     exit();
 }
 
-$id_facno = isset($_POST['id']) ? $_POST['id'] : exit('Acción no permitida');
+$id_facno = isset($_POST['id']) ? intval($_POST['id']) : exit('Acción no permitida');
+if ($id_facno <= 0) {
+    exit('Acción no permitida');
+}
 $vigencia = $_SESSION['vigencia'];
 $id_empresa = 1;
 $response['status'] = 'error';
@@ -216,27 +219,63 @@ try {
 } catch (PDOException $e) {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
 }
+$tipo_documento = 'ReverseCreditNote';
+$pref = 'NC' . substr($resolucion['prefijo'], 0, 2);
+$entorno = $resolucion['entorno'];
 try {
     $new = true;
+    $id_soporte = 0;
     $cmd = \Config\Clases\Conexion::getConexion();
 
-    $sql = "SELECT `id_soporte`, `referencia` FROM `seg_soporte_fno` WHERE `id_factura_no` = $id_facno LIMIT 1";
-    $rs = $cmd->query($sql);
-    $referencia = $rs ? $rs->fetch() : false;
-    if (!empty($referencia) && !empty($referencia['referencia'])) {
-        $dato = explode('-', $referencia['referencia']);
-        $secuenciaf = $dato[1];
+    $sql = "SELECT `id_soporte`, `shash`, `referencia`
+            FROM `seg_soporte_fno`
+            WHERE `id_factura_no` = ? AND `tipo` = 1
+            LIMIT 1";
+    $stmt = $cmd->prepare($sql);
+    $stmt->execute([$id_facno]);
+    $referencia = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!empty($referencia)) {
+        if (!empty($referencia['shash'])) {
+            $response[] = array(
+                "value" => "Error",
+                "msg" => "Este documento ya fue enviado y aceptado anteriormente (" . htmlspecialchars($referencia['referencia']) . ")"
+            );
+            echo json_encode($response);
+            exit();
+        }
         $new = false;
-        $id_soporte = $referencia['id_soporte'];
+        $id_soporte = intval($referencia['id_soporte']);
+    }
+
+    // Asegurar que el consecutivo no colisione con notas crédito ya aceptadas en seg_soporte_fno
+    $sqlMax = "SELECT `referencia`
+               FROM `seg_soporte_fno`
+               WHERE `tipo` = 1 AND `shash` IS NOT NULL AND `referencia` LIKE ?";
+    $stmtMax = $cmd->prepare($sqlMax);
+    $stmtMax->execute([$pref . '%']);
+    $refsUsadas = $stmtMax->fetchAll(PDO::FETCH_COLUMN);
+    $usados = [];
+    foreach ($refsUsadas as $refUsada) {
+        $sufijo = ltrim(substr((string)$refUsada, strlen($pref)), '-');
+        if ($sufijo !== '' && ctype_digit($sufijo)) {
+            $usados[intval($sufijo)] = true;
+        }
+    }
+    $finConsecutivo = intval($resolucion['fin_concecutivo']);
+    while (isset($usados[$secuenciaf])) {
+        $secuenciaf++;
+        if ($secuenciaf > $finConsecutivo) {
+            $fail = "La secuencia de la resolución ha llegado al consecutivo máximo autorizado";
+            $response[] = array("value" => "Error", "msg" => json_encode($fail));
+            echo json_encode($response);
+            exit();
+        }
     }
 
     $cmd = null;
 } catch (PDOException $e) {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
 }
-$tipo_documento = 'ReverseCreditNote';
-$pref = 'NC' . substr($resolucion['prefijo'], 0, 2);
-$entorno = $resolucion['entorno'];
 $adocumentitems = [];
 $key = 0;
 $val_subtotal = $val_iva = $val_dcto = 0;
@@ -347,7 +386,12 @@ curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
 $restoken = curl_exec($ch);
 $rst = is_string($restoken) && $restoken !== '' ? json_decode($restoken) : null;
-$tokenApi = $rst->jret->stoken;
+$tokenApi = $rst->jret->stoken ?? '';
+if ($tokenApi === '') {
+    $response[] = array("value" => "Error", "msg" => "No se pudo obtener el token de autenticación de Taxxa");
+    echo json_encode($response);
+    exit();
+}
 $cantidad = 1;
 // inicio documento
 $jtaxes = [];
@@ -549,86 +593,56 @@ $procesado = 0;
 
 $err = '';
 $tipo = 1;
-try {
-    $hoy = date('Y-m-d');
-    $iduser = $_SESSION['id_user'];
-    $date = new DateTime('now', new DateTimeZone('America/Bogota'));
-    $cmd = \Config\Clases\Conexion::getConexion();
-
-    if ($new) {
-        $sql = "INSERT INTO `seg_soporte_fno` (`id_factura_no`, `shash`, `referencia`, `fecha`, `id_user_reg`, `fec_reg`,`tipo`) 
-            VALUES (?, ?, ?, ?, ?, ?, ?)";
-    } else {
-        $sql = "UPDATE `seg_soporte_fno` 
-                    SET `id_factura_no` = ?,`shash` = ?, `referencia` = ?, `fecha` = ?, `id_user_reg` = ?, `fec_reg` = ?, `tipo` = ?
-                WHERE `id_soporte` = ?";
-    }
-    $sql = $cmd->prepare($sql);
-    $sql->bindParam(1, $id_facno, PDO::PARAM_INT);
-    $sql->bindParam(2, $shash, PDO::PARAM_STR);
-    $sql->bindParam(3, $sreference, PDO::PARAM_STR);
-    $sql->bindParam(4, $hoy, PDO::PARAM_STR);
-    $sql->bindParam(5, $iduser, PDO::PARAM_INT);
-    $sql->bindValue(6, $date->format('Y-m-d H:i:s'));
-    $sql->bindParam(7, $tipo, PDO::PARAM_INT);
-    if (!$new) {
-        $sql->bindParam(8, $id_soporte, PDO::PARAM_INT);
-    }
-    if ($resnom['rerror'] == 0) {
-        $shash = $resnom['jret']['scufe'];
-        $sreference = $resnom['jret']['sdocumentreference'];
-    } else {
-        $shash = NULL;
-        $sreference = $pref . '-' . $secuenciaf;
-        $smessage = $resnom['smessage'] ?? '';
-        if (is_string($smessage)) {
-            // smessage es un string simple
-            if (!empty($smessage)) {
-                $err .= '<tr><td>' . htmlspecialchars($smessage) . '</td></tr>';
-            }
-        } elseif (is_array($smessage)) {
-            // smessage es un array, puede tener clave 'string'
-            $strings = $smessage['string'] ?? $smessage;
-            if (is_array($strings)) {
-                foreach ($strings as $data) {
-                    $err .= '<tr><td>' . htmlspecialchars((string)$data) . '</td></tr>';
-                }
-            } else {
-                $err .= '<tr><td>' . htmlspecialchars((string)$strings) . '</td></tr>';
-            }
-        }
-        $err .= '</table>';
-    }
-    $sql->execute();
-    if ($new) {
-        $validacion = $cmd->lastInsertId();
-        if ($validacion > 0) {
-            Logs::guardaLog("INSERT INTO `seg_soporte_fno` (`id_factura_no`, `shash`, `referencia`, `fecha`, `id_user_reg`, `fec_reg`,`tipo`) VALUES ($id_facno, '$shash', '$sreference', '$hoy', $iduser, '{$date->format('Y-m-d H:i:s')}', $tipo)");
-        }
-    } else {
-        if ($shash != NULL) {
-            $validacion = $sql->rowCount();
-            if ($validacion > 0) {
-                Logs::guardaLog("UPDATE `seg_soporte_fno` SET `id_factura_no` = $id_facno,`shash` = '$shash', `referencia` = '$sreference', `fecha` = '$hoy', `id_user_reg` = $iduser, `fec_reg` = '{$date->format('Y-m-d H:i:s')}', `tipo` = $tipo WHERE `id_soporte` = $id_soporte");
-            }
-        } else {
-            $validacion = 0;
-        }
-    }
-    if ($validacion > 0 && $resnom['rerror'] == 0) {
-        $procesado++;
-    }
-    $cmd = null;
-} catch (PDOException $e) {
-    $err .= ($e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage());
-}
-
-if ($new) {
-    $sigue = $secuenciaf + 1;
-    $id_sec = $resolucion['id_resol'];
+if (is_array($resnom) && isset($resnom['rerror']) && $resnom['rerror'] == 0) {
+    $shash = $resnom['jret']['scufe'] ?? null;
+    $sreference = $resnom['jret']['sdocumentreference'] ?? ($pref . $secuenciaf);
     try {
+        $hoy = date('Y-m-d');
+        $iduser = $_SESSION['id_user'];
+        $date = new DateTime('now', new DateTimeZone('America/Bogota'));
         $cmd = \Config\Clases\Conexion::getConexion();
 
+        if ($new) {
+            $sql = "INSERT INTO `seg_soporte_fno` (`id_factura_no`, `shash`, `referencia`, `fecha`, `id_user_reg`, `fec_reg`,`tipo`) 
+                VALUES (?, ?, ?, ?, ?, ?, ?)";
+        } else {
+            $sql = "UPDATE `seg_soporte_fno` 
+                        SET `id_factura_no` = ?,`shash` = ?, `referencia` = ?, `fecha` = ?, `id_user_reg` = ?, `fec_reg` = ?, `tipo` = ?
+                    WHERE `id_soporte` = ?";
+        }
+        $sql = $cmd->prepare($sql);
+        $sql->bindParam(1, $id_facno, PDO::PARAM_INT);
+        $sql->bindParam(2, $shash, PDO::PARAM_STR);
+        $sql->bindParam(3, $sreference, PDO::PARAM_STR);
+        $sql->bindParam(4, $hoy, PDO::PARAM_STR);
+        $sql->bindParam(5, $iduser, PDO::PARAM_INT);
+        $sql->bindValue(6, $date->format('Y-m-d H:i:s'));
+        $sql->bindParam(7, $tipo, PDO::PARAM_INT);
+        if (!$new) {
+            $sql->bindParam(8, $id_soporte, PDO::PARAM_INT);
+        }
+        $sql->execute();
+        if ($new) {
+            $validacion = $cmd->lastInsertId();
+            if ($validacion > 0) {
+                Logs::guardaLog("INSERT INTO `seg_soporte_fno` (`id_factura_no`, `shash`, `referencia`, `fecha`, `id_user_reg`, `fec_reg`,`tipo`) VALUES ($id_facno, '$shash', '$sreference', '$hoy', $iduser, '{$date->format('Y-m-d H:i:s')}', $tipo)");
+            }
+        } else {
+            if ($shash != NULL) {
+                $validacion = $sql->rowCount();
+                if ($validacion > 0) {
+                    Logs::guardaLog("UPDATE `seg_soporte_fno` SET `id_factura_no` = $id_facno,`shash` = '$shash', `referencia` = '$sreference', `fecha` = '$hoy', `id_user_reg` = $iduser, `fec_reg` = '{$date->format('Y-m-d H:i:s')}', `tipo` = $tipo WHERE `id_soporte` = $id_soporte");
+                }
+            } else {
+                $validacion = 0;
+            }
+        }
+        if ($validacion > 0) {
+            $procesado++;
+        }
+
+        $sigue = $secuenciaf + 1;
+        $id_sec = $resolucion['id_resol'];
         $query = "UPDATE `nom_resoluciones` SET `consecutivo` = ? WHERE `id_resol` = ?";
         $query = $cmd->prepare($query);
         $query->bindParam(1, $sigue, PDO::PARAM_INT);
@@ -639,9 +653,28 @@ if ($new) {
         } else {
             Logs::guardaLog("UPDATE `nom_resoluciones` SET `consecutivo` = $sigue WHERE `id_resol` = $id_sec");
         }
+        $cmd = null;
     } catch (PDOException $e) {
         $err .= ($e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage());
     }
+} else {
+    $smessage = $resnom['smessage'] ?? 'Error al enviar el documento a Taxxa';
+    $err .= '<table>';
+    if (is_string($smessage)) {
+        if (!empty($smessage)) {
+            $err .= '<tr><td>' . htmlspecialchars($smessage) . '</td></tr>';
+        }
+    } elseif (is_array($smessage)) {
+        $strings = $smessage['string'] ?? $smessage;
+        if (is_array($strings)) {
+            foreach ($strings as $data) {
+                $err .= '<tr><td>' . htmlspecialchars((string)$data) . '</td></tr>';
+            }
+        } else {
+            $err .= '<tr><td>' . htmlspecialchars((string)$strings) . '</td></tr>';
+        }
+    }
+    $err .= '</table>';
 }
 if ($procesado > 0) {
     $response[] = array("value" => "ok", "msg" => json_encode('Documento enviado correctamente'));

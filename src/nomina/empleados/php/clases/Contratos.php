@@ -41,7 +41,7 @@ class Contratos
         $where = '';
         if ($buscar != '') {
             $buscar = trim($buscar);
-            $where .= " AND (`nom_contratos_empleados`.`fec_inicio` LIKE '%$buscar%' OR `nom_contratos_empleados`.`fec_fin` LIKE '%$buscar%' OR `nom_salarios_basico`.`salario_basico` LIKE '%$buscar%')";
+            $where .= " AND (`nom_contratos_empleados`.`fec_inicio` LIKE '%$buscar%' OR `nom_contratos_empleados`.`fec_fin` LIKE '%$buscar%' OR `nom_salarios_basico`.`salario_basico` LIKE '%$buscar%' OR `nom_cargo_empleado`.`descripcion_carg` LIKE '%$buscar%')";
         }
 
         $sql = "SELECT
@@ -52,10 +52,13 @@ class Contratos
                     , `nom_salarios_basico`.`id_salario`
                     , `nom_salarios_basico`.`salario_basico`
                     , `nom_contratos_empleados`.`id_contrato_emp`
+                    , `nom_cargo_empleado`.`descripcion_carg`
                 FROM
                     `nom_salarios_basico`
                     INNER JOIN `nom_contratos_empleados` 
                         ON (`nom_salarios_basico`.`id_contrato` = `nom_contratos_empleados`.`id_contrato_emp`)
+                    LEFT JOIN `nom_cargo_empleado`
+                        ON (`nom_contratos_empleados`.`id_cargo` = `nom_cargo_empleado`.`id_cargo`)
                 WHERE (`nom_contratos_empleados`.`id_empleado` = $id_empleado $where)
                 ORDER BY $col $dir $limit";
         $stmt = $this->conexion->prepare($sql);
@@ -101,7 +104,7 @@ class Contratos
         $where = '';
         if ($buscar != '') {
             $buscar = trim($buscar);
-            $where .= " AND (`nom_contratos_empleados`.`fec_inicio` LIKE '%$buscar%' OR `nom_contratos_empleados`.`fec_fin` LIKE '%$buscar%' OR `nom_salarios_basico`.`salario_basico` LIKE '%$buscar%')";
+            $where .= " AND (`nom_contratos_empleados`.`fec_inicio` LIKE '%$buscar%' OR `nom_contratos_empleados`.`fec_fin` LIKE '%$buscar%' OR `nom_salarios_basico`.`salario_basico` LIKE '%$buscar%' OR `nom_cargo_empleado`.`descripcion_carg` LIKE '%$buscar%')";
         }
 
         $sql = "SELECT 
@@ -110,6 +113,8 @@ class Contratos
                     `nom_salarios_basico`
                     INNER JOIN `nom_contratos_empleados` 
                         ON (`nom_salarios_basico`.`id_contrato` = `nom_contratos_empleados`.`id_contrato_emp`)
+                    LEFT JOIN `nom_cargo_empleado`
+                        ON (`nom_contratos_empleados`.`id_cargo` = `nom_cargo_empleado`.`id_cargo`)
                 WHERE (`nom_contratos_empleados`.`id_empleado` = $id_empleado $where)";
         $stmt = $this->conexion->prepare($sql);
         $stmt->execute();
@@ -189,6 +194,14 @@ class Contratos
         $contrato   =   $this->getRegistro($id);
         $salario    =   str_replace('.', ',', $contrato['salario_basico']);
         $op_cargo   =   Cargos::_getCargos($contrato['id_cargo'] ?? 0);
+        $esEdicion  =   ((int) $id > 0 && (int) ($contrato['id_contrato_emp'] ?? 0) > 0);
+        $disabledCargo = $esEdicion ? 'disabled' : '';
+        $notaCargo = $esEdicion
+            ? '<small class="text-muted d-block text-start mt-1">Para cambiar el cargo conservando historial use "Cambiar Cargo".</small>'
+            : '';
+        $hiddenCargo = $esEdicion
+            ? '<input type="hidden" name="slcCargo" value="' . intval($contrato['id_cargo'] ?? 0) . '">'
+            : '';
         $html =
             <<<HTML
                 <div class="shadow text-center rounded">
@@ -199,6 +212,7 @@ class Contratos
                         <form id="formContratoEmpleado">
                             <input type="hidden" id="id" name="id" value="{$id}">
                             <input type="hidden" id="id_contrato_emp" name="id_contrato_emp" value="{$contrato['id_contrato_emp']}">
+                            {$hiddenCargo}
                             <div class="row mb-2">
                                 <div class="col-md-6">
                                     <label for="datFecInicia" class="small text-muted">Inicia</label>
@@ -216,9 +230,10 @@ class Contratos
                                 </div>
                                 <div class="col-md-6">
                                     <label for="slcCargo" class="small text-muted">Cargo</label>
-                                    <select class="form-select form-select-sm bg-input" id="slcCargo" name="slcCargo">
+                                    <select class="form-select form-select-sm bg-input" id="slcCargo" name="slcCargo" {$disabledCargo}>
                                         $op_cargo
                                     </select>
+                                    {$notaCargo}
                                 </div>
                             </div>
                         </form>
@@ -294,6 +309,13 @@ class Contratos
                 $stmt->execute();
                 $idSalario = $this->conexion->lastInsertId();
                 if ($idSalario > 0) {
+                    (new ContratosCargos($this->conexion))->addRegistroInicialContrato(
+                        $id,
+                        $array['id_empleado'],
+                        $array['slcCargo'],
+                        $array['datFecInicia'],
+                        $array['datFecFin'] != '' ? $array['datFecFin'] : null
+                    );
                     $salario = Valores::WordToNumber($array['txtSalarioBasico']);
                     $fecFin = $array['datFecFin'] != '' ? "'{$array['datFecFin']}'" : 'NULL';
                     $vigencia = Sesion::Vigencia();
@@ -323,19 +345,29 @@ class Contratos
         $cambio = 0;
         try {
             $sql = "UPDATE `nom_contratos_empleados`
-                        SET `fec_inicio` = ?, `fec_fin` = ?, `id_cargo` = ?
+                        SET `fec_inicio` = ?, `fec_fin` = ?
                     WHERE (`id_contrato_emp` = ?)";
             $stmt = $this->conexion->prepare($sql);
             $stmt->bindValue(1, $array['datFecInicia'], PDO::PARAM_STR);
             $stmt->bindValue(2, $array['datFecFin'] != '' ? $array['datFecFin'] : NULL, PDO::PARAM_STR);
-            $stmt->bindValue(3, $array['slcCargo'], PDO::PARAM_INT);
-            $stmt->bindValue(4, $array['id_contrato_emp'], PDO::PARAM_INT);
+            $stmt->bindValue(3, $array['id_contrato_emp'], PDO::PARAM_INT);
             if (!($stmt->execute())) {
                 return 'Errado: ' . $stmt->errorInfo()[2];
             } else {
                 if ($stmt->rowCount() > 0) {
                     $fecFin = $array['datFecFin'] != '' ? "'{$array['datFecFin']}'" : 'NULL';
-                    Logs::guardaLog("UPDATE `nom_contratos_empleados` SET `fec_inicio` = '{$array['datFecInicia']}', `fec_fin` = $fecFin, `id_cargo` = {$array['slcCargo']} WHERE (`id_contrato_emp` = {$array['id_contrato_emp']})");
+                    Logs::guardaLog("UPDATE `nom_contratos_empleados` SET `fec_inicio` = '{$array['datFecInicia']}', `fec_fin` = $fecFin WHERE (`id_contrato_emp` = {$array['id_contrato_emp']})");
+                    $contratosCargos = new ContratosCargos($this->conexion);
+                    if ($contratosCargos->countRegistrosContrato($array['id_contrato_emp']) === 1) {
+                        $sqlSync = "UPDATE `nom_contratos_cargos` SET `fec_inicio` = ?, `fec_fin` = ? WHERE `id_contrato` = ? AND `estado` = 1";
+                        $stmtSync = $this->conexion->prepare($sqlSync);
+                        $stmtSync->bindValue(1, $array['datFecInicia'], PDO::PARAM_STR);
+                        $stmtSync->bindValue(2, $array['datFecFin'] != '' ? $array['datFecFin'] : NULL, PDO::PARAM_STR);
+                        $stmtSync->bindValue(3, $array['id_contrato_emp'], PDO::PARAM_INT);
+                        $stmtSync->execute();
+                        $stmtSync->closeCursor();
+                        unset($stmtSync);
+                    }
                     $consulta = "UPDATE `nom_contratos_empleados` SET `id_user_act` = ?, `fec_act` = ? WHERE (`id_contrato_emp` = ?)";
                     $stmt2 = $this->conexion->prepare($consulta);
                     $idUser = Sesion::IdUser();

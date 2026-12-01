@@ -63,7 +63,7 @@ $content = <<<HTML
                                                 <span class="badge bg-light text-primary rounded-pill px-3 py-2">
                                                     <i class="fas fa-id-card me-1"></i>{$obj['no_documento']}
                                                 </span>
-                                                <span class="badge bg-warning text-dark rounded-pill px-3 py-2">
+                                                <span class="badge bg-warning text-dark rounded-pill px-3 py-2" id="badgeCargoEmpleado">
                                                     <i class="fas fa-briefcase me-1"></i>{$cargo}
                                                 </span>
                                             </div>
@@ -152,12 +152,40 @@ $content = <<<HTML
                                     <th class="bg-sofia text-muted">#</th>
                                     <th class="bg-sofia text-muted">INICIA</th>
                                     <th class="bg-sofia text-muted">TERMINA</th>
+                                    <th class="bg-sofia text-muted">CARGO</th>
                                     <th class="bg-sofia text-muted">SALARIO</th>
                                     <th class="bg-sofia text-muted">ESTADO</th>
                                     <th class="bg-sofia text-muted">ACCIONES</th>
                                 </tr>
                             </thead>
                             <tbody id="modificaContratosEmpleado">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header sombra">
+                    <button class="accordion-button sombra collapsed bg-success-subtle" type="button" data-bs-toggle="collapse" data-bs-target="#divHistorialCargos" aria-expanded="false" aria-controls="divHistorialCargos">
+                        <span class="text-primary"><i class="fas fa-briefcase me-2 fa-lg"></i>VIÑETA. Historial de Cargos.</span>
+                    </button>
+                </h2>
+                <div id="divHistorialCargos" class="accordion-collapse collapse">
+                    <div class="accordion-body bg-wiev">
+                        <table id="tableCargosEmpleado" class="table table-striped table-bordered table-sm table-hover align-middle shadow" style="width:100%">
+                            <thead>
+                                <tr>
+                                    <th class="text-center bg-sofia">#</th>
+                                    <th class="text-center bg-sofia">CONTRATO</th>
+                                    <th class="text-center bg-sofia">CARGO</th>
+                                    <th class="text-center bg-sofia">INICIA</th>
+                                    <th class="text-center bg-sofia">TERMINA</th>
+                                    <th class="text-center bg-sofia">OBSERVACIÓN</th>
+                                    <th class="text-center bg-sofia">ESTADO</th>
+                                    <th class="text-center bg-sofia">ACCIONES</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modificaCargosEmpleado">
                             </tbody>
                         </table>
                     </div>

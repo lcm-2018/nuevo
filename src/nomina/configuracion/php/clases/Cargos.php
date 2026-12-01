@@ -137,9 +137,18 @@ class Cargos
                     `nom_cargo_empleado`.`descripcion_carg`
                 FROM
                     `nom_contratos_empleados`
-                    INNER JOIN `nom_cargo_empleado` 
-                        ON (`nom_contratos_empleados`.`id_cargo` = `nom_cargo_empleado`.`id_cargo`)
-                WHERE (`nom_contratos_empleados`.`id_contrato_emp`  = 
+                    LEFT JOIN `nom_contratos_cargos`
+                        ON (`nom_contratos_cargos`.`id_cargo_ctt` = (
+                            SELECT `ncc`.`id_cargo_ctt`
+                            FROM `nom_contratos_cargos` `ncc`
+                            WHERE `ncc`.`id_contrato` = `nom_contratos_empleados`.`id_contrato_emp`
+                              AND `ncc`.`estado` = 1
+                            ORDER BY CASE WHEN `ncc`.`fec_fin` IS NULL THEN 0 ELSE 1 END ASC, `ncc`.`fec_inicio` DESC, `ncc`.`id_cargo_ctt` DESC
+                            LIMIT 1
+                        ))
+                    INNER JOIN `nom_cargo_empleado`
+                        ON (COALESCE(`nom_contratos_cargos`.`id_cargo`, `nom_contratos_empleados`.`id_cargo`) = `nom_cargo_empleado`.`id_cargo`)
+                WHERE (`nom_contratos_empleados`.`id_contrato_emp` =
                     (SELECT MAX(`id_contrato_emp`) FROM `nom_contratos_empleados` WHERE (`id_empleado` = ? AND `estado` = 1)))";
         $stmt = $this->conexion->prepare($sql);
         $stmt->bindParam(1, $id, PDO::PARAM_INT);

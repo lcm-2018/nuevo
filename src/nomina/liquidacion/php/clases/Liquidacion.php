@@ -12,6 +12,7 @@ use Src\Common\Php\Clases\Valores;
 use Src\Nomina\Empleados\Php\Clases\Bsp;
 use Src\Nomina\Empleados\Php\Clases\Cesantias;
 use Src\Nomina\Empleados\Php\Clases\Compesatorios;
+use Src\Nomina\Empleados\Php\Clases\ContratosCargos;
 use Src\Nomina\Empleados\Php\Clases\Embargos;
 use Src\Nomina\Empleados\Php\Clases\Empleados;
 use Src\Nomina\Empleados\Php\Clases\Incapacidades;
@@ -3847,25 +3848,44 @@ class Liquidacion
         ];
 
         try {
+            $idCargo = isset($array['id_cargo']) ? (int) $array['id_cargo'] : 0;
+            if ($idCargo <= 0 && !empty($array['id_contrato'])) {
+                $fechaCorte = null;
+                if (!empty($array['fecha_corte'])) {
+                    $fechaCorte = $array['fecha_corte'];
+                } elseif (!empty($array['id_nomina'])) {
+                    $nomInfo = Nomina::getRegistro($array['id_nomina']);
+                    if (!empty($nomInfo['vigencia']) && !empty($nomInfo['mes']) && $nomInfo['mes'] !== '00' && $nomInfo['mes'] !== '0') {
+                        $fechaCorte = date('Y-m-t', strtotime($nomInfo['vigencia'] . '-' . str_pad($nomInfo['mes'], 2, '0', STR_PAD_LEFT) . '-01'));
+                    } elseif (!empty($nomInfo['fecha'])) {
+                        $fechaCorte = $nomInfo['fecha'];
+                    }
+                }
+                $idCargo = (new ContratosCargos($this->conexion))->getCargoVigenteContrato($array['id_contrato'], $fechaCorte);
+            }
+            $idCargoVal = $idCargo > 0 ? $idCargo : null;
+
             $sql = "INSERT INTO `nom_liq_salario`
-                        (`id_empleado`,`sal_base`, `id_contrato`,`forma_pago`,`metodo_pago`,`val_liq`,`fec_reg`,`id_user_reg`,`id_nomina`)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                        (`id_empleado`,`sal_base`, `id_contrato`,`id_cargo`,`forma_pago`,`metodo_pago`,`val_liq`,`fec_reg`,`id_user_reg`,`id_nomina`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             $stmt = $this->conexion->prepare($sql);
             $stmt->bindValue(1, $array['id_empleado'], PDO::PARAM_INT);
             $stmt->bindValue(2, $array['sal_base'], PDO::PARAM_STR);
             $stmt->bindValue(3, $array['id_contrato'], PDO::PARAM_INT);
-            $stmt->bindValue(4, $array['forma_pago'], PDO::PARAM_INT);
-            $stmt->bindValue(5, $array['metodo_pago'], PDO::PARAM_INT);
-            $stmt->bindValue(6, $array['val_liq'], PDO::PARAM_STR);
-            $stmt->bindValue(7, Sesion::Hoy(), PDO::PARAM_STR);
-            $stmt->bindValue(8, Sesion::IdUser(), PDO::PARAM_INT);
-            $stmt->bindValue(9, $array['id_nomina'], PDO::PARAM_INT);
+            $stmt->bindValue(4, $idCargoVal, $idCargoVal === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+            $stmt->bindValue(5, $array['forma_pago'], PDO::PARAM_INT);
+            $stmt->bindValue(6, $array['metodo_pago'], PDO::PARAM_INT);
+            $stmt->bindValue(7, $array['val_liq'], PDO::PARAM_STR);
+            $stmt->bindValue(8, Sesion::Hoy(), PDO::PARAM_STR);
+            $stmt->bindValue(9, Sesion::IdUser(), PDO::PARAM_INT);
+            $stmt->bindValue(10, $array['id_nomina'], PDO::PARAM_INT);
             $stmt->execute();
             $id = $this->conexion->lastInsertId();
             if ($id > 0) {
                 $hoy = Sesion::Hoy();
                 $idUser = Sesion::IdUser();
-                Logs::guardaLog("INSERT INTO `nom_liq_salario` (`id_empleado`,`sal_base`, `id_contrato`,`forma_pago`,`metodo_pago`,`val_liq`,`fec_reg`,`id_user_reg`,`id_nomina`) VALUES ({$array['id_empleado']}, {$array['sal_base']}, {$array['id_contrato']}, {$array['forma_pago']}, {$array['metodo_pago']}, {$array['val_liq']}, '$hoy', $idUser, {$array['id_nomina']})");
+                $idCargoLog = $idCargoVal !== null ? $idCargoVal : 'NULL';
+                Logs::guardaLog("INSERT INTO `nom_liq_salario` (`id_empleado`,`sal_base`, `id_contrato`,`id_cargo`,`forma_pago`,`metodo_pago`,`val_liq`,`fec_reg`,`id_user_reg`,`id_nomina`) VALUES ({$array['id_empleado']}, {$array['sal_base']}, {$array['id_contrato']}, {$idCargoLog}, {$array['forma_pago']}, {$array['metodo_pago']}, {$array['val_liq']}, '$hoy', $idUser, {$array['id_nomina']})");
                 $response['insert'] = true;
                 $response['msg'] = 'si';
                 $response['valor'] = $array['val_liq'];

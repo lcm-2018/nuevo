@@ -458,7 +458,7 @@ class Rubros
                     INNER JOIN `nom_contratos_empleados` AS `nce`
                         ON (`nce`.`id_contrato_emp` = `nls`.`id_contrato`)
                     INNER JOIN `nom_cargo_empleado` AS `nca`
-                        ON (`nca`.`id_cargo` = `nce`.`id_cargo`)
+                        ON (`nca`.`id_cargo` = COALESCE(`nls`.`id_cargo`, `nce`.`id_cargo`))
                 WHERE `nld`.`id_nomina` = ?
                     AND `nld`.`estado` = 1
                 GROUP BY CASE WHEN `nca`.`tipo_cargo` = 1 THEN `ntd`.`r_admin` ELSE `ntd`.`r_oper` END";
@@ -491,7 +491,7 @@ class Rubros
                     INNER JOIN `nom_contratos_empleados` AS `nce`
                         ON (`nce`.`id_contrato_emp` = `nls`.`id_contrato`)
                     INNER JOIN `nom_cargo_empleado` AS `nca`
-                        ON (`nca`.`id_cargo` = `nce`.`id_cargo`)
+                        ON (`nca`.`id_cargo` = COALESCE(`nls`.`id_cargo`, `nce`.`id_cargo`))
                 WHERE `nld`.`id_nomina` = ?
                     AND `nld`.`estado` = 1
                 GROUP BY
@@ -529,7 +529,7 @@ class Rubros
                     INNER JOIN `nom_contratos_empleados` AS `nce`
                         ON (`nce`.`id_contrato_emp` = `nls`.`id_contrato`)
                     INNER JOIN `nom_cargo_empleado` AS `nca`
-                        ON (`nca`.`id_cargo` = `nce`.`id_cargo`)
+                        ON (`nca`.`id_cargo` = COALESCE(`nls`.`id_cargo`, `nce`.`id_cargo`))
                 WHERE `nld`.`id_nomina` = ?
                     AND `nld`.`estado` = 1
                 GROUP BY
