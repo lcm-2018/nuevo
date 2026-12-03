@@ -262,7 +262,7 @@ if ($esOtrosDevengados) {
             break;
 
         case 25: // PRIMA DE NAVIDAD
-            $datos = $detallesObj->getDatosReporteGeneral($id_nomina, 'val_liq_pv', 'nom_liq_prima_nav', "AND `t`.`estado` = 1");
+            $datos = $detallesObj->getDatosReporteGeneral($id_nomina, 'val_liq_pv', 'nom_liq_prima_nav', "AND `t`.`estado` = 1", 'cant_dias');
             $columnas = ['DOCUMENTO', 'NOMBRE', 'DIAS', 'VALOR'];
             $columnaExtra = 'general';
             break;

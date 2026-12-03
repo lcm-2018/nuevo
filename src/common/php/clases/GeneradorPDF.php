@@ -294,6 +294,8 @@ HTML;
         $lbl_incap = (($d['dias_incapacidad'] ?? 0) > 0) ? 'Incapacidades (' . $d['dias_incapacidad'] . ' días)' : 'Incapacidades';
         $lbl_lic = (($d['dias_licencias'] ?? 0) > 0) ? 'Licencias (' . $d['dias_licencias'] . ' días)' : 'Licencias';
         $lbl_vac = (($d['dias_vacaciones'] ?? 0) > 0) ? 'Vacaciones (' . $d['dias_vacaciones'] . ' días)' : 'Vacaciones';
+        $dias_pn = (float) ($d['dias_pn'] ?? 0);
+        $lbl_pn = ($dias_pn > 0) ? 'Prima de Navidad (' . $dias_pn . ' días)' : 'Prima de Navidad';
         $lbl_indem = (($d['dias_indemniza'] ?? 0) > 0) ? 'Indemnización por Vacaciones (' . $d['dias_indemniza'] . ' días)' : 'Indemnización por Vacaciones';
 
         $devengados = [
@@ -309,7 +311,7 @@ HTML;
             'Bonificación Servicios Prestados' => $d['val_bsp'] ?? 0,
             'Gastos de Representación' => $d['g_representa'] ?? 0,
             'Prima de Servicios' => $d['valor_ps'] ?? 0,
-            'Prima de Navidad' => $d['valor_pv'] ?? 0,
+            $lbl_pn => $d['valor_pv'] ?? 0,
             'Cesantías' => $d['val_cesantias'] ?? 0,
             'Intereses Cesantías' => $d['val_icesantias'] ?? 0,
             $lbl_indem => $d['val_indemniza'] ?? 0,

@@ -2168,6 +2168,7 @@ class Liquidacion
         $indemVacaciones = (new Indemniza_Vacacion())->getRegistroPorEmpleado($inicia, $fin);
         $bonificaciones = (new Bsp())->getRegistroPorEmpleado();
         $bspPagadas = (new Bsp())->getRegistroPago(Sesion::Vigencia(), $mes);
+        $primasNavPagadas = intval($mes) === 12 ? $this->getPrimaNavidadDiciembre(Sesion::Vigencia()) : [];
         $viaticosNomina = (new Viaticos())->getViaticosNomina($inicia, $fin); // Obtener viáticos del mes
         $otrosDevengados = (new Otros_Devengados())->getRegistroPorEmpleado($inicia, $fin);
 
@@ -2580,7 +2581,8 @@ class Liquidacion
                         }
                     }
 
-                    $baseDep = $valTotalLab + $valTotalBSP + $bspToIBC + $valTotalHe + $valTotVac + $valTotPrimVac + $valBonRec + $grepre + $valTotalOtrosDevSal;
+                    $primaNavRet = intval($mes) === 12 ? ($primasNavPagadas[$id_empleado] ?? 0) : 0;
+                    $baseDep = $valTotalLab + $valTotalBSP + $bspToIBC + $valTotalHe + $valTotVac + $valTotPrimVac + $valBonRec + $grepre + $valTotalOtrosDevSal + $primaNavRet;
                     $pagoxdependiente = $empleados[$id_empleado]['dependientes'] == 0 ? 0 : $baseDep * 0.1;
                     $valIntViv = $iVivienda[$id_empleado] ?? 0;
                     $valrf = $baseDep + $valTotIndemVac + $valTotLicLuto - ($valTotSegSoc ?? 0) - $pagoxdependiente - $valIntViv;
@@ -3777,6 +3779,50 @@ class Liquidacion
         }
 
         return $response;
+    }
+
+    /**
+     * Obtiene el valor de prima de navidad liquidado en nóminas tipo 'PN'
+     * cuya fecha corresponde a diciembre del año indicado.
+     *
+     * @param string|int $vigencia Año de la nómina
+     * @return array Valores totales de prima de navidad indexados por id_empleado
+     */
+    private function getPrimaNavidadDiciembre($vigencia)
+    {
+        $anio = intval($vigencia);
+        $fecIni = sprintf('%04d-12-01', $anio);
+        $fecFin = sprintf('%04d-12-31', $anio);
+
+        $sql = "SELECT
+                    `nlpn`.`id_empleado`,
+                    SUM(`nlpn`.`val_liq_pv`) AS `val_prima_nav`
+                FROM `nom_liq_prima_nav` `nlpn`
+                    INNER JOIN `nom_nominas` `nn`
+                        ON (`nlpn`.`id_nomina` = `nn`.`id_nomina`)
+                WHERE `nn`.`tipo` = 'PN'
+                    AND `nn`.`estado` > 0
+                    AND `nlpn`.`estado` = 1
+                    AND `nn`.`fecha` BETWEEN :fec_ini AND :fec_fin
+                GROUP BY `nlpn`.`id_empleado`";
+
+        $stmt = $this->conexion->prepare($sql);
+        $stmt->bindValue(':fec_ini', $fecIni, PDO::PARAM_STR);
+        $stmt->bindValue(':fec_fin', $fecFin, PDO::PARAM_STR);
+        $stmt->execute();
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt->closeCursor();
+        unset($stmt);
+
+        if (empty($rows)) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[intval($row['id_empleado'])] = floatval($row['val_prima_nav']);
+        }
+        return $result;
     }
 
     public function LiquidaRetencionFuente($array)

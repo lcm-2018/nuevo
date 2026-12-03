@@ -511,7 +511,7 @@ class Prestaciones_Sociales
                         }
                     }
 
-                    $baseDep = $valTotalLab + $valCompensa + $valTotalBSP + $valTotalHe + $valTotVac + $valTotPrimVac + $valBonRec + $grepre;
+                    $baseDep = $valTotalLab + $valCompensa + $valTotalBSP + $valTotalHe + $valTotVac + $valTotPrimVac + $valBonRec + $grepre + $valPriNav;
                     $pagoxdependiente = $empleados[$id_empleado]['dependientes'] == 0 ? 0 : $baseDep * 0.1;
                     $valIntViv = $iVivienda[$id_empleado] ?? 0;
                     $valrf = $baseDep - ($valTotSegSoc ?? 0) - $pagoxdependiente - $valIntViv;

@@ -1370,14 +1370,17 @@ DEDUCCIONES;
      * @param int $id_nomina ID de la nómina
      * @param string $campoValor Campo de valor a obtener
      * @param string $tablaOrigen Tabla de origen
+     * @param string $joinExtra Condición adicional para el JOIN de la tabla origen
+     * @param string|null $campoDias Campo de días en la tabla origen (si es null usa nom_liq_dlab_auxt.dias_liq)
      * @return array Datos de empleados
      */
-    public function getDatosReporteGeneral($id_nomina, $campoValor, $tablaOrigen, $joinExtra = '')
+    public function getDatosReporteGeneral($id_nomina, $campoValor, $tablaOrigen, $joinExtra = '', $campoDias = null)
     {
+        $campoDiasSelect = $campoDias ? "IFNULL(`t`.`{$campoDias}`, 0)" : "IFNULL(`l`.`dias_liq`, 0)";
         $sql = "SELECT 
                     `e`.`no_documento` AS `documento`,
                     CONCAT_WS(' ', `e`.`nombre1`, `e`.`nombre2`, `e`.`apellido1`, `e`.`apellido2`) AS `nombre`,
-                    IFNULL(`l`.`dias_liq`, 0) AS `dias`,
+                    {$campoDiasSelect} AS `dias`,
                     IFNULL(`t`.`{$campoValor}`, 0) AS `valor`
                 FROM 
                     `nom_liq_salario` AS `sal`
