@@ -79,6 +79,33 @@ class XlsxStreamWriter
     }
 
     /**
+     * Inicia una nueva hoja en el libro con un nombre y anchos de columna opcionales.
+     *
+     * @param string $sheetName
+     * @param array<int, int|float> $widths
+     */
+    public function addSheet(string $sheetName = '', array $widths = []): void
+    {
+        if ($this->closed) {
+            throw new RuntimeException('No se pueden agregar hojas después de cerrar el libro.');
+        }
+
+        if ($sheetName !== '') {
+            $sanitized = preg_replace('/[\\\\\/\?\*\[\]:]/', ' ', $sheetName) ?? 'Datos';
+            $sanitized = trim($sanitized);
+            if ($sanitized !== '') {
+                $this->baseSheetName = mb_substr($sanitized, 0, 26, 'UTF-8');
+            }
+        }
+
+        if (!empty($widths)) {
+            $this->setColumnWidths($widths);
+        }
+
+        $this->openNextSheet(true);
+    }
+
+    /**
      * Escribe una fila en la hoja activa.
      * Los valores int/float se escriben como números reales; los strings como inlineStr.
      *
@@ -207,12 +234,20 @@ class XlsxStreamWriter
         $this->cleanup();
     }
 
-    private function openNextSheet(): void
+    private function openNextSheet(bool $explicitSheet = false): void
     {
         $this->closeCurrentSheet();
 
         $index = count($this->sheets) + 1;
-        $sheetName = $index === 1 ? $this->baseSheetName : ($this->baseSheetName . ' ' . $index);
+        if ($explicitSheet) {
+            $sheetName = $this->baseSheetName;
+            $existingNames = array_column($this->sheets, 'name');
+            if (in_array($sheetName, $existingNames, true)) {
+                $sheetName = $this->baseSheetName . ' ' . $index;
+            }
+        } else {
+            $sheetName = $index === 1 ? $this->baseSheetName : ($this->baseSheetName . ' ' . $index);
+        }
         $sheetPath = $this->createTempPath('xlsx_sheet_');
 
         $handle = fopen($sheetPath, 'wb');

@@ -107,7 +107,7 @@ if ($obj_saldos[0]['filas'] > 0) {
 ?>
 
 <div class="text-end py-3">
-    <a type="button" id="btnExcelEntrada" class="btn btn-outline-success btn-sm" value="01" title="Exportar a Excel">
+    <a type="button" id="btnExcelEntrada" data-xlsx-handled="1" data-xlsx-report="libros_bancos" class="btn btn-outline-success btn-sm" value="01" title="Exportar a Excel (.xlsx)">
         <span class="fas fa-file-excel fa-lg" aria-hidden="true"></span>
     </a>
     <a type="button" class="btn btn-primary btn-sm" id="btnImprimir">Imprimir</a>

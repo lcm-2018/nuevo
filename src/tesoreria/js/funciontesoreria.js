@@ -568,25 +568,19 @@ var tabla;
 		}
 		let anulados = $('#verAnulados').is(':checked') ? 1 : 0;
 
-		let form = $('<form>', {
-			action: 'informes/informe_documentos_com_xls.php',
-			method: 'POST'
-		}).append(
-			$('<input>', { type: 'hidden', name: 'id_doc', value: id_doc }),
-			$('<input>', { type: 'hidden', name: 'id_manu', value: id_manu }),
-			$('<input>', { type: 'hidden', name: 'option', value: option }),
-			$('<input>', { type: 'hidden', name: 'fec_ini', value: fec_ini }),
-			$('<input>', { type: 'hidden', name: 'fec_fin', value: fec_fin }),
-			$('<input>', { type: 'hidden', name: 'causacion', value: causacion }),
-			$('<input>', { type: 'hidden', name: 'ccnit', value: ccnit }),
-			$('<input>', { type: 'hidden', name: 'tercero', value: tercero }),
-			$('<input>', { type: 'hidden', name: 'valor', value: valor }),
-			$('<input>', { type: 'hidden', name: 'estado', value: estado }),
-			$('<input>', { type: 'hidden', name: 'anulados', value: anulados })
-		);
-		$('body').append(form);
-		form.submit();
-		form.remove();
+		descargarExcelPost('informes/informe_documentos_com_xls.php', {
+			id_doc: id_doc,
+			id_manu: id_manu,
+			option: option,
+			fec_ini: fec_ini,
+			fec_fin: fec_fin,
+			causacion: causacion,
+			ccnit: ccnit,
+			tercero: tercero,
+			valor: valor,
+			estado: estado,
+			anulados: anulados
+		});
 	});
 
 	$('#btn_buscar_filtro_Invoice').on("click", function () {
@@ -3076,6 +3070,48 @@ const terminarReferenciaPago = (id) => {
 
 //=========================================== scrip para generación de informes ===========================================
 
+if (typeof window.descargarExcelPost !== 'function') {
+	window.descargarExcelPost = function (url, params) {
+		if (typeof mostrarOverlay === 'function') {
+			mostrarOverlay();
+		}
+		let iframeName = 'iframe_download_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+		let iframe = $('<iframe>', {
+			name: iframeName,
+			id: iframeName,
+			style: 'display:none'
+		});
+		$('body').append(iframe);
+
+		let form = $('<form>', {
+			method: 'POST',
+			action: url,
+			target: iframeName,
+			style: 'display:none'
+		});
+
+		if (params && typeof params === 'object') {
+			Object.keys(params).forEach(function (key) {
+				form.append($('<input>', {
+					type: 'hidden',
+					name: key,
+					value: params[key] !== undefined && params[key] !== null ? params[key] : ''
+				}));
+			});
+		}
+
+		$('body').append(form);
+		form.submit();
+		form.remove();
+
+		setTimeout(function () {
+			if (typeof ocultarOverlay === 'function') {
+				ocultarOverlay();
+			}
+		}, 3000);
+	};
+}
+
 const cargarReporteTesoreria = (id) => {
 	let url = "";
 	if (id == 1) {
@@ -3139,13 +3175,8 @@ const generarInformeLibrosTesoreria = (id) => {
 
 // Funcion para generar archivo de pagos OPS
 const imprimirReferenciaPago = (id) => {
-	archivo = ValueInput('host') + "/src/tesoreria/informes/informe_referencias_pago.php";
-	let ruta = {
-		url: archivo,
-		name: "referencia",
-		valor: id,
-	};
-	redireccionar6(ruta);
+	let archivo = ValueInput('host') + "/src/tesoreria/informes/informe_referencias_pago.php";
+	descargarExcelPost(archivo, { referencia: id });
 };
 
 // Funcion para generar libros presupuestales
@@ -3153,22 +3184,12 @@ const generarReporteTerceros = (id) => {
 	let tercero = id_tercero.value;
 	let fecha_inicial = fecha_ini.value;
 	let fecha_final = fecha_fin.value;
-	let vacio = "";
-	archivo = ValueInput('host') + "/src/tesoreria/informes/informe_reporte_terceros_cop_pag_detallle.php";
-	let ruta = {
-		url: archivo,
-		name1: "tercero",
-		valor1: tercero,
-		name2: "fecha_ini",
-		valor2: fecha_inicial,
-		name3: "fecha_fin",
-		valor3: fecha_final,
-		name4: "vacio1",
-		valor4: vacio,
-		name5: "vacio2",
-		valor5: vacio,
-	};
-	redireccionar5(ruta);
+	let archivo = ValueInput('host') + "/src/tesoreria/informes/informe_reporte_terceros_cop_pag_detallle.php";
+	descargarExcelPost(archivo, {
+		tercero: tercero,
+		fecha_ini: fecha_inicial,
+		fecha_fin: fecha_final
+	});
 };
 
 // Funcion para generar el informe de Estado de Situación de Tesorería
@@ -3177,39 +3198,20 @@ const generarEstadoTesoreria = () => {
 	let fecha_final = document.getElementById('fecha_fin').value;
 	let incluye_cartera = document.getElementById('incluye_cartera').checked ? 1 : 0;
 	let archivo = ValueInput('host') + "/src/tesoreria/informes/informe_estado_tesoreria_detalle.php";
-	let ruta = {
-		url: archivo,
-		name1: "fecha_inicial",
-		valor1: fecha_inicial,
-		name2: "fecha_final",
-		valor2: fecha_final,
-		name3: "incluye_cartera",
-		valor3: incluye_cartera,
-		name4: "vacio1",
-		valor4: "",
-		name5: "vacio2",
-		valor5: "",
-	};
-	redireccionar5(ruta);
+	descargarExcelPost(archivo, {
+		fecha_inicial: fecha_inicial,
+		fecha_final: fecha_final,
+		incluye_cartera: incluye_cartera
+	});
 };
 const generarDescuentosTes = () => {
 	let fecha_inicial = document.getElementById('fecha_ini').value;
 	let fecha_final = document.getElementById('fecha_fin').value;
 	let archivo = ValueInput('host') + "/src/tesoreria/informes/informe_descuentos_detalle.php";
-	let ruta = {
-		url: archivo,
-		name1: "fecha_inicial",
-		valor1: fecha_inicial,
-		name2: "fecha_final",
-		valor2: fecha_final,
-		name3: "vacio1",
-		valor3: "",
-		name4: "vacio2",
-		valor4: "",
-		name5: "vacio3",
-		valor5: "",
-	};
-	redireccionar5(ruta);
+	descargarExcelPost(archivo, {
+		fecha_inicial: fecha_inicial,
+		fecha_final: fecha_final
+	});
 };
 
 

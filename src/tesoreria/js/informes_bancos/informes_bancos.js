@@ -1,14 +1,35 @@
 (function ($) {
-    $('#frm_libros_aux_bancos').on("click", "#btn_consultar", function () {
+    function obtenerFiltrosBancos() {
+        let ctaIni = $('#id_txt_cuentainicial').val() || '';
+        let ctaFin = $('#id_txt_cuentafinal').val() || '';
+        if (ctaIni !== '' && ctaFin === '') {
+            ctaFin = ctaIni;
+        } else if (ctaFin !== '' && ctaIni === '') {
+            ctaIni = ctaFin;
+        }
+        return {
+            id_cuenta_ini: ctaIni,
+            id_cuenta_fin: ctaFin,
+            fec_ini: $('#txt_fecini').val() || '',
+            fec_fin: $('#txt_fecfin').val() || '',
+            id_tipo_doc: $('#sl_tipo_documento').val() || '',
+            id_tercero: $('#id_txt_tercero').val() || ''
+        };
+    }
+
+    function exportarExcelBancos() {
+        let filtros = obtenerFiltrosBancos();
+        if (filtros.id_cuenta_ini === '' && filtros.id_cuenta_fin === '') {
+            mjeError("Debe seleccionar la cuenta inicial y la cuenta final");
+            return;
+        }
+        descargarExcelPost(ValueInput('host') + '/src/tesoreria/php/informes_bancos/imp_libros_bancos_excel.php', filtros);
+    }
+
+    $(document).off('click.informesBancos', '#frm_libros_aux_bancos #btn_consultar').on("click.informesBancos", "#frm_libros_aux_bancos #btn_consultar", function () {
+        let filtros = obtenerFiltrosBancos();
         mostrarOverlay();
-        $.post(ValueInput('host') + '/src/tesoreria/php/informes_bancos/imp_libros_bancos.php', {
-            id_cuenta_ini: $('#id_txt_cuentainicial').val(),
-            id_cuenta_fin: $('#id_txt_cuentafinal').val(),
-            fec_ini: $('#txt_fecini').val(),
-            fec_fin: $('#txt_fecfin').val(),
-            id_tipo_doc: $('#sl_tipo_documento').val(),
-            id_tercero: $('#id_txt_tercero').val()
-        }, function (he) {
+        $.post(ValueInput('host') + '/src/tesoreria/php/informes_bancos/imp_libros_bancos.php', filtros, function (he) {
             $('#divTamModalImp').removeClass('modal-sm');
             $('#divTamModalImp').removeClass('modal-lg');
             $('#divTamModalImp').addClass('modal-xl');
@@ -17,6 +38,14 @@
         }).always(function () {
             ocultarOverlay();
         });
+    });
+
+    $(document).off('click.informesBancos', '#frm_libros_aux_bancos #btn_csv').on("click.informesBancos", "#frm_libros_aux_bancos #btn_csv", function () {
+        exportarExcelBancos();
+    });
+
+    $(document).off('click.informesBancos', '#divModalImp #btnExcelEntrada[data-xlsx-report="libros_bancos"]').on("click.informesBancos", '#divModalImp #btnExcelEntrada[data-xlsx-report="libros_bancos"]', function () {
+        exportarExcelBancos();
     });
 })(jQuery);
 

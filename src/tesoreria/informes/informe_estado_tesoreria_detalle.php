@@ -1,66 +1,50 @@
 <?php
 session_start();
-set_time_limit(5600);
+ini_set("memory_limit", "-1");
+ini_set("max_execution_time", "0");
 if (!isset($_SESSION['user'])) {
     header("Location: ../../../index.php");
     exit();
 }
-?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <title>ESTADO DE SITUACIÓN DE TESORERÍA</title>
-    <style>
-        .text { mso-number-format: "\@" }
-        .centrar { text-align: center; }
-        .resaltar:nth-child(even) { background-color: #F8F9F9; }
-        .resaltar:nth-child(odd)  { background-color: #ffffff; }
-    </style>
-    <?php
-    header("Content-type: application/vnd.ms-excel charset=utf-8");
-    header("Content-Disposition: attachment; filename=Estado_Situacion_Tesoreria.xls");
-    header("Pragma: no-cache");
-    header("Expires: 0");
-    ?>
-</head>
-<?php
-ini_set('max_execution_time', 5600);
+
 include '../../../config/autoloader.php';
 include '../../financiero/consultas.php';
+require_once dirname(__DIR__, 2) . '/common/php/clases/XlsxStreamWriter.php';
 
-$fecha_inicial   = $_POST['fecha_inicial'];
-$fecha_corte     = $_POST['fecha_final'];
+use Src\Common\Php\Clases\XlsxStreamWriter;
+
+$fecha_inicial   = isset($_POST['fecha_inicial']) ? trim($_POST['fecha_inicial']) : ($_SESSION['vigencia'] . '-01-01');
+$fecha_corte     = isset($_POST['fecha_final']) ? trim($_POST['fecha_final']) : date('Y-m-d');
 $inicio          = $_SESSION['vigencia'] . '-01-01';
 $incluye_cartera = isset($_POST['incluye_cartera']) ? intval($_POST['incluye_cartera']) : 0;
 
-// Condición LIKE para aprovechar índices (evita SUBSTRING/DATE_FORMAT en WHERE)
 $like_cuentas = "(`ctb_pgcp`.`cuenta` LIKE '11%'";
 if ($incluye_cartera == 1) {
     $like_cuentas .= " OR `ctb_pgcp`.`cuenta` LIKE '13%'";
 }
 $like_cuentas .= ")";
 
-$cmd = \Config\Clases\Conexion::getConexion();
-
-// Consulta directa a la BD principal (este informe no consolida sedes).
-// El catálogo de cuentas y la fuente se traen en la misma query via JOIN.
 try {
+    $cmd = \Config\Clases\Conexion::getConexion();
+    $fecIniQ = $cmd->quote($fecha_inicial);
+    $fecFinQ = $cmd->quote($fecha_corte);
+    $iniQ    = $cmd->quote($inicio);
+
     $sql = "SELECT
                 `ctb_libaux`.`id_cuenta`
                 , `ctb_pgcp`.`cuenta`
                 , `ctb_pgcp`.`nombre`
                 , `ctb_pgcp`.`tipo_dato`  AS `tipo`
                 , `tes_cuentas`.`nombre`  AS `fuente`
-                , SUM(CASE WHEN `ctb_doc`.`fecha` >= '$inicio'
-                           AND `ctb_doc`.`fecha`  <  '$fecha_inicial'
+                , SUM(CASE WHEN `ctb_doc`.`fecha` >= $iniQ
+                           AND `ctb_doc`.`fecha`  <  $fecIniQ
                       THEN `ctb_libaux`.`debito`  ELSE 0 END) AS `debitoi`
-                , SUM(CASE WHEN `ctb_doc`.`fecha` >= '$inicio'
-                           AND `ctb_doc`.`fecha`  <  '$fecha_inicial'
+                , SUM(CASE WHEN `ctb_doc`.`fecha` >= $iniQ
+                           AND `ctb_doc`.`fecha`  <  $fecIniQ
                       THEN `ctb_libaux`.`credito` ELSE 0 END) AS `creditoi`
-                , SUM(CASE WHEN `ctb_doc`.`fecha` BETWEEN '$fecha_inicial' AND '$fecha_corte'
+                , SUM(CASE WHEN `ctb_doc`.`fecha` BETWEEN $fecIniQ AND $fecFinQ
                       THEN `ctb_libaux`.`debito`  ELSE 0 END) AS `debito`
-                , SUM(CASE WHEN `ctb_doc`.`fecha` BETWEEN '$fecha_inicial' AND '$fecha_corte'
+                , SUM(CASE WHEN `ctb_doc`.`fecha` BETWEEN $fecIniQ AND $fecFinQ
                       THEN `ctb_libaux`.`credito` ELSE 0 END) AS `credito`
             FROM
                 `ctb_libaux`
@@ -71,47 +55,40 @@ try {
                 LEFT JOIN `tes_cuentas`
                     ON `tes_cuentas`.`id_cuenta` = `ctb_pgcp`.`id_pgcp`
             WHERE `ctb_doc`.`estado` = 2
-              AND `ctb_doc`.`fecha` BETWEEN '$inicio' AND '$fecha_corte'
+              AND `ctb_doc`.`fecha` BETWEEN $iniQ AND $fecFinQ
               AND $like_cuentas
             GROUP BY `ctb_libaux`.`id_cuenta`
             ORDER BY `ctb_pgcp`.`cuenta` ASC";
 
     $res   = $cmd->query($sql);
-    $datos = $res->fetchAll(PDO::FETCH_ASSOC);
-    $res->closeCursor();
-} catch (Exception $e) {
-    echo $e->getMessage();
-    exit;
-}
-
-// Construir $acum directamente desde $datos (la query ya trae cuenta, nombre, tipo y fuente)
-$acum = [];
-foreach ($datos as $dato) {
-    $cta = $dato['cuenta'];
-    if (!isset($acum[$cta])) {
-        $acum[$cta] = [
-            'cuenta'   => $dato['cuenta'],
-            'nombre'   => $dato['nombre'],
-            'tipo'     => $dato['tipo'],
-            'fuente'   => $dato['fuente'] ?? '',
-            'debitoi'  => 0,
-            'creditoi' => 0,
-            'debito'   => 0,
-            'credito'  => 0,
-        ];
+    $datos = $res ? $res->fetchAll(PDO::FETCH_ASSOC) : [];
+    if ($res) {
+        $res->closeCursor();
     }
-    $acum[$cta]['debitoi']  += $dato['debitoi'];
-    $acum[$cta]['creditoi'] += $dato['creditoi'];
-    $acum[$cta]['debito']   += $dato['debito'];
-    $acum[$cta]['credito']  += $dato['credito'];
-}
+    unset($res);
 
-ksort($acum, SORT_STRING);
+    $acum = [];
+    foreach ($datos as $dato) {
+        $cta = $dato['cuenta'];
+        if (!isset($acum[$cta])) {
+            $acum[$cta] = [
+                'cuenta'   => $dato['cuenta'],
+                'nombre'   => $dato['nombre'],
+                'tipo'     => $dato['tipo'],
+                'fuente'   => $dato['fuente'] ?? '',
+                'debitoi'  => 0,
+                'creditoi' => 0,
+                'debito'   => 0,
+                'credito'  => 0,
+            ];
+        }
+        $acum[$cta]['debitoi']  += $dato['debitoi'];
+        $acum[$cta]['creditoi'] += $dato['creditoi'];
+        $acum[$cta]['debito']   += $dato['debito'];
+        $acum[$cta]['credito']  += $dato['credito'];
+    }
+    ksort($acum, SORT_STRING);
 
-// ----------------------------------------------------------------------
-// Nuevo bloque: Valores pendientes por pagar por tercero
-// ----------------------------------------------------------------------
-try {
     $sql_pendientes = "SELECT 
             `ctb_pgcp`.`cuenta`,
             `ctb_pgcp`.`nombre` AS `nombre_cuenta`,
@@ -134,7 +111,7 @@ try {
         INNER JOIN `ctb_libaux` ON `ctb_doc`.`id_ctb_doc` = `ctb_libaux`.`id_ctb_doc`
         INNER JOIN `ctb_pgcp` ON `ctb_libaux`.`id_cuenta` = `ctb_pgcp`.`id_pgcp`
         LEFT JOIN `tb_terceros` ON `ctb_doc`.`id_tercero` = `tb_terceros`.`id_tercero_api`
-        WHERE `ctb_doc`.`fecha` BETWEEN '$fecha_inicial' AND '$fecha_corte'
+        WHERE `ctb_doc`.`fecha` BETWEEN $fecIniQ AND $fecFinQ
           AND `ctb_doc`.`estado` = 2
           AND `ctb_pgcp`.`cuenta` LIKE '2%'
         GROUP BY 
@@ -150,117 +127,98 @@ try {
         ORDER BY `tb_terceros`.`nom_tercero`, `ctb_doc`.`fecha`";
 
     $res_pendientes = $cmd->query($sql_pendientes);
-    $datos_pendientes = $res_pendientes->fetchAll(PDO::FETCH_ASSOC);
-    $res_pendientes->closeCursor();
-} catch (Exception $e) {
-    echo $e->getMessage();
+    $datos_pendientes = $res_pendientes ? $res_pendientes->fetchAll(PDO::FETCH_ASSOC) : [];
+    if ($res_pendientes) {
+        $res_pendientes->closeCursor();
+    }
+    unset($res_pendientes);
+
+    $res_emp = $cmd->query("SELECT `razon_social_ips` AS `nombre`, `nit_ips` AS `nit`, `dv` AS `dig_ver` FROM `tb_datos_ips` LIMIT 1");
+    $empresa = $res_emp ? $res_emp->fetch(PDO::FETCH_ASSOC) : ['nombre' => '', 'nit' => '', 'dig_ver' => ''];
+    if ($res_emp) {
+        $res_emp->closeCursor();
+    }
+    $cmd = null;
+
+    $nom_informe = "ESTADO DE SITUACIÓN DE TESORERÍA" . ($incluye_cartera ? " (Incluye Cartera)" : "");
+    $nit = ($empresa['nit'] ?? '') . (!empty($empresa['dig_ver']) ? '-' . $empresa['dig_ver'] : '');
+
+    $xlsx = new XlsxStreamWriter('Saldos Cuentas');
+    $xlsx->setColumnWidths([
+        0 => 16, // Cuenta
+        1 => 42, // Nombre
+        2 => 8,  // Tipo
+        3 => 32, // Fuente
+        4 => 18, // Saldo Final
+    ]);
+
+    $xlsx->addRow(['ENTIDAD', (string) ($empresa['nombre'] ?? '')], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(['NIT', $nit], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(['REPORTE', $nom_informe], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(['FECHA INICIO', $fecha_inicial], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(['FECHA FIN', $fecha_corte], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow([]);
+
+    $xlsx->addRow(['Cuenta', 'Nombre', 'Tipo', 'Fuente', 'Saldo Final'], XlsxStreamWriter::STYLE_HEADER);
+
+    $total_saldos = 0.0;
+    foreach ($acum as $tp) {
+        $saldo = round(($tp['debitoi'] - $tp['creditoi']) + ($tp['debito'] - $tp['credito']), 2);
+        if (($tp['tipo'] ?? '') === 'D') {
+            $total_saldos += $saldo;
+        }
+        $xlsx->addRow([
+            (string) ($tp['cuenta'] ?? ''),
+            (string) ($tp['nombre'] ?? ''),
+            (string) ($tp['tipo'] ?? ''),
+            (string) ($tp['fuente'] ?? ''),
+            $saldo,
+        ]);
+    }
+    $xlsx->addRow(['', '', '', 'TOTAL SALDOS (DETALLE):', round($total_saldos, 2)], XlsxStreamWriter::STYLE_BOLD);
+
+    // Segunda hoja: Valores pendientes por pagar por tercero
+    $xlsx->addSheet('Pendientes por Pagar', [
+        0 => 36, // Tercero
+        1 => 16, // CC / NIT
+        2 => 16, // No. Causacion
+        3 => 16, // Fecha Causacion
+        4 => 16, // Cuenta
+        5 => 40, // Nombre Cuenta
+        6 => 18, // Saldo
+    ]);
+
+    $xlsx->addRow(['ENTIDAD', (string) ($empresa['nombre'] ?? '')], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(['NIT', $nit], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(['REPORTE', 'VALORES PENDIENTES POR PAGAR POR TERCERO'], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(['FECHA INICIO', $fecha_inicial], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(['FECHA FIN', $fecha_corte], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow([]);
+
+    $xlsx->addRow(['Tercero', 'CC / NIT', 'No. Causación', 'Fecha Causación', 'Cuenta', 'Nombre Cuenta', 'Saldo'], XlsxStreamWriter::STYLE_HEADER);
+
+    $total_pendiente = 0.0;
+    foreach ($datos_pendientes as $dp) {
+        $saldo = round(floatval($dp['causado'] ?? 0) - floatval($dp['pagado'] ?? 0), 2);
+        if ($saldo > 0) {
+            $total_pendiente += $saldo;
+            $xlsx->addRow([
+                mb_strtoupper((string) ($dp['nombre_tercero'] ?? '')),
+                (string) ($dp['nit_tercero'] ?? ''),
+                (string) ($dp['causacion_numero'] ?? ''),
+                date('Y-m-d', strtotime((string) $dp['fecha_causacion'])),
+                (string) ($dp['cuenta'] ?? ''),
+                (string) ($dp['nombre_cuenta'] ?? ''),
+                $saldo,
+            ]);
+        }
+    }
+    $xlsx->addRow(['', '', '', '', '', 'TOTAL PENDIENTE:', round($total_pendiente, 2)], XlsxStreamWriter::STYLE_BOLD);
+
+    $xlsx->download('Estado_Situacion_Tesoreria_' . date('Y-m-d_H-i-s') . '.xlsx');
     exit;
+} catch (Throwable $e) {
+    echo ($e instanceof PDOException && $e->getCode() == 2002)
+        ? 'Sin Conexión a Mysql (Error: 2002)'
+        : 'Error: ' . $e->getMessage();
 }
-
-// Datos de empresa
-try {
-    $sql_emp = "SELECT `razon_social_ips` AS `nombre`, `nit_ips` AS `nit`, `dv` AS `dig_ver` FROM `tb_datos_ips`";
-    $res_emp  = $cmd->query($sql_emp);
-    $empresa  = $res_emp->fetch(PDO::FETCH_ASSOC);
-} catch (PDOException $e) {
-    $empresa = ['nombre' => '', 'nit' => '', 'dig_ver' => ''];
-}
-
-$nom_informe = "ESTADO DE SITUACIÓN DE TESORERÍA" . ($incluye_cartera ? " (Incluye Cartera)" : "");
-?>
-<div class="contenedor bg-light" id="areaImprimir">
-    <div class="px-2" style="width:90% !important; margin: 0 auto;">
-        <br>
-        <table style="width:100% !important;" border="0">
-            <tr><td colspan="4" style="text-align:center"><?php echo $empresa['nombre']; ?></td></tr>
-            <tr><td colspan="4" style="text-align:center"><?php echo $empresa['nit'] . '-' . $empresa['dig_ver']; ?></td></tr>
-            <tr><td colspan="4" style="text-align:center"><?php echo $nom_informe; ?></td></tr>
-        </table>
-        <br>
-        <table style="width:100% !important; border-collapse: collapse;" border="1">
-            <tr>
-                <td>FECHA INICIO</td>
-                <td style="text-align:left"><?php echo $fecha_inicial; ?></td>
-                <td>FECHA FIN</td>
-                <td style="text-align:left"><?php echo $fecha_corte; ?></td>
-            </tr>
-        </table>
-        <br>
-        <table class="table-bordered bg-light" style="width:100% !important; border-collapse: collapse;" border="1">
-            <thead>
-                <tr class="centrar">
-                    <th>Cuenta</th>
-                    <th>Nombre</th>
-                    <th>Tipo</th>
-                    <th>Fuente</th>
-                    <th>Saldo Final</th>
-                </tr>
-            </thead>
-            <tbody>
-        <?php
-        if (!empty($acum)) {
-            foreach ($acum as $tp) {
-                // Cuentas 11 y 13 son de naturaleza débito: saldo = (ini_D - ini_C) + (deb - cre)
-                $saldo  = round(($tp['debitoi'] - $tp['creditoi']) + ($tp['debito'] - $tp['credito']), 2);
-                $fuente = mb_convert_encoding($tp['fuente'] ?? '', 'UTF-8');
-
-                echo "<tr class='resaltar'>
-                    <td class='text'>" . $tp['cuenta'] . "</td>
-                    <td class='text'>" . mb_convert_encoding($tp['nombre'], 'UTF-8') . "</td>
-                    <td class='text-center'>" . $tp['tipo'] . "</td>
-                    <td class='text'>" . $fuente . "</td>
-                    <td class='text-end'>" . number_format($saldo, 2, '.', ',') . "</td>
-                    </tr>";
-            }
-        } else {
-            echo "<tr><td colspan='5'>No hay datos para mostrar</td></tr>";
-        }
-        ?>
-            </tbody>
-        </table>
-        <br><br>
-        
-        <!-- Tabla de valores pendientes por pagar por tercero -->
-        <table class="table-bordered bg-light" style="width:100% !important; border-collapse: collapse;" border="1">
-            <thead>
-                <tr>
-                    <th colspan="7" class="centrar" style="background-color: #EAECEE; font-weight: bold;">VALORES PENDIENTES POR PAGAR POR TERCERO</th>
-                </tr>
-                <tr class="centrar">
-                    <th>Tercero</th>
-                    <th>CC / NIT</th>
-                    <th>No. Causación</th>
-                    <th>Fecha Causación</th>
-                    <th>Cuenta</th>
-                    <th>Nombre Cuenta</th>
-                    <th>Saldo</th>
-                </tr>
-            </thead>
-            <tbody>
-        <?php
-        if (!empty($datos_pendientes)) {
-            foreach ($datos_pendientes as $dp) {
-                $saldo = round($dp['causado'] - (isset($dp['pagado']) ? $dp['pagado'] : 0), 2);
-                if ($saldo > 0) {
-                    echo "<tr class='resaltar'>
-                        <td class='text'>" . mb_convert_encoding($dp['nombre_tercero'] ?? '', 'UTF-8') . "</td>
-                        <td class='text'>" . ($dp['nit_tercero'] ?? '') . "</td>
-                        <td class='centrar'>" . $dp['causacion_numero'] . "</td>
-                        <td class='centrar'>" . date('Y-m-d', strtotime($dp['fecha_causacion'])) . "</td>
-                        <td class='text'>" . $dp['cuenta'] . "</td>
-                        <td class='text'>" . mb_convert_encoding($dp['nombre_cuenta'], 'UTF-8') . "</td>
-                        <td class='text-end'>" . number_format($saldo, 2, '.', ',') . "</td>
-                        </tr>";
-                }
-            }
-        } else {
-            echo "<tr><td colspan='7' class='centrar'>No hay valores pendientes por pagar</td></tr>";
-        }
-        ?>
-            </tbody>
-        </table>
-        
-        <br><br><br>
-    </div>
-</div>
-</html>

@@ -183,10 +183,55 @@ $(function () {
                 .reduce((acc, byte) => acc + String.fromCharCode(byte), '')
         );
     }
-    //Boton de Excel de formulario Impresión
-    $('#divModalImp').on('click', '#btnExcelEntrada', function () {
+    if (typeof window.descargarExcelPost !== 'function') {
+        window.descargarExcelPost = function (url, params) {
+            if (typeof mostrarOverlay === 'function') {
+                mostrarOverlay();
+            }
+            let iframeName = 'iframe_download_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            let iframe = $('<iframe>', {
+                name: iframeName,
+                id: iframeName,
+                style: 'display:none'
+            });
+            $('body').append(iframe);
+
+            let form = $('<form>', {
+                method: 'POST',
+                action: url,
+                target: iframeName,
+                style: 'display:none'
+            });
+
+            if (params && typeof params === 'object') {
+                Object.keys(params).forEach(function (key) {
+                    form.append($('<input>', {
+                        type: 'hidden',
+                        name: key,
+                        value: params[key] !== undefined && params[key] !== null ? params[key] : ''
+                    }));
+                });
+            }
+
+            $('body').append(form);
+            form.submit();
+            form.remove();
+
+            setTimeout(function () {
+                if (typeof ocultarOverlay === 'function') {
+                    ocultarOverlay();
+                }
+            }, 3000);
+        };
+    }
+
+    //Boton de Excel de formulario Impresión (solo respaldo si no tiene handler específico)
+    $('#divModalImp').off('click.excelFallback', '#btnExcelEntrada').on('click.excelFallback', '#btnExcelEntrada', function () {
+        if ($(this).data('xlsxHandled')) {
+            return;
+        }
         let encoded = toBase64($('#areaImprimir').html());
-        $('<form action="php/informes/reporte_excel.php" method="post"><input type="hidden" name="xls" value="' + encoded + '" /></form>').appendTo('body').submit();
+        $('<form action="php/informes/reporte_excel.php" method="post"><input type="hidden" name="xls" value="' + encoded + '" /></form>').appendTo('body').submit().remove();
     });
 });
 

@@ -51,15 +51,14 @@ $cmd = \Config\Clases\Conexion::getConexion();
                         <input type="text" class="filtro form-control form-control-sm bg-input" id="txt_tercero_filtro" name="txt_tercero_filtro" placeholder="Tercero">
                         <input type="hidden" id="id_txt_tercero" name="id_txt_tercero" class="form-control form-control-sm bg-input">
                     </div>
-                    <div class="col-md-1">
-                        <label for="btn_consultar" class="small">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</label>
-                        <a type="button" id="btn_consultar" class="btn btn-outline-success btn-sm" title="Consultar">
+                    <div class="col-md-2 d-flex align-items-end justify-content-end gap-1">
+                        <a type="button" id="btn_consultar" class="btn btn-outline-primary btn-sm" title="Consultar / Vista previa">
                             <span class="fas fa-search fa-lg" aria-hidden="true"></span>
                         </a>
-                    </div>
-                    <div class="col-md-1">
-                        <label for="btn_cancelar" class="small">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</label>
-                        <a type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
+                        <a type="button" id="btn_csv" class="btn btn-outline-success btn-sm" title="Exportar a Excel (.xlsx)">
+                            <span class="fas fa-file-excel fa-lg" aria-hidden="true"></span>
+                        </a>
+                        <a type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal" title="Cerrar">
                             <span class="fas fa-window-close fa-lg" aria-hidden="true"></span>
                         </a>
                     </div>

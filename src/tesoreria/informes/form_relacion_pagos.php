@@ -51,7 +51,7 @@ $fecha_actual = $fecha->format('Y-m-d');
                         <div class="col-12">
                             <div class="text-center pt-3">
                                 <a type="button" class="btn btn-primary btn-sm" onclick="generarRelacionPagos(this);">Informe</a>
-                                <a type="" id="btnExcelEntrada" class="btn btn-sm btn-outline-success" value="01" title="Exprotar a Excel">
+                                <a type="" id="btnExcelEntrada" data-xlsx-report="relacion_pagos" class="btn btn-sm btn-outline-success" value="01" title="Exportar a Excel (.xlsx)">
                                     <span class="fas fa-file-excel fa-lg" aria-hidden="true"></span>
                                 </a>
                                 <a type="button" class="btn btn-danger btn-sm" title="Imprimir" onclick="imprSelecTes('areaImprimir','<?php echo 0; ?>');"><span class="fas fa-print fa-lg" aria-hidden="true"></span></a>
