@@ -22,7 +22,7 @@ $sql = "SELECT II.fec_ingreso,II.hor_ingreso,II.num_ingreso,II.id_sede,II.id_bod
             BO.nombre AS nom_bodega,
             CASE II.estado WHEN 1 THEN 'PENDIENTE' WHEN 2 THEN 'CERRADO' WHEN 0 THEN 'ANULADO' END AS nom_estado,
             CONCAT(PP.num_pedido,' - ',PP.detalle,'(',PP.fec_pedido,')') AS des_pedido,
-            IITP.orden_compra,II.id_rem_int
+            IITP.orden_compra,IFNULL(II.id_rem_int,0) AS id_rem_int
         FROM far_orden_ingreso AS II
         INNER JOIN far_bodegas AS BO ON (BO.id_bodega=II.id_bodega)
         INNER JOIN far_orden_ingreso_tipo AS IITP ON (IITP.id_tipo_ingreso=II.id_tipo_ingreso)
@@ -152,7 +152,7 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                             <div class="col-md-5" id="divRemision">
                                 <label for="sl_num_remision" class="small" required>No. Remisión Interna</label>
                                 <select class="form-select form-select-sm bg-input" id="sl_num_remision" name="sl_num_remision">
-                                    <?php remisiones_internas($cmd, '', $obj['id_tercero'], $obj['id_rem_int']) ?>
+                                    <?php remisiones_internas($cmd, '', $obj['id_tercero'], $obj['id_rem_int']) ?> 
                                 </select>
                             </div>
                             <div class="col-md-1" id="divAddRemision">
