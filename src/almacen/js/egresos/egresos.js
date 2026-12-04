@@ -420,6 +420,7 @@
 
                 $('#btn_cerrar').prop('disabled', false);
                 $('#btn_imprimir').prop('disabled', false);
+                $('#btn_imp_ten').prop('disabled', false);
 
                 mje("Proceso realizado correctamente");
             } else {
@@ -709,6 +710,19 @@
     //Imprimit una Orden de Egreso desde el formulario donde se crea
     $('#divForms').on("click", "#btn_imprimir", function () {
         $.post("imp_egreso.php", {
+            id: $('#id_egreso').val()
+        }, function (he) {
+            $('#divTamModalImp').removeClass('modal-sm');
+            $('#divTamModalImp').removeClass('modal-lg');
+            $('#divTamModalImp').addClass('modal-xl');
+            $('#divModalImp').modal('show');
+            $("#divImp").html(he);
+        });
+    });
+
+    //Imprimit una Orden de Egreso Formato 2 desde el formulario donde se crea
+    $('#divForms').on("click", "#btn_imp_teg", function () {
+        $.post("imp_egreso_teg.php", {
             id: $('#id_egreso').val()
         }, function (he) {
             $('#divTamModalImp').removeClass('modal-sm');

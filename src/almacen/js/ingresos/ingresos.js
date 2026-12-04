@@ -357,6 +357,7 @@
 
                     $('#btn_cerrar').prop('disabled', false);
                     $('#btn_imprimir').prop('disabled', false);
+                    $('#btn_imp_tin').prop('disabled', false);
 
                     mje("Proceso realizado correctamente");
                 } else {
@@ -793,7 +794,7 @@
         }
     });
 
-    //Imprimir un registro de Orden de Ingreso
+    //Imprimir un registro de Orden de Ingreso desde el formulario donde se crea
     $('#divForms').on("click", "#btn_imprimir", function () {
         $.post("imp_ingreso.php", {
             id: $('#id_ingreso').val()
@@ -805,7 +806,19 @@
         });
     });
 
-    //Imprimir recepcion técnica
+    //Imprimir un registro de Orden de Ingreso Formato 2 desde el formulario donde se crea
+    $('#divForms').on("click", "#btn_imp_tin", function () {
+        $.post("imp_ingreso_tin.php", {
+            id: $('#id_ingreso').val()
+        }, function (he) {
+            $('#divTamModalImp').removeClass('modal-sm modal-lg modal-xxl');
+            $('#divTamModalImp').addClass('modal-xl');
+            $('#divModalImp').modal('show');
+            $("#divImp").html(he);
+        });
+    });
+
+    //Imprimir recepcion técnica desde el formulario donde se crea
     $('#divForms').on("click", "#btn_rec_tec", function () {
         $.post("imp_recepcion_tec.php", {
             id: $('#id_ingreso').val()

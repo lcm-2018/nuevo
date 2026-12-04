@@ -247,6 +247,7 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
         <button type="button" class="btn btn-primary btn-sm" id="btn_cerrar" <?php echo $cerrar ?>>Cerrar</button>
         <button type="button" class="btn btn-primary btn-sm" id="btn_anular" <?php echo $anular ?>>Anular</button>
         <button type="button" class="btn btn-primary btn-sm" id="btn_imprimir" <?php echo $imprimir ?>>Imprimir</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn_imp_teg" <?php echo $imprimir ?>>Imprimir f-TE</button>
         <a type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</a>
     </div>
 </div>

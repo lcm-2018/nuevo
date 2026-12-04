@@ -502,6 +502,21 @@
         });
     });
 
+    //Imprimir un Pedido con datos de Solicitud
+    $('#divForms').on("click", "#btn_imprimir_dp", function () {
+        mostrarOverlay();
+        $.post("imp_pedido_dp.php", {
+            id: $('#id_pedido').val()
+        }, function (he) {
+            $('#divTamModalImp').removeClass('modal-sm');
+            $('#divTamModalImp').removeClass('modal-lg');
+            $('#divTamModalImp').addClass('modal-xl');
+            $('#divModalImp').modal('show');
+            $("#divImp").html(he);
+            ocultarOverlay();   
+        });
+    });
+
     /* ---------------------------------------------------
     DUPLICAR PEDIDO
     -----------------------------------------------------*/
@@ -554,4 +569,5 @@
             }
         });
     });
+    
 })(jQuery);
