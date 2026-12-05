@@ -11,6 +11,25 @@ $estado = '1';
 // Realizo conexion con la base de datos
 try {
     $cmd = \Config\Clases\Conexion::getConexion();
+    $idDoc = intval($data);
+    $tieneTablaLib = $cmd->query("SHOW TABLES LIKE 'ctb_cop_liberacion'")->fetchColumn();
+    if ($tieneTablaLib) {
+        $stmtLib = $cmd->prepare("SELECT COUNT(*) FROM `ctb_cop_liberacion` WHERE `id_ctb_doc_ncon` = ?");
+        $stmtLib->execute([$idDoc]);
+        if ((int)$stmtLib->fetchColumn() > 0) {
+            echo "No se puede abrir una Nota Contable de liberación de causación; si requiere revertirla debe anularla.";
+            exit();
+        }
+    }
+    $stmtAct = $cmd->prepare("SELECT COUNT(*) FROM `ctb_doc` `d`
+                              INNER JOIN `ctb_fuente` `f` ON (`d`.`id_tipo_doc` = `f`.`id_doc_fuente`)
+                              WHERE `f`.`cod` = 'NCON' AND `d`.`estado` > 0 AND `d`.`id_ctb_doc_tipo3` = ?");
+    $stmtAct->execute([$idDoc]);
+    if ((int)$stmtAct->fetchColumn() > 0) {
+        echo "No se puede abrir una causación que tiene notas contables de liberación activas.";
+        exit();
+    }
+
     $sql = "UPDATE `ctb_doc`
                 SET `estado` = ?, `id_user_act` = ?, `fecha_act` = ?
             WHERE `id_ctb_doc` = ? AND `estado` != 0";

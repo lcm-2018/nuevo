@@ -146,6 +146,9 @@ if (!empty($listappto)) {
 
 $diferenciasLookup = [];
 $equivalenteLookup = [];
+$saldosCopLookup = [];
+$liberacionesActivasLookup = [];
+$fecha_actual = (new DateTime('now', new DateTimeZone('America/Bogota')))->format('Y-m-d');
 
 if (!empty($ids_pagina)) {
     $idsIn = implode(',', $ids_pagina);
@@ -190,6 +193,56 @@ if (!empty($ids_pagina)) {
     } catch (PDOException $e) {
         echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getCode();
     }
+
+    // Para causaciones (id_tipo_doc = 3), consultar saldo presupuestal pto_cop_detalle vs pto_pag_detalle
+    if ((int)$id_ctb_doc === 3) {
+        try {
+            $sql = "SELECT
+                        `cop`.`id_ctb_doc`,
+                        SUM(IFNULL(`cop`.`valor`, 0) - IFNULL(`cop`.`valor_liberado`, 0)) AS `val_cop`,
+                        SUM(IFNULL(`pag`.`val_pag`, 0)) AS `val_pag`
+                    FROM `pto_cop_detalle` AS `cop`
+                    LEFT JOIN (
+                        SELECT
+                            `pd`.`id_pto_cop_det`,
+                            SUM(IFNULL(`pd`.`valor`, 0) - IFNULL(`pd`.`valor_liberado`, 0)) AS `val_pag`
+                        FROM `pto_pag_detalle` AS `pd`
+                        INNER JOIN `ctb_doc` AS `dp`
+                            ON (`pd`.`id_ctb_doc` = `dp`.`id_ctb_doc`)
+                        WHERE `dp`.`estado` > 0
+                        GROUP BY `pd`.`id_pto_cop_det`
+                    ) AS `pag`
+                        ON (`pag`.`id_pto_cop_det` = `cop`.`id_pto_cop_det`)
+                    WHERE `cop`.`id_ctb_doc` IN ($idsIn)
+                    GROUP BY `cop`.`id_ctb_doc`";
+            $rs = $cmd->query($sql);
+            $saldosCop = $rs->fetchAll(PDO::FETCH_ASSOC);
+            $rs->closeCursor();
+            unset($rs);
+            $saldosCopLookup = array_column($saldosCop, null, 'id_ctb_doc');
+            unset($saldosCop);
+        } catch (PDOException $e) {
+            echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getCode();
+        }
+
+        try {
+            $sql = "SELECT DISTINCT `d`.`id_ctb_doc_tipo3`
+                    FROM `ctb_doc` AS `d`
+                    INNER JOIN `ctb_fuente` AS `f`
+                        ON (`d`.`id_tipo_doc` = `f`.`id_doc_fuente`)
+                    WHERE `f`.`cod` = 'NCON'
+                        AND `d`.`estado` > 0
+                        AND `d`.`id_ctb_doc_tipo3` IN ($idsIn)";
+            $rs = $cmd->query($sql);
+            $libDocs = $rs->fetchAll(PDO::FETCH_COLUMN);
+            $rs->closeCursor();
+            unset($rs);
+            $liberacionesActivasLookup = array_flip($libDocs);
+            unset($libDocs);
+        } catch (PDOException $e) {
+            echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getCode();
+        }
+    }
 }
 
 $data = [];
@@ -201,7 +254,7 @@ if (!empty($listappto)) {
         $estado = $lp['estado'];
         $tercero = $lp['nom_tercero'] != '' ? $lp['nom_tercero'] : '---';
 
-        $editar = $detalles = $borrar = $imprimir = $enviar = $acciones = $dato = $imprimir = $anular = null;
+        $editar = $detalles = $borrar = $imprimir = $enviar = $acciones = $dato = $imprimir = $anular = $cerrar = $liberar = null;
         // Búsqueda O(1) usando lookup table indexada
         if (isset($diferenciasLookup[$id_ctb])) {
             $valor_debito = $diferenciasLookup[$id_ctb]['debito'];
@@ -235,7 +288,7 @@ if (!empty($listappto)) {
                 $anular = null;
                 $cerrar = null;
                 $borrar = null;
-            } else if ($lp['pag'] != '') {
+            } else if ($lp['pag'] != '' || isset($liberacionesActivasLookup[$id_ctb])) {
                 $anular = null;
                 $cerrar = null;
             } else {
@@ -245,6 +298,19 @@ if (!empty($listappto)) {
                     $cerrar = '<a value="' . $id_ctb . '" class="btn btn-outline-secondary btn-xs rounded-circle me-1 shadow" onclick="abrirDocumentoCtb(' . $id_ctb . ')" title="Abrir"><span class="fas fa-unlock "></span></a>';
                 }
                 $anular = '<a value="' . $id_ctb . '" class="btn btn-outline-danger btn-xs rounded-circle me-1 shadow" onclick="anularDocumentoCont(' . $id_ctb . ');" title="Anular"><span class="fas fa-ban "></span></a>';
+            }
+        }
+        if (
+            (int)$id_ctb_doc === 3
+            && $estado == 2
+            && $fecha_actual > $fecha_cierre
+            && ($permisos->PermisosUsuario($opciones, 5501, 2) || $permisos->PermisosUsuario($opciones, 5501, 3) || $permisos->PermisosUsuario($opciones, 5501, 5) || $id_rol == 1)
+        ) {
+            $saldoPagar = isset($saldosCopLookup[$id_ctb])
+                ? round((float)$saldosCopLookup[$id_ctb]['val_cop'] - (float)$saldosCopLookup[$id_ctb]['val_pag'], 2)
+                : 0;
+            if ($saldoPagar > 0) {
+                $liberar = '<a value="' . $id_ctb . '" onclick="abrirLiberarCausacion(' . $id_ctb . ')" class="btn btn-outline-success btn-xs rounded-circle me-1 shadow" title="Liberar saldo ($ ' . number_format($saldoPagar, 2, ',', '.') . ')"><span class="fas fa-arrow-alt-circle-left "></span></a>';
             }
         }
         if ($permisos->PermisosUsuario($opciones, 5501, 6) || $id_rol == 1) {
@@ -276,6 +342,7 @@ if (!empty($listappto)) {
             $enviar = null;
             $cerrar = null;
             $detalles = null;
+            $liberar = null;
             $dato = '<span class="badge rounded-pill text-bg-secondary">Anulado</span>';
         }
 
@@ -286,7 +353,7 @@ if (!empty($listappto)) {
             'fecha' => $fecha,
             'tercero' => $tercero,
             'valor' => '<div class="text-end">' . $valor_total . '</div>',
-            'botones' => '<div class="text-center" style="position:relative">' . $editar . $detalles . $borrar . $imprimir . $enviar . $cerrar . $anular . $dato . '</div>',
+            'botones' => '<div class="text-center" style="position:relative">' . $editar . $detalles . $borrar . $imprimir . $enviar . $cerrar . $anular . $liberar . $dato . '</div>',
         ];
     }
 }

@@ -1939,7 +1939,7 @@ function GuardaMvtoDetalle(id, op, boton) {
 		$('#valor_fact').addClass('is-invalid');
 		$('#valor_fact').focus();
 		mjeError('El valor facturado no puede ser cero');
-	} else if (Number($('#valor_arq').val()) <= 0) {
+	} else if (Number($('#valor_arq').val()) < 0) {
 		$('#valor_arq').addClass('is-invalid');
 		$('#valor_arq').focus();
 		mjeError('El valor del arqueo debe ser mayor a cero');
@@ -2130,7 +2130,7 @@ var GuardaFormaPago = function (boton) {
 		$('#documento').addClass('is-invalid');
 		$('#documento').focus();
 		mjeError('Debe digitar un número de documento');
-	} else if (Number($('#valor_pag').val()) <= 0) {
+	} else if (Number($('#valor_pag').val()) < 0) {
 		$('#valor_pag').addClass('is-invalid');
 		$('#valor_pag').focus();
 		mjeError('El valor debe ser mayor a cero');

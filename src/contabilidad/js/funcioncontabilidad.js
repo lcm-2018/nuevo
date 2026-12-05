@@ -4135,3 +4135,186 @@ document.addEventListener('DOMContentLoaded', function () {
 		});
 	}
 });
+
+// ================================== LIBERACION DE SALDOS DE CAUSACION (NCON) ==================================
+function abrirLiberarCausacion(idCtbDoc) {
+	mostrarOverlay();
+	$.post('datos/registrar/form_liberar_causacion.php', { id: idCtbDoc }, function (he) {
+		$('#divTamModalForms').removeClass('modal-sm modal-lg').addClass('modal-xl');
+		$('#divModalForms').modal('show');
+		$('#divForms').html(he);
+	}).always(function () {
+		ocultarOverlay();
+	});
+}
+
+function formatoMonedaEs(valor) {
+	return (Number(valor) || 0).toLocaleString('es-CO', {
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2
+	});
+}
+
+function recalcularTotalesLibauxReversion() {
+	let totDeb = 0;
+	let totCred = 0;
+	$('#formLiberarCausacion .input-rev-debito').each(function () {
+		totDeb += parseFloat($(this).val()) || 0;
+	});
+	$('#formLiberarCausacion .input-rev-credito').each(function () {
+		totCred += parseFloat($(this).val()) || 0;
+	});
+	totDeb = Math.round(totDeb * 100) / 100;
+	totCred = Math.round(totCred * 100) / 100;
+	$('#lblTotalRevDebito').text(formatoMonedaEs(totDeb));
+	$('#lblTotalRevCredito').text(formatoMonedaEs(totCred));
+	const dif = Math.abs(totDeb - totCred);
+	if (dif > 0.009) {
+		$('#lblTotalRevDebito, #lblTotalRevCredito').addClass('text-danger');
+	} else {
+		$('#lblTotalRevDebito, #lblTotalRevCredito').removeClass('text-danger');
+	}
+}
+
+function recalcularLiberacionCausacion() {
+	let totalLiberar = 0;
+	$('#formLiberarCausacion .input-liberar-rubro').each(function () {
+		let val = parseFloat($(this).val()) || 0;
+		const maxVal = parseFloat($(this).data('max')) || 0;
+		if (val < 0) val = 0;
+		if (val > maxVal) val = maxVal;
+		totalLiberar += val;
+	});
+	totalLiberar = Math.round(totalLiberar * 100) / 100;
+	$('#lblTotalLiberarPto').text(formatoMonedaEs(totalLiberar));
+
+	const baseEscala = parseFloat($('#lib_base_escala').val()) || 0;
+	const ratio = baseEscala > 0 ? totalLiberar / baseEscala : 0;
+
+	let sumDeb = 0;
+	let sumCred = 0;
+	let maxDebInput = null;
+	let maxCredInput = null;
+	let maxDebVal = -1;
+	let maxCredVal = -1;
+
+	$('#formLiberarCausacion .fila-libaux-reversion').each(function () {
+		const origDeb = parseFloat($(this).data('orig-deb')) || 0;
+		const origCred = parseFloat($(this).data('orig-cred')) || 0;
+		const debInput = $(this).find('.input-rev-debito');
+		const credInput = $(this).find('.input-rev-credito');
+
+		const revDeb = Math.round(origCred * ratio * 100) / 100;
+		const revCred = Math.round(origDeb * ratio * 100) / 100;
+
+		debInput.val(revDeb.toFixed(2));
+		credInput.val(revCred.toFixed(2));
+
+		sumDeb += revDeb;
+		sumCred += revCred;
+
+		if (revDeb > maxDebVal) {
+			maxDebVal = revDeb;
+			maxDebInput = debInput;
+		}
+		if (revCred > maxCredVal) {
+			maxCredVal = revCred;
+			maxCredInput = credInput;
+		}
+	});
+
+	const diff = Math.round((sumDeb - sumCred) * 100) / 100;
+	if (Math.abs(diff) > 0 && Math.abs(diff) <= 1.0) {
+		if (diff > 0 && maxCredInput) {
+			maxCredInput.val((parseFloat(maxCredInput.val()) + diff).toFixed(2));
+		} else if (diff < 0 && maxDebInput) {
+			maxDebInput.val((parseFloat(maxDebInput.val()) + Math.abs(diff)).toFixed(2));
+		}
+	}
+
+	recalcularTotalesLibauxReversion();
+}
+
+function ejecutarLiberacionCausacion() {
+	$('.is-invalid').removeClass('is-invalid');
+	const concepto = ($('#lib_detalle').val() || '').trim();
+	if (concepto === '') {
+		$('#lib_detalle').addClass('is-invalid').focus();
+		mjeError('Debe ingresar el concepto de la nota contable');
+		return;
+	}
+
+	let totalLiberar = 0;
+	let validoRubro = true;
+	$('#formLiberarCausacion .input-liberar-rubro').each(function () {
+		const val = parseFloat($(this).val());
+		const maxVal = parseFloat($(this).data('max')) || 0;
+		if (isNaN(val) || val < 0 || val > maxVal + 0.001) {
+			$(this).addClass('is-invalid').focus();
+			mjeError('El valor a liberar por rubro debe estar entre 0 y el saldo por pagar (' + maxVal.toFixed(2) + ')');
+			validoRubro = false;
+			return false;
+		}
+		totalLiberar += val;
+	});
+	if (!validoRubro) return;
+
+	totalLiberar = Math.round(totalLiberar * 100) / 100;
+	if (totalLiberar <= 0) {
+		mjeError('El valor total a liberar debe ser mayor a cero');
+		return;
+	}
+
+	let totDeb = 0;
+	let totCred = 0;
+	$('#formLiberarCausacion .input-rev-debito').each(function () {
+		totDeb += parseFloat($(this).val()) || 0;
+	});
+	$('#formLiberarCausacion .input-rev-credito').each(function () {
+		totCred += parseFloat($(this).val()) || 0;
+	});
+	totDeb = Math.round(totDeb * 100) / 100;
+	totCred = Math.round(totCred * 100) / 100;
+
+	if (totDeb <= 0 || Math.abs(totDeb - totCred) > 0.009) {
+		mjeError('El movimiento contable de reversión debe tener sumas iguales (Débito = Crédito) y ser mayor a cero');
+		return;
+	}
+
+	Swal.fire({
+		title: '¿Confirma liberar el saldo y generar la Nota Contable?',
+		text: 'Se generará un documento NCON por $' + formatoMonedaEs(totalLiberar) + ' y se actualizará pto_cop_detalle.valor_liberado.',
+		icon: 'warning',
+		showCancelButton: true,
+		confirmButtonColor: '#00994C',
+		cancelButtonColor: '#d33',
+		confirmButtonText: 'Sí, liberar',
+		cancelButtonText: 'Cancelar'
+	}).then((result) => {
+		if (result.isConfirmed) {
+			mostrarOverlay();
+			$.ajax({
+				type: 'POST',
+				dataType: 'json',
+				url: 'datos/registrar/registrar_liberacion_causacion.php',
+				data: $('#formLiberarCausacion').serialize(),
+				success: function (r) {
+					if (r.status === 'ok') {
+						$('#divModalForms').modal('hide');
+						if ($('#tableMvtoContable').length) {
+							$('#tableMvtoContable').DataTable().ajax.reload(null, false);
+						}
+						mje(r.msg || 'Nota Contable generada y saldo liberado correctamente');
+					} else {
+						mjeError(r.msg || 'No fue posible realizar la liberación');
+					}
+				},
+				error: function () {
+					mjeError('Error de comunicación al procesar la liberación');
+				}
+			}).always(function () {
+				ocultarOverlay();
+			});
+		}
+	});
+}
