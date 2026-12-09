@@ -589,6 +589,11 @@ class Menu
             <a href="{$this->host}/src/contabilidad/php/tipos_orden_egreso/index.php" class="nav-link text-muted px-1 py-2 sombra">
                 <i class="fas fa-sign-out-alt me-2 fa-fw"></i> Tipo Orden Egreso
             </a>
+        </li>
+        <li>
+            <a href="{$this->host}/src/contabilidad/php/resoluciones/index.php" class="nav-link text-primary px-1 py-2 sombra">
+                <i class="fas fa-file-signature me-2 fa-fw"></i> Resoluciones
+            </a>
         </li>        
         HTML;
 

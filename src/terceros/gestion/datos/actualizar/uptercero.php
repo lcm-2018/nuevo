@@ -59,7 +59,10 @@ curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
 $result = curl_exec($ch);
-curl_close($ch);
+if (PHP_VERSION_ID < 80000) {
+    curl_close($ch);
+}
+unset($ch);
 
 $tercero = is_string($result) && $result !== '' ? json_decode($result, true) : [];
 
@@ -140,7 +143,7 @@ if (isset($tercero['id_tercero'])) {
     try {
         $cmd = \Config\Clases\Conexion::getConexion();
 
-        $sql = "SELECT tb_terceros.es_clinico, planilla, id_riesgo
+        $sql = "SELECT tb_terceros.es_clinico, planilla, id_riesgo, rol_tercero
                 FROM tb_terceros
                 WHERE tb_terceros.id_tercero_api = $id_api";
         $rs = $cmd->query($sql);
@@ -359,6 +362,17 @@ if (isset($tercero['id_tercero'])) {
                                 echo '<option value="' . $r['id_rlab'] . '" ' . $slc . '>' . $r['clase'] . ' - ' . $r['riesgo'] . '</option>';
                             }
                             ?>
+                        </select>
+                    </div>
+                </div>
+                <div class="row px-4 mb-3">
+                    <div class="col-md-3">
+                        <label for="slcRolTercero" class="small">Rol</label>
+                        <?php $rolTercero = isset($terclinico['rol_tercero']) ? (int)$terclinico['rol_tercero'] : 0; ?>
+                        <select id="slcRolTercero" name="slcRolTercero" class="form-select form-select-sm bg-input" aria-label="Rol">
+                            <option value="0" <?= $rolTercero === 0 ? 'selected' : '' ?>>Ninguno</option>
+                            <option value="1" <?= $rolTercero === 1 ? 'selected' : '' ?>>Fabricantes o Importadores</option>
+                            <option value="2" <?= $rolTercero === 2 ? 'selected' : '' ?>>Distribuidor o mayorista</option>
                         </select>
                     </div>
                 </div>

@@ -1,5 +1,5 @@
 <?php
-function UpTercerosEmpresa($api, $ids, $cmd, $fecInicio, $es_clinic, $planilla = 0, $id_riesgo = NULL, $genero = NULL)
+function UpTercerosEmpresa($api, $ids, $cmd, $fecInicio, $es_clinic, $planilla = 0, $id_riesgo = NULL, $genero = NULL, $rol_tercero = 0)
 {
     $payload = json_encode($ids);
     //API URL
@@ -14,8 +14,14 @@ function UpTercerosEmpresa($api, $ids, $cmd, $fecInicio, $es_clinic, $planilla =
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
     curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
     $result = curl_exec($ch);
-    curl_close($ch);
+    if (PHP_VERSION_ID < 80000) {
+        curl_close($ch);
+    }
+    unset($ch);
     $terceros = is_string($result) && $result !== '' ? json_decode($result, true) : [];
+    if (!is_array($terceros)) {
+        $terceros = [];
+    }
     $tipodoc = $nombre = $nit = $direccion = $telefono = $municipio = $email = $idter = NULL;
     $c = 0;
     $fecInicio = $fecInicio == '' ? `fec_inicio` : $fecInicio;
@@ -23,7 +29,7 @@ function UpTercerosEmpresa($api, $ids, $cmd, $fecInicio, $es_clinic, $planilla =
         $sql = "UPDATE `tb_terceros` 
                     SET `tipo_doc` = ?, `nom_tercero` = ?, `nit_tercero` = ?, `dir_tercero` = ?
                         , `tel_tercero` = ?, `id_municipio` = ?, `email` = ?, `fec_inicio` = ? , `es_clinico` = ?
-                        , `planilla` = ?, `id_riesgo` = ?, `genero` = ?
+                        , `planilla` = ?, `id_riesgo` = ?, `genero` = ?, `rol_tercero` = ?
                 WHERE `id_tercero_api` = ?";
         $sql = $cmd->prepare($sql);
         $sql->bindParam(1, $tipodoc, PDO::PARAM_INT);
@@ -38,7 +44,8 @@ function UpTercerosEmpresa($api, $ids, $cmd, $fecInicio, $es_clinic, $planilla =
         $sql->bindParam(10, $planilla, PDO::PARAM_INT);
         $sql->bindParam(11, $id_riesgo, PDO::PARAM_INT);
         $sql->bindParam(12, $genero, PDO::PARAM_STR);
-        $sql->bindParam(13, $idter, PDO::PARAM_INT);
+        $sql->bindParam(13, $rol_tercero, PDO::PARAM_INT);
+        $sql->bindParam(14, $idter, PDO::PARAM_INT);
         foreach ($ids as $i) {
             $key = array_search($i, array_column($terceros, 'id_tercero'));
             if ($key !== false) {

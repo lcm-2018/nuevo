@@ -31,6 +31,7 @@ $nit_act = $_SESSION['nit_emp'];
 $planilla = $_POST['rdo_planilla'];
 $riesgo = isset($_POST['slcRiesgoLab']) ? $_POST['slcRiesgoLab'] : 0;
 $riesgo = $planilla == 0 ? NULL : $riesgo;
+$rol_tercero = isset($_POST['slcRolTercero']) ? (int)$_POST['slcRolTercero'] : 0;
 $date = new DateTime('now', new DateTimeZone('America/Bogota'));
 //API URL
 $data = [
@@ -64,12 +65,15 @@ curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
 $result = curl_exec($ch);
-curl_close($ch);
+if (PHP_VERSION_ID < 80000) {
+    curl_close($ch);
+}
+unset($ch);
 $res = is_string($result) && $result !== '' ? json_decode($result, true) : null;
 if ($res == '1' || $res == '0' || $fecInicio != '') {
     $cmd = \Config\Clases\Conexion::getConexion();
 
-    $respuesta = UpTercerosEmpresa($api, [$idter], $cmd, $fecInicio, $es_clinic, $planilla, $riesgo, $genero);
+    $respuesta = UpTercerosEmpresa($api, [$idter], $cmd, $fecInicio, $es_clinic, $planilla, $riesgo, $genero, $rol_tercero);
     if ($respuesta == 'ok') {
         echo 'ok';
     } else {
