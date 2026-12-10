@@ -1462,7 +1462,7 @@ class Liquidacion
                             $itemsIncap[$idIncap] = ($itemsIncap[$idIncap] ?? 0) + $diffIncap;
                             $salBaseMes = floatval($row['sal_base_ant'] ?? 0);
                             $valDiaMes = $salBaseMes > 0 ? ($salBaseMes / 30) : 0;
-                            $diasEmpresa = ($valDiaMes > 0) ? min(intval($row['dias_incap_pagada'] ?? 0), max(1, (int)round($valIncapPag / $valDiaMes))) : intval($row['dias_incap_pagada'] ?? 0);
+                            $diasEmpresa = ($valDiaMes > 0) ? min(intval($row['dias_incap_pagada'] ?? 0), max(1, (int) round($valIncapPag / $valDiaMes))) : intval($row['dias_incap_pagada'] ?? 0);
                             $itemsIncapDias[$idIncap] = $diasEmpresa;
                         }
                     }
@@ -3323,7 +3323,8 @@ class Liquidacion
         $tipo = $filtro['tipo'];
         $diasRaw = (int) $filtro['dias'];
         $dias = $filtro['mes'] == '02' && $diasRaw >= 28 ? 30 : min($diasRaw, 30);
-        $valdialc = ($tipo == '1' && $filtro['dias_cot'] < 270) ? ($filtro['dias_cot'] * $param['salario']) / (30 * 270) : $param['salario'] / 30;
+        $ignoraCot = !empty($filtro['ignora_cotizacion']) && (int) $filtro['ignora_cotizacion'] === 1;
+        $valdialc = ($tipo == '1' && !$ignoraCot && $filtro['dias_cot'] < 270) ? ($filtro['dias_cot'] * $param['salario']) / (30 * 270) : $param['salario'] / 30;
         $valor = Valores::Redondear($valdialc * $dias);
         $data = [
             'id_licmp' => $filtro['id_licmp'],

@@ -14,129 +14,108 @@ use Src\Common\Php\Clases\Permisos;
 $permisos = new Permisos();
 $opciones = $permisos->PermisoOpciones($id_user);
 
-$id_doc = isset($_POST['id']) ? $_POST['id'] : exit('Acceso no disponible');
+$id_doc = isset($_POST['id']) ? (int)$_POST['id'] : exit('Acceso no disponible');
+$listado = [];
 
 try {
     $cmd = \Config\Clases\Conexion::getConexion();
-    $sql = "SELECT
-                `ctb_doc`.`id_ctb_doc`
-                , `crp`.`id_tercero_api`
-                , IFNULL(`crp`.`valor`,0) - IFNULL(`crp`.`valor_liberado`,0) AS `valor_crp` 
-                , `pto_cdp_detalle`.`id_rubro`
-                , `pto_cargue`.`cod_pptal`
-                , `pto_cargue`.`nom_rubro`
-                , IFNULL(`t1`.`valor`,0) - IFNULL(`t1`.`valor_liberado`,0) AS `valor_cop`
-                , `crp`.`id_pto_crp_det`
-                , `pto_crp`.`id_manu` 
+    // Obtener el CRP asociado al documento y, si aplica, el contrato (sea desde el CRP inicial o desde una adición)
+    $sqlDoc = "SELECT
+                    `ctb_doc`.`id_crp`,
+                    COALESCE(`c1`.`id_contrato_compra`, `c2`.`id_adq`, 0) AS `id_contrato_compra`
+               FROM `ctb_doc`
+               INNER JOIN `pto_crp`
+                   ON (`ctb_doc`.`id_crp` = `pto_crp`.`id_pto_crp`)
+               LEFT JOIN `ctt_adquisiciones` AS `a1`
+                   ON (`pto_crp`.`id_cdp` = `a1`.`id_cdp`)
+               LEFT JOIN `ctt_contratos` AS `c1`
+                   ON (`c1`.`id_compra` = `a1`.`id_adquisicion`)
+               LEFT JOIN `ctt_novedad_adicion_prorroga` AS `c2`
+                   ON (`pto_crp`.`id_cdp` = `c2`.`id_cdp`)
+               WHERE `ctb_doc`.`id_ctb_doc` = ?
+               LIMIT 1";
+    $stmtDoc = $cmd->prepare($sqlDoc);
+    $stmtDoc->execute([$id_doc]);
+    $infoDoc = $stmtDoc->fetch(PDO::FETCH_ASSOC);
+    $stmtDoc->closeCursor();
 
-            FROM
-                `ctb_doc`
-                INNER JOIN `pto_crp` 
-                    ON (`ctb_doc`.`id_crp` = `pto_crp`.`id_pto_crp`)
-                INNER JOIN 
-                    (SELECT 
-                        `pto_crp_detalle`.`id_pto_crp_det`
-                        , `pto_crp_detalle`.`id_pto_crp`
-                        , `pto_crp_detalle`.`id_pto_cdp_det`
-                        , `pto_crp_detalle`.`id_tercero_api`
-                        , SUM(`pto_crp_detalle`.`valor`) AS `valor`
-                        , SUM(`pto_crp_detalle`.`valor_liberado`) AS `valor_liberado`
-                    FROM `pto_crp_detalle`
-                    GROUP BY `id_pto_crp`, `id_pto_cdp_det`) AS `crp`
-                    ON (`crp`.`id_pto_crp` = `pto_crp`.`id_pto_crp`)
-                INNER JOIN `pto_cdp_detalle` 
-                    ON (`crp`.`id_pto_cdp_det` = `pto_cdp_detalle`.`id_pto_cdp_det`)
-                INNER JOIN `pto_cargue` 
-                    ON (`pto_cdp_detalle`.`id_rubro` = `pto_cargue`.`id_cargue`)
-                LEFT JOIN 
-                    (SELECT
-                        `id_pto_crp_det`
-                        , IFNULL(SUM(`valor`),0) AS `valor`
-                        , IFNULL(SUM(`valor_liberado`),0) AS `valor_liberado`
-                    FROM
-                        `pto_cop_detalle`
-                    INNER JOIN `ctb_doc` 
-                        ON (`pto_cop_detalle`.`id_ctb_doc` = `ctb_doc`.`id_ctb_doc`)
-                    WHERE (`ctb_doc`.`estado` > 0)
-                    GROUP BY `id_pto_crp_det`) AS `t1`  
-                    ON (`t1`.`id_pto_crp_det` = `crp`.`id_pto_crp_det`)
-            WHERE (`ctb_doc`.`id_ctb_doc` = $id_doc)
-            UNION ALL 
-            SELECT
-                $id_doc AS `id_ctb_doc`
-                , `val_crp`.`id_tercero_api`
-                , IFNULL(`val_crp`.`debito`,0) - IFNULL(`val_crp`.`credito`,0) AS `valor_crp` 
-                , `rubros`.`id_rubro`
-                , `rubros`.`cod_pptal`
-                , `rubros`.`nom_rubro`
-                , IFNULL(`val_cop`.`debito`,0) - IFNULL(`val_cop`.`credito`,0) AS `valor_cop`
-                , `val_crp`.`id_pto_crp_det`
-                , `val_crp`.`id_manu`
-            FROM 
-                (SELECT
-                    `pto_cargue`.`cod_pptal`
-                    , `pto_cargue`.`id_cargue` AS `id_rubro`
+    $id_crp = !empty($infoDoc) ? (int)$infoDoc['id_crp'] : 0;
+    $id_contrato = !empty($infoDoc) ? (int)$infoDoc['id_contrato_compra'] : 0;
+
+    if ($id_crp > 0) {
+        $sql = "SELECT
+                    ? AS `id_ctb_doc`
+                    , `crp`.`id_tercero_api`
+                    , IFNULL(`crp`.`valor`, 0) - IFNULL(`crp`.`valor_liberado`, 0) AS `valor_crp`
+                    , `pto_cdp_detalle`.`id_rubro`
+                    , `pto_cargue`.`cod_pptal`
                     , `pto_cargue`.`nom_rubro`
-                    , `pto_cdp_detalle`.`id_pto_cdp_det`
-                    , `pto_cdp_detalle`.`id_pto_cdp`
-                FROM
-                    `pto_cdp_detalle`
-                    INNER JOIN `pto_cargue` 
-                        ON (`pto_cdp_detalle`.`id_rubro` = `pto_cargue`.`id_cargue`)
-                WHERE (`pto_cdp_detalle`.`id_pto_cdp` IN 
-                    (SELECT
-                        `id_cdp`
-                    FROM
-                        `ctt_novedad_adicion_prorroga`
-                    WHERE (`id_adq` = 
-                        (SELECT
-                            `ctt_contratos`.`id_contrato_compra`
-                        FROM
-                            `ctb_doc`
-                        INNER JOIN `pto_crp` 
-                            ON (`ctb_doc`.`id_crp` = `pto_crp`.`id_pto_crp`)
-                        INNER JOIN `ctt_adquisiciones` 
-                            ON (`pto_crp`.`id_cdp` = `ctt_adquisiciones`.`id_cdp`)
-                        INNER JOIN `ctt_contratos` 
-                            ON (`ctt_contratos`.`id_compra` = `ctt_adquisiciones`.`id_adquisicion`)
-                        WHERE (`ctb_doc`.`id_ctb_doc` = $id_doc)))))) AS `rubros`
-            LEFT JOIN 
-                (SELECT
-                    `pto_crp`.`id_pto_crp`
-                    , `pto_crp`.`id_cdp`
-                    , `pto_crp_detalle`.`id_pto_cdp_det`
-                    , `pto_crp_detalle`.`id_pto_crp_det`
-                    , `pto_crp_detalle`.`id_tercero_api`
-                    , SUM(`pto_crp_detalle`.`valor`) AS `debito`
-                    , SUM(`pto_crp_detalle`.`valor_liberado`) AS `credito`
+                    , IFNULL(`t1`.`valor`, 0) - IFNULL(`t1`.`valor_liberado`, 0) AS `valor_cop`
+                    , `crp`.`id_pto_crp_det`
                     , `pto_crp`.`id_manu`
                 FROM
-                    `pto_crp_detalle`
-                INNER JOIN `pto_crp` 
-                    ON (`pto_crp_detalle`.`id_pto_crp` = `pto_crp`.`id_pto_crp`)
-                WHERE (`pto_crp`.`estado` = 2)
-                GROUP BY `pto_crp`.`id_cdp`, `pto_crp_detalle`.`id_pto_cdp_det`) AS `val_crp`
-                ON(`val_crp`.`id_cdp` = `rubros`.`id_pto_cdp` AND `val_crp`.`id_pto_cdp_det` = `rubros`.`id_pto_cdp_det`)
-            LEFT JOIN 
-                (SELECT
-                    `pto_crp_detalle`.`id_pto_crp`
-                    , `pto_cop_detalle`.`id_pto_crp_det`
-                    , SUM(`pto_cop_detalle`.`valor`) AS `debito`
-                    , SUM(`pto_cop_detalle`.`valor_liberado`) AS `credito`
-                FROM
-                    `pto_cop_detalle`
-                INNER JOIN `pto_crp_detalle` 
-                    ON (`pto_cop_detalle`.`id_pto_crp_det` = `pto_crp_detalle`.`id_pto_crp_det`)
-                GROUP BY `pto_crp_detalle`.`id_pto_crp`, `pto_cop_detalle`.`id_pto_crp_det`) AS `val_cop`
-                ON (`val_cop`.`id_pto_crp_det` = `val_crp`.`id_pto_crp_det`)";
-    $rs = $cmd->query($sql);
-    $listado = $rs->fetchAll();
-    $rs->closeCursor();
-    unset($rs);
+                    `pto_crp`
+                    INNER JOIN (
+                        SELECT
+                            COALESCE(MIN(CASE WHEN `valor` > 0 THEN `id_pto_crp_det` END), MIN(`id_pto_crp_det`)) AS `id_pto_crp_det`
+                            , `id_pto_crp`
+                            , `id_pto_cdp_det`
+                            , COALESCE(MAX(CASE WHEN `valor` > 0 THEN `id_tercero_api` END), MAX(`id_tercero_api`)) AS `id_tercero_api`
+                            , SUM(`valor`) AS `valor`
+                            , SUM(`valor_liberado`) AS `valor_liberado`
+                        FROM `pto_crp_detalle`
+                        GROUP BY `id_pto_crp`, `id_pto_cdp_det`
+                    ) AS `crp`
+                        ON (`crp`.`id_pto_crp` = `pto_crp`.`id_pto_crp`)
+                    INNER JOIN `pto_cdp_detalle`
+                        ON (`crp`.`id_pto_cdp_det` = `pto_cdp_detalle`.`id_pto_cdp_det`)
+                    INNER JOIN `pto_cargue`
+                        ON (`pto_cdp_detalle`.`id_rubro` = `pto_cargue`.`id_cargue`)
+                    LEFT JOIN (
+                        SELECT
+                            `pto_crp_detalle`.`id_pto_crp`
+                            , `pto_crp_detalle`.`id_pto_cdp_det`
+                            , IFNULL(SUM(`pto_cop_detalle`.`valor`), 0) AS `valor`
+                            , IFNULL(SUM(`pto_cop_detalle`.`valor_liberado`), 0) AS `valor_liberado`
+                        FROM
+                            `pto_cop_detalle`
+                        INNER JOIN `ctb_doc`
+                            ON (`pto_cop_detalle`.`id_ctb_doc` = `ctb_doc`.`id_ctb_doc`)
+                        INNER JOIN `pto_crp_detalle`
+                            ON (`pto_cop_detalle`.`id_pto_crp_det` = `pto_crp_detalle`.`id_pto_crp_det`)
+                        WHERE (`ctb_doc`.`estado` > 0)
+                        GROUP BY `pto_crp_detalle`.`id_pto_crp`, `pto_crp_detalle`.`id_pto_cdp_det`
+                    ) AS `t1`
+                        ON (`t1`.`id_pto_crp` = `crp`.`id_pto_crp` AND `t1`.`id_pto_cdp_det` = `crp`.`id_pto_cdp_det`)
+                WHERE `pto_crp`.`id_pto_crp` = ?
+                   OR (
+                       ? > 0
+                       AND `pto_crp`.`estado` = 2
+                       AND `pto_crp`.`id_pto_crp` <> ?
+                       AND `pto_crp`.`id_cdp` IN (
+                           SELECT `ca`.`id_cdp`
+                           FROM `ctt_contratos` AS `cc`
+                           INNER JOIN `ctt_adquisiciones` AS `ca`
+                               ON (`cc`.`id_compra` = `ca`.`id_adquisicion`)
+                           WHERE `cc`.`id_contrato_compra` = ? AND `ca`.`id_cdp` IS NOT NULL
+                           UNION
+                           SELECT `nap`.`id_cdp`
+                           FROM `ctt_novedad_adicion_prorroga` AS `nap`
+                           WHERE `nap`.`id_adq` = ? AND `nap`.`id_cdp` IS NOT NULL
+                       )
+                   )
+                ORDER BY (`pto_crp`.`id_pto_crp` = ?) DESC, `pto_crp`.`id_pto_crp` ASC, `crp`.`id_pto_crp_det` ASC";
+        $rs = $cmd->prepare($sql);
+        $rs->execute([$id_doc, $id_crp, $id_contrato, $id_crp, $id_contrato, $id_contrato, $id_crp]);
+        $listado = $rs->fetchAll(PDO::FETCH_ASSOC);
+        $rs->closeCursor();
+        unset($rs);
+    }
 } catch (PDOException $e) {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getCode();
 }
 //consulto los datos del cop
+$val_factura = 0;
 try {
     $cmd = \Config\Clases\Conexion::getConexion();
     $sql = "SELECT
@@ -144,14 +123,17 @@ try {
                 , `valor_base`
             FROM
                 `ctb_factura`
-            WHERE (`id_ctb_doc` = $id_doc)";
-    $rs = $cmd->query($sql);
-    $valor = $rs ? $rs->fetch() : null;
-    $val_sugerido = !empty($valor) ? ($valor['valor_pago'] ?? 0) : 0;
+            WHERE (`id_ctb_doc` = ?)";
+    $rs = $cmd->prepare($sql);
+    $rs->execute([$id_doc]);
+    $valor = $rs->fetch(PDO::FETCH_ASSOC);
+    $val_factura = !empty($valor) ? ($valor['valor_pago'] ?? 0) : 0;
+    $rs->closeCursor();
     $cmd = null;
 } catch (PDOException $e) {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getCode();
 }
+$detalles = [];
 try {
     $cmd = \Config\Clases\Conexion::getConexion();
     $sql = "SELECT
@@ -161,13 +143,12 @@ try {
                 , `id_pto_cop_det`
             FROM
                 `pto_cop_detalle`
-            WHERE (`id_ctb_doc` = $id_doc)";
-    $rs = $cmd->query($sql);
-    $detalles = $rs ? $rs->fetchAll() : [];
-    if ($rs) {
-        $rs->closeCursor();
-        unset($rs);
-    }
+            WHERE (`id_ctb_doc` = ?)";
+    $rs = $cmd->prepare($sql);
+    $rs->execute([$id_doc]);
+    $detalles = $rs->fetchAll(PDO::FETCH_ASSOC);
+    $rs->closeCursor();
+    unset($rs);
     $cmd = null;
 } catch (PDOException $e) {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getCode();
@@ -185,15 +166,23 @@ try {
                 <?php
                 $band = true;
                 $contar = is_array($listado) ? count($listado) : 0;
+                if ($contar === 0) {
+                    echo '<div class="alert alert-warning mb-0">No se encontraron rubros presupuestales con CRP cerrado para imputar.</div>';
+                }
+                $crp_det_ids = array_column($detalles, 'id_pto_crp_det');
                 foreach ($listado as $l) {
                     $max = round($l['valor_crp'] - $l['valor_cop'], 2);
-                    $key = array_search($l['id_pto_crp_det'], array_column($detalles, 'id_pto_crp_det'));
+                    $key = array_search($l['id_pto_crp_det'], $crp_det_ids);
                     $bg_color = $key !== false ? 'border-success' : 'border-secondary';
                     $id_detalle = $key !== false ? $detalles[$key]['id_pto_cop_det'] . '-' . $l['id_pto_crp_det'] : '0-' . $l['id_pto_crp_det'];
                     $id_detalle = $id_detalle . '-' . $l['id_tercero_api'];
-                    $value = $key !== false ? $detalles[$key]['valor'] : $max;
-                    $max = $key !== false ? round($max + $detalles[$key]['valor'], 2) : $max;
-                    $val_sugerido = $contar == 1 ? $val_sugerido : $max;
+                    if ($key !== false) {
+                        $max = round($max + $detalles[$key]['valor'], 2);
+                        $val_input = $detalles[$key]['valor'];
+                    } else {
+                        $val_input = $contar == 1 ? $val_factura : $max;
+                    }
+                    $max = max(0, $max);
                 ?>
                     <div class="row mb-2">
                         <div class="col-md-1">
@@ -216,15 +205,15 @@ try {
                         </div>
                         <div class="col-md-2">
                             <?php if ($band) { ?>
-                                <span for="valor" class="small">Valor RP</span>
+                                <span for="valor_<?php echo $l['id_pto_crp_det'] ?>" class="small">Valor RP</span>
                             <?php } ?>
                             <div class="form-control form-control-sm bg-input text-start text-muted <?php echo $bg_color ?>" readonly><?php echo number_format($max, 2) ?></div>
                         </div>
                         <div class="col-md-2">
                             <?php if ($band) { ?>
-                                <span for="valor" class="small">Valor CxP</span>
+                                <span for="valor_<?php echo $l['id_pto_crp_det'] ?>" class="small">Valor CxP</span>
                             <?php } ?>
-                            <input type="text" name="valor[<?php echo $id_detalle ?>]" id="valor" onkeyup="NumberMiles(this)" class="form-control form-control-sm bg-input text-end ValImputacion" min="0" max="<?php echo $max ?>" value="<?php echo number_format($val_sugerido, 2) ?>">
+                            <input type="text" name="valor[<?php echo $id_detalle ?>]" id="valor_<?php echo $l['id_pto_crp_det'] ?>" onkeyup="NumberMiles(this)" class="form-control form-control-sm bg-input text-end ValImputacion" min="0" max="<?php echo $max ?>" value="<?php echo number_format($val_input, 2) ?>">
                         </div>
                     </div>
                 <?php

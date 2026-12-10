@@ -120,15 +120,24 @@ if ($id_cta_factura == 0) {
             if ($lastInsertId > 0) {
                 // Si el tipo de documento es 3, insertar también en seg_soporte_fno
                 if ($id_tipo_doc == '3' && !empty($pref)) {
-                    // Generar la referencia con guion: prefijo-consecutivo (ej: rscc-001)
-                    $referencia = $pref . '-' . $nuevoConsecutivo;
+                    // Verificar si ya existe registro en seg_soporte_fno con tipo = 0 para evitar duplicados
+                    $sqlVerifSoporte = "SELECT COUNT(*) as existe FROM `seg_soporte_fno` WHERE `id_factura_no` = ? AND `tipo` = 0";
+                    $stmtVerifSoporte = $cmd->prepare($sqlVerifSoporte);
+                    $stmtVerifSoporte->bindParam(1, $id_ctb_doc, PDO::PARAM_INT);
+                    $stmtVerifSoporte->execute();
+                    $existeSoporte = $stmtVerifSoporte ? $stmtVerifSoporte->fetch() : null;
 
-                    $sqlSoporte = "INSERT INTO `seg_soporte_fno` (`id_factura_no`, `referencia`, `tipo`, `fecha`) VALUES (?, ?, 0, ?)";
-                    $stmtSoporte = $cmd->prepare($sqlSoporte);
-                    $stmtSoporte->bindParam(1, $id_ctb_doc, PDO::PARAM_INT);
-                    $stmtSoporte->bindParam(2, $referencia, PDO::PARAM_STR);
-                    $stmtSoporte->bindParam(3, $fecha_fact, PDO::PARAM_STR);
-                    $stmtSoporte->execute();
+                    if (empty($existeSoporte['existe']) || $existeSoporte['existe'] == 0) {
+                        // Generar la referencia con guion: prefijo-consecutivo (ej: rscc-001)
+                        $referencia = $pref . '-' . $nuevoConsecutivo;
+
+                        $sqlSoporte = "INSERT INTO `seg_soporte_fno` (`id_factura_no`, `referencia`, `tipo`, `fecha`) VALUES (?, ?, 0, ?)";
+                        $stmtSoporte = $cmd->prepare($sqlSoporte);
+                        $stmtSoporte->bindParam(1, $id_ctb_doc, PDO::PARAM_INT);
+                        $stmtSoporte->bindParam(2, $referencia, PDO::PARAM_STR);
+                        $stmtSoporte->bindParam(3, $fecha_fact, PDO::PARAM_STR);
+                        $stmtSoporte->execute();
+                    }
 
                     // Incrementar el consecutivo en nom_resoluciones para que el siguiente proceso tome el siguiente número
                     $sqlUpdateResol = "UPDATE `nom_resoluciones` SET `consecutivo` = ? 

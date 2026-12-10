@@ -92,11 +92,18 @@ try {
                 , `seg_usuarios_sistema`.`nombre2`
                 , `seg_usuarios_sistema`.`apellido1`
                 , `seg_usuarios_sistema`.`apellido2`) AS `usuario`
+                , CONCAT_WS(' ', `seg_usuarios_sistema_1`.`nombre1`
+                , `seg_usuarios_sistema_1`.`nombre2`
+                , `seg_usuarios_sistema_1`.`apellido1`
+                , `seg_usuarios_sistema_1`.`apellido2`) AS `usuario_act`
                 , `seg_usuarios_sistema`.`descripcion` AS `cargo`
+                , `seg_usuarios_sistema_1`.`descripcion` AS `cargo_act`
             FROM
                 `ctb_doc`
-                INNER JOIN `seg_usuarios_sistema` 
+                LEFT JOIN `seg_usuarios_sistema` 
                     ON (`ctb_doc`.`id_user_reg` = `seg_usuarios_sistema`.`id_usuario`)
+                LEFT JOIN `seg_usuarios_sistema` AS `seg_usuarios_sistema_1`
+                    ON (`ctb_doc`.`id_user_act` = `seg_usuarios_sistema_1`.`id_usuario`)
                 INNER JOIN `ctb_fuente` 
                     ON (`ctb_doc`.`id_tipo_doc` = `ctb_fuente`.`id_doc_fuente`)
                 LEFT JOIN `tb_terceros` 
@@ -377,11 +384,14 @@ foreach ($documentos_tes as $documento) {
     $html = $reportes->getEncabezado($empresa);
     $config = $reportes->getConfigDoc($id_modulo, $fecha, $doc_fte);
     extract($config);
+    $usar_act = isset($cdp['usuario_act']) && trim($cdp['usuario_act']) != '';
     $elabora = [
-        'nom_tercero' => isset($cdp['usuario_act']) && trim($cdp['usuario_act']) != ''
+        'nom_tercero' => $usar_act
             ? $cdp['usuario_act']
             : (isset($cdp['usuario']) ? $cdp['usuario'] : ''),
-        'cargo' => isset($cdp['cargo']) ? $cdp['cargo'] : ''
+        'cargo' => $usar_act && isset($cdp['cargo_act']) && trim($cdp['cargo_act']) != ''
+            ? $cdp['cargo_act']
+            : (isset($cdp['cargo']) ? $cdp['cargo'] : '')
     ];
     $tercero_nombre = isset($tercero) ? $tercero : '';
     $firmas = $reportes->getFormFirmas($elabora, $id_modulo, $fecha, $doc_fte, $tercero_nombre);

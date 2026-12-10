@@ -42,6 +42,7 @@ try {
                 , CONCAT_WS (' ',`us1`.`nombre1`, `us1`.`nombre2`, `us1`.`apellido1`, `us1`.`apellido2`) AS `usuario`
                 , CONCAT_WS (' ',`us2`.`nombre1`, `us2`.`nombre2`, `us2`.`apellido1`, `us2`.`apellido2`) AS `usuario_act`
                 , `us1`.`descripcion` as `cargo`
+                , `us2`.`descripcion` as `cargo_act`
                 , `tb_terceros`.`nom_tercero`
                 , `tb_terceros`.`nit_tercero`
             FROM `ctb_doc`
@@ -315,11 +316,14 @@ try {
         $html = $reportes->getEncabezado($empresa);
         $config = $reportes->getConfigDoc($id_modulo, $fecha, $doc_fte);
         extract($config);
+        $usar_act = isset($cdp['usuario_act']) && trim($cdp['usuario_act']) != '';
         $elabora = [
-            'nom_tercero' => isset($cdp['usuario_act']) && trim($cdp['usuario_act']) != ''
+            'nom_tercero' => $usar_act
                 ? $cdp['usuario_act']
                 : (isset($cdp['usuario']) ? $cdp['usuario'] : ''),
-            'cargo' => isset($cdp['cargo']) ? $cdp['cargo'] : ''
+            'cargo' => $usar_act && isset($cdp['cargo_act']) && trim($cdp['cargo_act']) != ''
+                ? $cdp['cargo_act']
+                : (isset($cdp['cargo']) ? $cdp['cargo'] : '')
         ];
         $tercero_nombre = isset($doc['nom_tercero']) ? $doc['nom_tercero'] : '';
         $firmas = $reportes->getFormFirmas($elabora, $id_modulo, $fecha, $doc_fte, $tercero_nombre);

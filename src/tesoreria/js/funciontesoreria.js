@@ -1902,12 +1902,50 @@ const calcularCopagos2 = (postData) => {
 	CargaArqueoCajaTes($('#id_ctb_doc').val(), 0);
 };
 
+const SincronizarCheckAllArqueos = () => {
+	const chkAll = document.getElementById('chkAllArqueos');
+	if (!chkAll) return;
+	let $checks;
+	if ($.fn.DataTable.isDataTable('#tableArqueos')) {
+		const dt = $('#tableArqueos').DataTable();
+		$checks = $(dt.rows({ search: 'applied' }).nodes()).find('input[name^="arqueo"]:not(:disabled)');
+	} else {
+		$checks = $('input[name^="arqueo"]:not(:disabled)');
+	}
+	const total = $checks.length;
+	const marcados = $checks.filter(':checked').length;
+	chkAll.checked = total > 0 && marcados === total;
+	chkAll.indeterminate = marcados > 0 && marcados < total;
+};
+
+const ToggleCheckAllArqueos = (checkAll) => {
+	const isChecked = checkAll.checked;
+	if ($.fn.DataTable.isDataTable('#tableArqueos')) {
+		const dt = $('#tableArqueos').DataTable();
+		// Selecciona o deselecciona solo los registros filtrados, incluyendo páginas ocultas
+		$(dt.rows({ search: 'applied' }).nodes())
+			.find('input[name^="arqueo"]:not(:disabled)')
+			.prop('checked', isChecked);
+	} else {
+		$('input[name^="arqueo"]:not(:disabled)').prop('checked', isChecked);
+	}
+	SumarArqueos();
+};
+
 const SumarArqueos = () => {
 	let total = 0;
-	$('input[name^="arqueo"]:checked').each(function () {
-		total += parseFloat($(this).val()) || 0;
-	});
-	$('#valor_fact').val(total);
+	if ($.fn.DataTable.isDataTable('#tableArqueos')) {
+		const dt = $('#tableArqueos').DataTable();
+		$(dt.rows().nodes()).find('input[name^="arqueo"]:checked').each(function () {
+			total += parseFloat($(this).val()) || 0;
+		});
+	} else {
+		$('input[name^="arqueo"]:checked').each(function () {
+			total += parseFloat($(this).val()) || 0;
+		});
+	}
+	$('#valor_fact').val(Math.round(total * 100) / 100);
+	SincronizarCheckAllArqueos();
 };
 // validar diferencia de arqueo a consignación
 let validarDiferencia = () => {
@@ -1944,7 +1982,15 @@ function GuardaMvtoDetalle(id, op, boton) {
 		$('#valor_arq').focus();
 		mjeError('El valor del arqueo debe ser mayor a cero');
 	} else {
-		var data = $('#formAddFacturador').serialize() + '&id=' + id + '&op=' + op;
+		var data;
+		if ($.fn.DataTable.isDataTable('#tableArqueos')) {
+			const dt = $('#tableArqueos').DataTable();
+			const formBase = $('#formAddFacturador').find(':input').not('#tableArqueos :input').serialize();
+			const arqueosChecked = $(dt.rows().nodes()).find('input[name^="arqueo"]:checked').serialize();
+			data = formBase + (arqueosChecked ? (formBase ? '&' : '') + arqueosChecked : '') + '&id=' + id + '&op=' + op;
+		} else {
+			data = $('#formAddFacturador').serialize() + '&id=' + id + '&op=' + op;
+		}
 		mostrarOverlay();
 		$.ajax({
 			type: 'POST',

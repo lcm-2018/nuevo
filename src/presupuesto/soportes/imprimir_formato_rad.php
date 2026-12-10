@@ -33,6 +33,7 @@ try {
                 , `seg_usuarios_sistema_1`.`apellido1`
                 , `seg_usuarios_sistema_1`.`apellido2`) AS `usuario_act`
                 , `seg_usuarios_sistema`.`descripcion` AS `cargo`
+                , `seg_usuarios_sistema_1`.`descripcion` AS `cargo_act`
                 , `tb_terceros`.`nom_tercero` AS `tercero`
                 , `tb_terceros`.`nit_tercero` AS `nit_tercero`
             FROM
@@ -100,11 +101,14 @@ try {
 $html = $reportes->getEncabezado($empresa);
 $config = $reportes->getConfigDoc($id_modulo, $fecha, $doc_fte);
 extract($config);
+$usar_act = isset($rad['usuario_act']) && trim($rad['usuario_act']) != '';
 $elabora = [
-    'nom_tercero' => isset($rad['usuario_act']) && trim($rad['usuario_act']) != ''
+    'nom_tercero' => $usar_act
         ? $rad['usuario_act']
         : (isset($rad['usuario']) ? $rad['usuario'] : ''),
-    'cargo' => isset($rad['cargo']) ? $rad['cargo'] : ''
+    'cargo' => $usar_act && isset($rad['cargo_act']) && trim($rad['cargo_act']) != ''
+        ? $rad['cargo_act']
+        : (isset($rad['cargo']) ? $rad['cargo'] : '')
 ];
 $tercero_nombre = isset($rad['tercero']) ? $rad['tercero'] : '';
 $firmas = $reportes->getFormFirmas($elabora, $id_modulo, $fecha, $doc_fte, $tercero_nombre);

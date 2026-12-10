@@ -27,10 +27,10 @@ try {
                 , `pto_crp`.`num_contrato`
                 , `pto_crp`.`fecha_reg`
                 , `pto_crp`.`estado`
-                , CONCAT_WS(' ', `seg_usuarios_sistema`.`nombre2`
-                , `seg_usuarios_sistema`.`nombre1`
-                , `seg_usuarios_sistema`.`apellido2`
-                , `seg_usuarios_sistema`.`apellido1`) AS `usuario`
+                , CONCAT_WS(' ', `seg_usuarios_sistema`.`nombre1`
+                , `seg_usuarios_sistema`.`nombre2`
+                , `seg_usuarios_sistema`.`apellido1`
+                , `seg_usuarios_sistema`.`apellido2`) AS `usuario`
                 , CONCAT_WS(' ', `seg_usuarios_sistema_1`.`nombre1`
                 , `seg_usuarios_sistema_1`.`nombre2`
                 , `seg_usuarios_sistema_1`.`apellido1`
@@ -39,16 +39,17 @@ try {
                 , `tb_terceros`.`nit_tercero` AS `no_doc`
                 , `tb_terceros`.`nom_tercero` AS `tercero`
                 , `seg_usuarios_sistema`.`descripcion` AS `cargo`
+                , `seg_usuarios_sistema_1`.`descripcion` AS `cargo_act`
             FROM
                 `pto_crp`
-                INNER JOIN `seg_usuarios_sistema` 
+                LEFT JOIN `seg_usuarios_sistema` 
                     ON (`pto_crp`.`id_user_reg` = `seg_usuarios_sistema`.`id_usuario`)
                 INNER JOIN `pto_cdp`
                     ON (`pto_crp`.`id_cdp` = `pto_cdp`.`id_pto_cdp`)
                 LEFT JOIN `tb_terceros` 
                     ON (`pto_crp`.`id_tercero_api` = `tb_terceros`.`id_tercero_api`)
                 LEFT JOIN `seg_usuarios_sistema` AS `seg_usuarios_sistema_1`
-                    ON (`pto_cdp`.`id_user_act` = `seg_usuarios_sistema_1`.`id_usuario`)
+                    ON (`pto_crp`.`id_user_act` = `seg_usuarios_sistema_1`.`id_usuario`)
             WHERE (`pto_crp`.`id_pto_crp` = $id_crp)";
     $res = $cmd->query($sql);
     $crp = $res ? $res->fetch() : null;
@@ -103,11 +104,14 @@ try {
 $html = $reportes->getEncabezado($empresa);
 $config = $reportes->getConfigDoc($id_modulo, $fecha, $doc_fte);
 extract($config);
+$usar_act = isset($crp['usuario_act']) && trim($crp['usuario_act']) != '';
 $elabora = [
-    'nom_tercero' => isset($crp['usuario_act']) && trim($crp['usuario_act']) != ''
+    'nom_tercero' => $usar_act
         ? $crp['usuario_act']
         : (isset($crp['usuario']) ? $crp['usuario'] : ''),
-    'cargo' => isset($crp['cargo']) ? $crp['cargo'] : ''
+    'cargo' => $usar_act && isset($crp['cargo_act']) && trim($crp['cargo_act']) != ''
+        ? $crp['cargo_act']
+        : (isset($crp['cargo']) ? $crp['cargo'] : '')
 ];
 $tercero_nombre = isset($crp['tercero']) ? $crp['tercero'] : '';
 $firmas = $reportes->getFormFirmas($elabora, $id_modulo, $fecha, $doc_fte, $tercero_nombre);

@@ -34,6 +34,8 @@ try {
                 , `seg_usuarios_sistema_1`.`nombre2`
                 , `seg_usuarios_sistema_1`.`apellido1`
                 , `seg_usuarios_sistema_1`.`apellido2`) AS `usuario_act`
+                , `seg_usuarios_sistema`.`descripcion` AS `cargo`
+                , `seg_usuarios_sistema_1`.`descripcion` AS `cargo_act`
             FROM
                 `pto_mod`
                 INNER JOIN `pto_tipo_mvto` ON (`pto_mod`.`id_tipo_mod` = `pto_tipo_mvto`.`id_tmvto`)
@@ -111,11 +113,14 @@ try {
 $html = $reportes->getEncabezado($empresa);
 $config = $reportes->getConfigDoc($id_modulo, $fecha, $doc_fte);
 extract($config);
+$usar_act = isset($cdp['usuario_act']) && trim($cdp['usuario_act']) != '';
 $elabora = [
-    'nom_tercero' => isset($cdp['usuario_act']) && trim($cdp['usuario_act']) != ''
+    'nom_tercero' => $usar_act
         ? $cdp['usuario_act']
         : (isset($cdp['usuario']) ? $cdp['usuario'] : ''),
-    'cargo' => isset($cdp['cargo']) ? $cdp['cargo'] : ''
+    'cargo' => $usar_act && isset($cdp['cargo_act']) && trim($cdp['cargo_act']) != ''
+        ? $cdp['cargo_act']
+        : (isset($cdp['cargo']) ? $cdp['cargo'] : '')
 ];
 $tercero_nombre = isset($tercero) ? $tercero : '';
 $firmas = $reportes->getFormFirmas($elabora, $id_modulo, $fecha, $doc_fte, $tercero_nombre);

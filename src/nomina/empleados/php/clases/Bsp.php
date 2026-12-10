@@ -534,9 +534,9 @@ class Bsp
     }
 
     /**
-     * Devuelve el id_nomina de la nómina tipo 'BS' activa para el mes y vigencia en sesión.
-     * Retorna 0 si no existe.
-     * Usado por Liquidacion::addRegistro para detectar BSPs pre-liquidadas del periodo.
+     * Devuelve el id_nomina de la última nómina tipo 'BS' abierta (estado = 1)
+     * para el mes y vigencia en sesión. Retorna 0 si no existe o si la última
+     * nómina ya fue cerrada (estado >= 2), para que addRegistroN cree una nueva.
      *
      * @param string $mes  Mes a consultar (ej. '08')
      * @return int id_nomina o 0
@@ -544,7 +544,7 @@ class Bsp
     public static function getNominaBs($mes): int
     {
         try {
-            $sql = "SELECT `id_nomina`
+            $sql = "SELECT `id_nomina`, `estado`
                     FROM `nom_nominas`
                     WHERE `tipo` = 'BS'
                       AND `mes` = ?
@@ -559,7 +559,10 @@ class Bsp
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
             $stmt->closeCursor();
             unset($stmt);
-            return !empty($row) ? (int) ($row['id_nomina'] ?? 0) : 0;
+            if (empty($row) || (int) ($row['estado'] ?? 0) >= 2) {
+                return 0;
+            }
+            return (int) ($row['id_nomina'] ?? 0);
         } catch (PDOException $e) {
             return 0;
         }
