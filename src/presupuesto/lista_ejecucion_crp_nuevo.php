@@ -162,7 +162,7 @@ $content =
     <<<HTML
     <div class="card w-100">
         <div class="card-header bg-sofia text-white">
-            <button class="btn btn-sm me-1 p-0" title="Regresar" onclick="cambiaListado(2)"><i class="fas fa-arrow-left fa-lg"></i></button>
+            <button class="btn btn-sm me-1 p-0" title="Regresar al listado de CRPs" onclick="cambiaListado(2)"><i class="fas fa-arrow-left fa-lg"></i></button>
             <b>DETALLE CERTIFICADO DE REGISTRO PRESUPUESTAL {$datosCRP['estado']}</b>
         </div>
         <div class="card-body p-3 bg-wiev">
@@ -229,13 +229,16 @@ $content =
                 </div>
             </form>
             
-            <div class="text-center mt-4">
+            <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap mt-4">
                 {$botonAccion}
                 <button type="button" class="btn btn-primary btn-sm" onclick="imprimirFormatoCrp({$id_crp})">
-                    <span class="fas fa-print"></span> Imprimir
+                    <span class="fas fa-print me-1"></span> Imprimir
                 </button>
-                <button type="button" class="btn btn-danger btn-sm" onclick="cambiaListado(2)">
-                    <span class="fas fa-arrow-left"></span> Volver
+                <button type="button" class="btn btn-secondary btn-sm" onclick="cambiaListado(1)" title="Regresar al listado de CDPs">
+                    <span class="fas fa-list-alt me-1"></span> Listado CDPs
+                </button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="cambiaListado(2)" title="Regresar al listado de CRPs">
+                    <span class="fas fa-arrow-left me-1"></span> Volver a CRPs
                 </button>
             </div>
         </div>
