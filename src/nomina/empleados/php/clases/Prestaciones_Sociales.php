@@ -487,6 +487,7 @@ class Prestaciones_Sociales
 
                     //Prima de Navidad
                     $dPriNav = $Cesantias->calcularDias($cortes_empleado['corte_prim_nav'] != '' ? $cortes_empleado['corte_prim_nav'] : $cortes_empleado['inicia_ctt'], $cortes_empleado['fin_ctt'], $id_empleado);
+                    $param['corte_psv'] = $cortes_empleado['fin_ctt'];
                     $response = (new Liquidacion())->LiquidaPrimaNavidad($param, $cortes_empleado, $dPriNav, 1);
                     $valPriNav = $response['valor'];
                     if (!$response['insert']) {
