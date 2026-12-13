@@ -2756,19 +2756,19 @@ class Liquidacion
                             ),
                         `bsp_n` AS
                             (SELECT
-                                `id_empleado`, `val_bsp`, `fec_corte`
-                            FROM `nom_liq_bsp`
-                            WHERE `id_bonificaciones` IN
+                                `nlb`.`id_empleado`, `nlb`.`id_nomina`, `nlb`.`val_bsp`, `nlb`.`fec_corte`
+                            FROM `nom_liq_bsp` `nlb`
+                            WHERE `nlb`.`id_bonificaciones` IN
                                 (SELECT
-                                    MAX(`nlb`.`id_bonificaciones`)
-                                FROM `nom_liq_bsp` `nlb`
-                                    INNER JOIN `nom_nominas` `nn` ON `nlb`.`id_nomina` = `nn`.`id_nomina`
-                                    INNER JOIN `nominas_contrato_activo` `nca` ON `nlb`.`id_empleado` = `nca`.`id_empleado` AND `nlb`.`id_nomina` = `nca`.`id_nomina`
-                                WHERE `nn`.`vigencia` <= :vigencia AND (`nn`.`tipo` = 'N' OR `nn`.`tipo` = 'BS') AND `nlb`.`estado` = 1 AND `nlb`.`val_bsp` > 0
-                                GROUP BY `nlb`.`id_empleado`)),
+                                    MAX(`sub_nlb`.`id_bonificaciones`)
+                                FROM `nom_liq_bsp` `sub_nlb`
+                                    INNER JOIN `nom_nominas` `sub_nn` ON `sub_nlb`.`id_nomina` = `sub_nn`.`id_nomina`
+                                    INNER JOIN `nominas_contrato_activo` `nca` ON `sub_nlb`.`id_empleado` = `nca`.`id_empleado` AND `sub_nlb`.`id_nomina` = `nca`.`id_nomina`
+                                WHERE `sub_nn`.`vigencia` <= :vigencia AND (`sub_nn`.`tipo` = 'N' OR `sub_nn`.`tipo` = 'BS') AND `sub_nlb`.`estado` = 1 AND `sub_nlb`.`val_bsp` > 0
+                                GROUP BY `sub_nlb`.`id_empleado`)),
                         `bsp_ra` AS
                             (SELECT
-                                `nlb`.`id_empleado`, `nlb`.`val_bsp` AS `val_bsp_ra`,`nr`.`fec_final`
+                                `nlb`.`id_empleado`, `nlb`.`id_nomina` AS `id_nomina_ra`, `nlb`.`val_bsp` AS `val_bsp_ra`, `nr`.`fec_final`
                             FROM `nom_liq_bsp` `nlb`
                                 INNER JOIN `nom_nominas` `nn` ON `nlb`.`id_nomina` = `nn`.`id_nomina`
                                 LEFT JOIN `nom_retroactivos` `nr` ON `nr`.`id_incremento` = `nn`.`id_incremento`
@@ -2783,7 +2783,10 @@ class Liquidacion
                         `t1` AS
                             (SELECT
                                 `n`.`id_empleado`,
-                                IFNULL(`n`.`val_bsp`, 0) + IFNULL(`r`.`val_bsp_ra`, 0) AS `val_bsp`,
+                                CASE
+                                    WHEN `r`.`id_nomina_ra` > `n`.`id_nomina` THEN IFNULL(`n`.`val_bsp`, 0) + IFNULL(`r`.`val_bsp_ra`, 0)
+                                    ELSE IFNULL(`n`.`val_bsp`, 0)
+                                END AS `val_bsp`,
                                 `n`.`fec_corte`
                             FROM `bsp_n` `n`
                             LEFT JOIN `bsp_ra` `r` ON (`n`.`id_empleado` = `r`.`id_empleado`)),
@@ -2800,18 +2803,19 @@ class Liquidacion
                                 GROUP BY `nlc`.`id_empleado`)),
                         `prima_pv` AS
                             (SELECT
-                                `id_empleado`, `val_liq_ps` AS `val_liq_pv`, `corte` AS `corte_pv`
-                            FROM `nom_liq_prima`
-                            WHERE `id_liq_prima` IN
-                                (SELECT MAX(`nlp`.`id_liq_prima`)
-                                FROM `nom_liq_prima` `nlp`
-                                    INNER JOIN `nom_nominas` `nn` ON `nlp`.`id_nomina` = `nn`.`id_nomina`
-                                    INNER JOIN `nominas_contrato_activo` `nca` ON `nlp`.`id_empleado` = `nca`.`id_empleado` AND `nlp`.`id_nomina` = `nca`.`id_nomina`
-                                WHERE `nn`.`tipo` = 'PV' AND `nn`.`vigencia` <= :vigencia AND `nlp`.`estado` = 1 AND `nlp`.`val_liq_ps` > 0
-                                GROUP BY `nlp`.`id_empleado`)),
+                                `nlp`.`id_empleado`, `nlp`.`id_nomina`, `nlp`.`val_liq_ps` AS `val_liq_pv`, `nlp`.`corte` AS `corte_pv`
+                            FROM `nom_liq_prima` `nlp`
+                            WHERE `nlp`.`id_liq_prima` IN
+                                (SELECT MAX(`sub_nlp`.`id_liq_prima`)
+                                FROM `nom_liq_prima` `sub_nlp`
+                                    INNER JOIN `nom_nominas` `sub_nn` ON `sub_nlp`.`id_nomina` = `sub_nn`.`id_nomina`
+                                    INNER JOIN `nominas_contrato_activo` `nca` ON `sub_nlp`.`id_empleado` = `nca`.`id_empleado` AND `sub_nlp`.`id_nomina` = `nca`.`id_nomina`
+                                WHERE `sub_nn`.`tipo` = 'PV' AND `sub_nn`.`vigencia` <= :vigencia AND `sub_nlp`.`estado` = 1 AND `sub_nlp`.`val_liq_ps` > 0
+                                GROUP BY `sub_nlp`.`id_empleado`)),
                         `prima_ra` AS
                             (SELECT
                                 `nlp`.`id_empleado`,
+                                `nlp`.`id_nomina` AS `id_nomina_ra`,
                                 `nlp`.`val_liq_ps` AS `val_liq_ra`,
                                 `nr`.`fec_final` AS `corte_ra`
                             FROM `nom_liq_prima` `nlp`
@@ -2827,7 +2831,10 @@ class Liquidacion
                         `t3` AS
                             (SELECT
                                 `pv`.`id_empleado`,
-                                IFNULL(`pv`.`val_liq_pv`, 0) + IFNULL(`ra`.`val_liq_ra`, 0) AS `val_liq_ps`,
+                                CASE
+                                    WHEN `ra`.`id_nomina_ra` > `pv`.`id_nomina` THEN IFNULL(`pv`.`val_liq_pv`, 0) + IFNULL(`ra`.`val_liq_ra`, 0)
+                                    ELSE IFNULL(`pv`.`val_liq_pv`, 0)
+                                END AS `val_liq_ps`,
                                 `pv`.`corte_pv` AS `corte_prim_sv`
                             FROM `prima_pv` `pv`
                             LEFT JOIN `prima_ra` `ra` ON (`pv`.`id_empleado` = `ra`.`id_empleado`)),
@@ -2844,7 +2851,7 @@ class Liquidacion
                                 GROUP BY `nlpn`.`id_empleado`)),
                         `vac_n` AS
                             (SELECT
-                                `nv`.`id_empleado`, `nlv`.`val_prima_vac`, `nlv`.`val_liq`, `nlv`.`val_bon_recrea`,`nv`.`corte`
+                                `nv`.`id_empleado`, `nlv`.`id_vac`, `nlv`.`val_prima_vac`, `nlv`.`val_liq`, `nlv`.`val_bon_recrea`, `nv`.`corte`
                             FROM `nom_liq_vac` `nlv`
                                 INNER JOIN `nom_nominas` `nn` ON `nlv`.`id_nomina` = `nn`.`id_nomina`
                                 INNER JOIN `nom_vacaciones` `nv` ON `nlv`.`id_vac` = `nv`.`id_vac`
@@ -2860,22 +2867,16 @@ class Liquidacion
                         `vac_ra` AS
                             (SELECT
                                 `nv`.`id_empleado`,
-                                `nlv`.`val_prima_vac` AS `val_prima_vac_racv`,
-                                `nlv`.`val_liq` AS `val_liq_racv`,
-                                `nlv`.`val_bon_recrea` AS `val_bon_recrea_racv`,
-                                `nr`.`fec_final`
+                                `nlv`.`id_vac`,
+                                SUM(`nlv`.`val_prima_vac`) AS `val_prima_vac_racv`,
+                                SUM(`nlv`.`val_liq`) AS `val_liq_racv`,
+                                SUM(`nlv`.`val_bon_recrea`) AS `val_bon_recrea_racv`
                             FROM `nom_liq_vac` `nlv`
                                 INNER JOIN `nom_nominas` `nn` ON `nlv`.`id_nomina` = `nn`.`id_nomina`
                                 INNER JOIN `nom_vacaciones` `nv` ON `nlv`.`id_vac` = `nv`.`id_vac`
-                                LEFT JOIN `nom_retroactivos` `nr` ON `nr`.`id_incremento` = `nn`.`id_incremento`
-                            WHERE `nlv`.`id_liq_vac` IN
-                                (SELECT MAX(`sub_nlv`.`id_liq_vac`)
-                                FROM `nom_liq_vac` `sub_nlv`
-                                    INNER JOIN `nom_nominas` `sub_nn` ON `sub_nlv`.`id_nomina` = `sub_nn`.`id_nomina`
-                                    INNER JOIN `nom_vacaciones` `sub_nv` ON `sub_nlv`.`id_vac` = `sub_nv`.`id_vac`
-                                    INNER JOIN `nominas_contrato_activo` `nca` ON `sub_nv`.`id_empleado` = `nca`.`id_empleado` AND `sub_nlv`.`id_nomina` = `nca`.`id_nomina`
-                                WHERE `sub_nn`.`vigencia` <= :vigencia AND `sub_nn`.`tipo` = 'RA' AND `sub_nlv`.`estado` = 1
-                                GROUP BY `sub_nv`.`id_empleado`)),
+                                INNER JOIN `nominas_contrato_activo` `nca` ON `nv`.`id_empleado` = `nca`.`id_empleado` AND `nlv`.`id_nomina` = `nca`.`id_nomina`
+                            WHERE `nn`.`vigencia` <= :vigencia AND `nn`.`tipo` = 'RA' AND `nlv`.`estado` = 1
+                            GROUP BY `nv`.`id_empleado`, `nlv`.`id_vac`),
                         `t5` AS
                             (SELECT
                                 `n`.`id_empleado`,
@@ -2884,7 +2885,7 @@ class Liquidacion
                                 IFNULL(`n`.`val_bon_recrea`, 0) + IFNULL(`r`.`val_bon_recrea_racv`, 0) AS `val_bon_recrea`,
                                 `n`.`corte`
                             FROM `vac_n` `n`
-                            LEFT JOIN `vac_ra` `r` ON `n`.`id_empleado` = `r`.`id_empleado`),
+                            LEFT JOIN `vac_ra` `r` ON `n`.`id_empleado` = `r`.`id_empleado` AND `n`.`id_vac` = `r`.`id_vac`),
                         `t6` AS
                             (SELECT
                                 `h`.`id_empleado`,
