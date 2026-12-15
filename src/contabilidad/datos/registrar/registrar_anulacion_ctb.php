@@ -12,6 +12,7 @@ $iduser = $_SESSION['id_user'];
 $estado = 0;
 include '../../../../config/autoloader.php';
 use Config\Clases\Logs;
+use Src\Common\Php\Clases\NominaFlujo;
 
 $response['status'] = 'error';
 try {
@@ -71,6 +72,9 @@ try {
         }
     }
 
+    // Verificar si la causación de nómina tiene comprobantes de egreso activos en Tesorería
+    NominaFlujo::reversarContabilidad($cmd, $id_pto_doc);
+
     $sql = "UPDATE `ctb_doc`
                 SET `id_user_anula` = ?,`fecha_anula` = ?,`concepto_anula` = ?, `estado` = ?
             WHERE `id_ctb_doc` = ?";
@@ -81,6 +85,7 @@ try {
     $sql->bindParam(4, $estado, PDO::PARAM_INT);
     $sql->bindParam(5, $id_pto_doc, PDO::PARAM_INT);
     if ($sql->execute()) {
+        Logs::guardaLog("UPDATE `ctb_doc` SET `id_user_anula` = $iduser, `fecha_anula` = '$fecha', `concepto_anula` = '$motivo', `estado` = $estado WHERE `id_ctb_doc` = $id_pto_doc");
         $cmd->commit();
         $response['status'] = 'ok';
     } else {

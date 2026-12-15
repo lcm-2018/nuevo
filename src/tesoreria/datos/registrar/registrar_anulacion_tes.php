@@ -12,9 +12,14 @@ $iduser = $_SESSION['id_user'];
 $id_doc = $_POST['id_doc'];
 $estado = 0;
 include '../../../../config/autoloader.php';
+use Config\Clases\Logs;
+use Src\Common\Php\Clases\NominaFlujo;
+
 $response['status'] = 'error';
 try {
     $cmd = \Config\Clases\Conexion::getConexion();
+    $cmd->beginTransaction();
+
     $sql = "UPDATE `ctb_doc`
                     SET `id_user_anula` = ?,`fecha_anula` = ?,`concepto_anula` = ?, `estado` = ?
                 WHERE `id_ctb_doc`  = ?";
@@ -25,6 +30,7 @@ try {
     $sql->bindParam(4, $estado, PDO::PARAM_INT);
     $sql->bindParam(5, $id_pto_doc, PDO::PARAM_INT);
     if ($sql->execute()) {
+        Logs::guardaLog("UPDATE `ctb_doc` SET `id_user_anula` = $iduser, `fecha_anula` = '$fecha', `concepto_anula` = '$motivo', `estado` = $estado WHERE `id_ctb_doc` = $id_pto_doc");
         $sql2 = "UPDATE `pto_rec`
                     SET `estado` = 0
                 WHERE `id_ctb_doc` = ?";
@@ -33,18 +39,26 @@ try {
         $sql2->execute();
         if ($id_doc == 11) {
             $sql3 = "UPDATE `ctb_doc`
-                    SET `id_ctb_doc_tipo3 ` = NULL
-                WHERE `id_ctb_doc_tipo3 ` = ?";
+                    SET `id_ctb_doc_tipo3` = NULL
+                WHERE `id_ctb_doc_tipo3` = ?";
             $sql3 = $cmd->prepare($sql3);
             $sql3->bindParam(1, $id_pto_doc, PDO::PARAM_INT);
             $sql3->execute();
         }
+        NominaFlujo::reversarTesoreria($cmd, (int)$id_pto_doc);
+        $cmd->commit();
         $response['status'] = 'ok';
     } else {
+        if ($cmd->inTransaction()) {
+            $cmd->rollBack();
+        }
         $response['msg'] = $sql->errorInfo()[2];
     }
     $cmd = null;
-} catch (PDOException $e) {
-    $response['msg'] = $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getCode();
+} catch (Throwable $e) {
+    if (isset($cmd) && $cmd instanceof PDO && $cmd->inTransaction()) {
+        $cmd->rollBack();
+    }
+    $response['msg'] = ($e instanceof PDOException && $e->getCode() == 2002) ? 'Sin Conexión a Mysql (Error: 2002)' : $e->getMessage();
 }
 echo json_encode($response);

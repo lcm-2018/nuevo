@@ -51,7 +51,9 @@ try {
                 `nom_nomina_pto_ctb_tes`
                 INNER JOIN `nom_nominas` 
                     ON (`nom_nomina_pto_ctb_tes`.`id_nomina` = `nom_nominas`.`id_nomina`)
-            WHERE (`nom_nominas`.`estado` = 4) AND `nom_nomina_pto_ctb_tes`.`tipo` <> 'PL'
+                INNER JOIN `ctb_doc`
+                    ON (`nom_nomina_pto_ctb_tes`.`cnom` = `ctb_doc`.`id_ctb_doc`)
+            WHERE (`nom_nominas`.`estado` = 4 AND `nom_nomina_pto_ctb_tes`.`tipo` <> 'PL' AND `nom_nomina_pto_ctb_tes`.`ceva` IS NULL AND `ctb_doc`.`estado` > 0)
             UNION 
             SELECT
                 `nom_nomina_pto_ctb_tes`.`id`
@@ -67,7 +69,9 @@ try {
                 `nom_nomina_pto_ctb_tes`
                 INNER JOIN `nom_nominas` 
                     ON (`nom_nomina_pto_ctb_tes`.`id_nomina` = `nom_nominas`.`id_nomina`)
-            WHERE (`nom_nominas`.`planilla` = 4 AND `nom_nomina_pto_ctb_tes`.`tipo` = 'PL')";
+                INNER JOIN `ctb_doc`
+                    ON (`nom_nomina_pto_ctb_tes`.`cnom` = `ctb_doc`.`id_ctb_doc`)
+            WHERE (`nom_nominas`.`planilla` = 4 AND `nom_nomina_pto_ctb_tes`.`tipo` = 'PL' AND `nom_nomina_pto_ctb_tes`.`ceva` IS NULL AND `ctb_doc`.`estado` > 0)";
     $rs = $cmd->query($sql);
     $nominas = $rs ? $rs->fetchAll() : [];
     if ($rs) {

@@ -171,13 +171,15 @@ try {
                     `pto_cop_detalle`.`id_pto_cop_det`
                     , `pto_cdp_detalle`.`id_rubro`
                     , `pto_cop_detalle`.`id_tercero_api`
+                    , (IFNULL(`pto_cop_detalle`.`valor`, 0) - IFNULL(`pto_cop_detalle`.`valor_liberado`, 0)) AS `valor`
                 FROM
                     `pto_cop_detalle`
                     INNER JOIN `pto_crp_detalle` 
                         ON (`pto_cop_detalle`.`id_pto_crp_det` = `pto_crp_detalle`.`id_pto_crp_det`)
                     INNER JOIN `pto_cdp_detalle` 
                         ON (`pto_crp_detalle`.`id_pto_cdp_det` = `pto_cdp_detalle`.`id_pto_cdp_det`)
-                WHERE (`pto_cop_detalle`.`id_ctb_doc` = ?)";
+                WHERE (`pto_cop_detalle`.`id_ctb_doc` = ?)
+                ORDER BY `pto_cop_detalle`.`id_pto_cop_det` ASC";
         $stmt = $cmd->prepare($sql);
         $stmt->execute([$id_ctb_doc]);
         $ids_detalle = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -299,14 +301,29 @@ $fecha2 = $date->format('Y-m-d H:i:s');
 $tipo_doc = 4; // CEVA
 
 // Función auxiliar para obtener ID de detalle
-function IdDetalle($ids_detalle, $rubro, $id_ter_api)
+function IdDetalle(&$ids_detalle, $rubro, $id_ter_api, $valor = null)
 {
-    foreach ($ids_detalle as $detalle) {
+    $fallback = null;
+    foreach ($ids_detalle as &$detalle) {
         if ($detalle['id_rubro'] == $rubro && $detalle['id_tercero_api'] == $id_ter_api) {
+            if ($fallback === null) {
+                $fallback = $detalle['id_pto_cop_det'];
+            }
+            if (empty($detalle['usado']) && ($valor === null || abs((float)($detalle['valor'] ?? 0) - (float)$valor) < 0.01)) {
+                $detalle['usado'] = true;
+                return $detalle['id_pto_cop_det'];
+            }
+        }
+    }
+    unset($detalle);
+    foreach ($ids_detalle as &$detalle) {
+        if ($detalle['id_rubro'] == $rubro && $detalle['id_tercero_api'] == $id_ter_api && empty($detalle['usado'])) {
+            $detalle['usado'] = true;
             return $detalle['id_pto_cop_det'];
         }
     }
-    return null;
+    unset($detalle);
+    return $fallback;
 }
 
 try {
@@ -324,10 +341,11 @@ try {
     $id_manu = (!empty($consecutivo) ? ($consecutivo['id_manu'] ?? 0) : 0) + 1;
 
     // Crear primer CEVA
-    $sql = "INSERT INTO `ctb_doc` (`id_vigencia`, `id_tipo_doc`, `id_manu`,`id_tercero`, `fecha`, `detalle`, `id_user_reg`, `fecha_reg`, `estado`)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    $id_cnom_rel = !empty($id_ctb_doc) ? (int)$id_ctb_doc : null;
+    $sql = "INSERT INTO `ctb_doc` (`id_vigencia`, `id_tipo_doc`, `id_manu`,`id_tercero`, `fecha`, `detalle`, `id_user_reg`, `fecha_reg`, `estado`, `id_ctb_doc_tipo3`)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     $stmt = $cmd->prepare($sql);
-    $stmt->execute([$id_vigencia, $tipo_doc, $id_manu, $id_ter_api, $fecha, $objeto, $iduser, $fecha2, 2]);
+    $stmt->execute([$id_vigencia, $tipo_doc, $id_manu, $id_ter_api, $fecha, $objeto, $iduser, $fecha2, 2, $id_cnom_rel]);
     $id_ctb_doc_ceva1 = $cmd->lastInsertId();
     if (!($id_ctb_doc_ceva1 > 0)) {
         throw new Exception("No se pudo insertar el primer documento CEVA.");
@@ -350,7 +368,7 @@ try {
                 if (!empty($cajas_admin)) {
                     $rubro = $rb['r_admin'];
                     foreach ($cajas_admin as $id_tercero_caja => $valor_caja) {
-                        $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero_caja);
+                        $id_det = $valor_caja > 0 ? IdDetalle($ids_detalle, $rubro, $id_tercero_caja, $valor_caja) : null;
                         if ($valor_caja > 0 && $id_det) {
                             $stmt_pag->execute([$id_ctb_doc_ceva1, $id_det, $valor_caja, $liberado, $id_tercero_caja]);
                             Logs::guardaLog("INSERT INTO `pto_pag_detalle` (`id_ctb_doc`,`id_pto_cop_det`,`valor`,`valor_liberado`,`id_tercero_api`) VALUES ($id_ctb_doc_ceva1, $id_det, '$valor_caja', '$liberado', $id_tercero_caja)");
@@ -360,7 +378,7 @@ try {
                 if (!empty($cajas_oper)) {
                     $rubro = $rb['r_operativo'];
                     foreach ($cajas_oper as $id_tercero_caja => $valor_caja) {
-                        $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero_caja);
+                        $id_det = $valor_caja > 0 ? IdDetalle($ids_detalle, $rubro, $id_tercero_caja, $valor_caja) : null;
                         if ($valor_caja > 0 && $id_det) {
                             $stmt_pag->execute([$id_ctb_doc_ceva1, $id_det, $valor_caja, $liberado, $id_tercero_caja]);
                             Logs::guardaLog("INSERT INTO `pto_pag_detalle` (`id_ctb_doc`,`id_pto_cop_det`,`valor`,`valor_liberado`,`id_tercero_api`) VALUES ($id_ctb_doc_ceva1, $id_det, '$valor_caja', '$liberado', $id_tercero_caja)");
@@ -374,7 +392,7 @@ try {
                     foreach ($administrativo['eps'] as $key => $value) {
                         $id_tercero = $idsTercero['eps'][$key] ?? null;
                         if ($id_tercero && $value > 0) {
-                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero);
+                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero, $value);
                             if ($id_det) {
                                 $stmt_pag->execute([$id_ctb_doc_ceva1, $id_det, $value, $liberado, $id_tercero]);
                                 Logs::guardaLog("INSERT INTO `pto_pag_detalle` (`id_ctb_doc`,`id_pto_cop_det`,`valor`,`valor_liberado`,`id_tercero_api`) VALUES ($id_ctb_doc_ceva1, $id_det, '$value', '$liberado', $id_tercero)");
@@ -387,7 +405,7 @@ try {
                     foreach ($operativo['eps'] as $key => $value) {
                         $id_tercero = $idsTercero['eps'][$key] ?? null;
                         if ($id_tercero && $value > 0) {
-                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero);
+                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero, $value);
                             if ($id_det) {
                                 $stmt_pag->execute([$id_ctb_doc_ceva1, $id_det, $value, $liberado, $id_tercero]);
                                 Logs::guardaLog("INSERT INTO `pto_pag_detalle` (`id_ctb_doc`,`id_pto_cop_det`,`valor`,`valor_liberado`,`id_tercero_api`) VALUES ($id_ctb_doc_ceva1, $id_det, '$value', '$liberado', $id_tercero)");
@@ -402,7 +420,7 @@ try {
                     foreach ($administrativo['arl'] as $key => $value) {
                         $id_tercero = $idsTercero['arl'][$key] ?? null;
                         if ($id_tercero && $value > 0) {
-                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero);
+                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero, $value);
                             if ($id_det) {
                                 $stmt_pag->execute([$id_ctb_doc_ceva1, $id_det, $value, $liberado, $id_tercero]);
                                 Logs::guardaLog("INSERT INTO `pto_pag_detalle` (`id_ctb_doc`,`id_pto_cop_det`,`valor`,`valor_liberado`,`id_tercero_api`) VALUES ($id_ctb_doc_ceva1, $id_det, '$value', '$liberado', $id_tercero)");
@@ -415,7 +433,7 @@ try {
                     foreach ($operativo['arl'] as $key => $value) {
                         $id_tercero = $idsTercero['arl'][$key] ?? null;
                         if ($id_tercero && $value > 0) {
-                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero);
+                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero, $value);
                             if ($id_det) {
                                 $stmt_pag->execute([$id_ctb_doc_ceva1, $id_det, $value, $liberado, $id_tercero]);
                                 Logs::guardaLog("INSERT INTO `pto_pag_detalle` (`id_ctb_doc`,`id_pto_cop_det`,`valor`,`valor_liberado`,`id_tercero_api`) VALUES ($id_ctb_doc_ceva1, $id_det, '$value', '$liberado', $id_tercero)");
@@ -430,7 +448,7 @@ try {
                     foreach ($administrativo['afp'] as $key => $value) {
                         $id_tercero = $idsTercero['afp'][$key] ?? null;
                         if ($id_tercero && $value > 0) {
-                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero);
+                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero, $value);
                             if ($id_det) {
                                 $stmt_pag->execute([$id_ctb_doc_ceva1, $id_det, $value, $liberado, $id_tercero]);
                                 Logs::guardaLog("INSERT INTO `pto_pag_detalle` (`id_ctb_doc`,`id_pto_cop_det`,`valor`,`valor_liberado`,`id_tercero_api`) VALUES ($id_ctb_doc_ceva1, $id_det, '$value', '$liberado', $id_tercero)");
@@ -443,7 +461,7 @@ try {
                     foreach ($operativo['afp'] as $key => $value) {
                         $id_tercero = $idsTercero['afp'][$key] ?? null;
                         if ($id_tercero && $value > 0) {
-                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero);
+                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero, $value);
                             if ($id_det) {
                                 $stmt_pag->execute([$id_ctb_doc_ceva1, $id_det, $value, $liberado, $id_tercero]);
                                 Logs::guardaLog("INSERT INTO `pto_pag_detalle` (`id_ctb_doc`,`id_pto_cop_det`,`valor`,`valor_liberado`,`id_tercero_api`) VALUES ($id_ctb_doc_ceva1, $id_det, '$value', '$liberado', $id_tercero)");
@@ -456,14 +474,14 @@ try {
                 $valor = $administrativo['icbf'] ?? 0;
                 $rubro = $rb['r_admin'];
                 $id_tercero = $id_api_icbf;
-                $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero);
+                $id_det = $valor > 0 ? IdDetalle($ids_detalle, $rubro, $id_tercero, $valor) : null;
                 if ($valor > 0 && $id_det) {
                     $stmt_pag->execute([$id_ctb_doc_ceva1, $id_det, $valor, $liberado, $id_tercero]);
                     Logs::guardaLog("INSERT INTO `pto_pag_detalle` (`id_ctb_doc`,`id_pto_cop_det`,`valor`,`valor_liberado`,`id_tercero_api`) VALUES ($id_ctb_doc_ceva1, $id_det, '$valor', '$liberado', $id_tercero)");
                 }
                 $rubro = $rb['r_operativo'];
-                $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero);
                 $valor = $operativo['icbf'] ?? 0;
+                $id_det = $valor > 0 ? IdDetalle($ids_detalle, $rubro, $id_tercero, $valor) : null;
                 if ($valor > 0 && $id_det) {
                     $stmt_pag->execute([$id_ctb_doc_ceva1, $id_det, $valor, $liberado, $id_tercero]);
                     Logs::guardaLog("INSERT INTO `pto_pag_detalle` (`id_ctb_doc`,`id_pto_cop_det`,`valor`,`valor_liberado`,`id_tercero_api`) VALUES ($id_ctb_doc_ceva1, $id_det, '$valor', '$liberado', $id_tercero)");
@@ -473,14 +491,14 @@ try {
                 $valor = $administrativo['sena'] ?? 0;
                 $rubro = $rb['r_admin'];
                 $id_tercero = $id_api_sena;
-                $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero);
+                $id_det = $valor > 0 ? IdDetalle($ids_detalle, $rubro, $id_tercero, $valor) : null;
                 if ($valor > 0 && $id_det) {
                     $stmt_pag->execute([$id_ctb_doc_ceva1, $id_det, $valor, $liberado, $id_tercero]);
                     Logs::guardaLog("INSERT INTO `pto_pag_detalle` (`id_ctb_doc`,`id_pto_cop_det`,`valor`,`valor_liberado`,`id_tercero_api`) VALUES ($id_ctb_doc_ceva1, $id_det, '$valor', '$liberado', $id_tercero)");
                 }
                 $rubro = $rb['r_operativo'];
-                $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero);
                 $valor = $operativo['sena'] ?? 0;
+                $id_det = $valor > 0 ? IdDetalle($ids_detalle, $rubro, $id_tercero, $valor) : null;
                 if ($valor > 0 && $id_det) {
                     $stmt_pag->execute([$id_ctb_doc_ceva1, $id_det, $valor, $liberado, $id_tercero]);
                     Logs::guardaLog("INSERT INTO `pto_pag_detalle` (`id_ctb_doc`,`id_pto_cop_det`,`valor`,`valor_liberado`,`id_tercero_api`) VALUES ($id_ctb_doc_ceva1, $id_det, '$valor', '$liberado', $id_tercero)");
@@ -633,10 +651,10 @@ try {
     $id_manu = (!empty($consecutivo) ? ($consecutivo['id_manu'] ?? 0) : 0) + 1;
 
     // Crear segundo CEVA
-    $sql = "INSERT INTO `ctb_doc` (`id_vigencia`, `id_tipo_doc`, `id_manu`,`id_tercero`, `fecha`, `detalle`, `id_user_reg`, `fecha_reg`, `estado`)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    $sql = "INSERT INTO `ctb_doc` (`id_vigencia`, `id_tipo_doc`, `id_manu`,`id_tercero`, `fecha`, `detalle`, `id_user_reg`, `fecha_reg`, `estado`, `id_ctb_doc_tipo3`)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     $stmt = $cmd->prepare($sql);
-    $stmt->execute([$id_vigencia, $tipo_doc, $id_manu, $id_ter_api, $fecha, $objeto, $iduser, $fecha2, 2]);
+    $stmt->execute([$id_vigencia, $tipo_doc, $id_manu, $id_ter_api, $fecha, $objeto, $iduser, $fecha2, 2, $id_cnom_rel]);
     $id_ctb_doc_ceva2 = $cmd->lastInsertId();
     if (!($id_ctb_doc_ceva2 > 0)) {
         throw new Exception("No se pudo insertar el segundo documento CEVA.");

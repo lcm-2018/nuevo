@@ -40,10 +40,50 @@ function indexarDetallesCopNomina($detalles)
     $indexados = [];
 
     foreach ($detalles as $detalle) {
-        $indexados[(int) $detalle['id_rubro']][(int) $detalle['id_tercero_api']] = (int) $detalle['id_pto_cop_det'];
+        $indexados[(int) $detalle['id_rubro']][(int) $detalle['id_tercero_api']][] = [
+            'id' => (int) $detalle['id_pto_cop_det'],
+            'saldo' => isset($detalle['valor']) ? (float) $detalle['valor'] : 0.0,
+        ];
     }
 
     return $indexados;
+}
+
+function resolverDetalleCopNomina(&$idsDetalleIndexados, $rubro, $idTerceroApi, $valor)
+{
+    $rubroKey = (int) $rubro;
+    $terceroKey = (int) $idTerceroApi;
+    if (empty($idsDetalleIndexados[$rubroKey][$terceroKey])) {
+        return null;
+    }
+
+    $lista = &$idsDetalleIndexados[$rubroKey][$terceroKey];
+    $valorFloat = (float) $valor;
+
+    foreach ($lista as &$item) {
+        if ($item['saldo'] > 0 && abs($item['saldo'] - $valorFloat) < 0.01) {
+            $item['saldo'] -= $valorFloat;
+            return $item['id'];
+        }
+    }
+    unset($item);
+
+    foreach ($lista as &$item) {
+        if ($item['saldo'] >= $valorFloat - 0.01 && $item['saldo'] > 0) {
+            $item['saldo'] -= $valorFloat;
+            return $item['id'];
+        }
+    }
+    unset($item);
+
+    $mejorIdx = 0;
+    foreach ($lista as $idx => $item) {
+        if ($item['saldo'] > $lista[$mejorIdx]['saldo']) {
+            $mejorIdx = $idx;
+        }
+    }
+    $lista[$mejorIdx]['saldo'] -= $valorFloat;
+    return $lista[$mejorIdx]['id'];
 }
 
 function calcularValorRubroNomina($detalleEmpleado, $fields)
@@ -194,11 +234,13 @@ try {
     $ids_detalle = [];
     if ($_SESSION['pto'] == '1') {
         $sql = "SELECT
-                `pto_cop_detalle`.`id_pto_cop_det`, `pto_cdp_detalle`.`id_rubro`, `pto_cop_detalle`.`id_tercero_api`
+                `pto_cop_detalle`.`id_pto_cop_det`, `pto_cdp_detalle`.`id_rubro`, `pto_cop_detalle`.`id_tercero_api`,
+                (IFNULL(`pto_cop_detalle`.`valor`, 0) - IFNULL(`pto_cop_detalle`.`valor_liberado`, 0)) AS `valor`
             FROM `pto_cop_detalle`
             INNER JOIN `pto_crp_detalle` ON (`pto_cop_detalle`.`id_pto_crp_det` = `pto_crp_detalle`.`id_pto_crp_det`)
             INNER JOIN `pto_cdp_detalle` ON (`pto_crp_detalle`.`id_pto_cdp_det` = `pto_cdp_detalle`.`id_pto_cdp_det`)
-            WHERE (`pto_cop_detalle`.`id_ctb_doc` = ?)";
+            WHERE (`pto_cop_detalle`.`id_ctb_doc` = ?)
+            ORDER BY `pto_cop_detalle`.`id_pto_cop_det` ASC";
         $stmt = $cmd->prepare($sql);
         $stmt->bindParam(1, $id_ctb_doc, PDO::PARAM_INT);
         $stmt->execute();
@@ -346,10 +388,11 @@ try {
 
     // Insertar el documento de Egreso (CEVA)
     $estado_doc = 2;
-    $sql = "INSERT INTO `ctb_doc` (`id_vigencia`, `id_tipo_doc`, `id_manu`,`id_tercero`, `fecha`, `detalle`, `id_user_reg`, `fecha_reg`, `estado`)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    $id_cnom_rel = !empty($id_ctb_doc) ? (int)$id_ctb_doc : null;
+    $sql = "INSERT INTO `ctb_doc` (`id_vigencia`, `id_tipo_doc`, `id_manu`,`id_tercero`, `fecha`, `detalle`, `id_user_reg`, `fecha_reg`, `estado`, `id_ctb_doc_tipo3`)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     $stmt = $cmd->prepare($sql);
-    $stmt->execute([$id_vigencia, $tipo_doc_ceva, $id_manu, $id_ter_doc, $fecha, $objeto, $iduser, $fecha2, $estado_doc]);
+    $stmt->execute([$id_vigencia, $tipo_doc_ceva, $id_manu, $id_ter_doc, $fecha, $objeto, $iduser, $fecha2, $estado_doc, $id_cnom_rel]);
     $id_ctb_doc_ceva = $cmd->lastInsertId();
     if (!($id_ctb_doc_ceva > 0)) {
         throw new Exception("No se pudo insertar el documento CEVA.");
@@ -409,6 +452,7 @@ try {
                 }
                 $rubro = 0;
                 $id_det = null;
+                $tieneDet = false;
 
                 if ($valor_pto > 0) {
                     // Solo resolver el rubro si este tipo está configurado en nom_rel_rubro.
@@ -416,7 +460,7 @@ try {
                     // la ejecución presupuestal sin error.
                     if (!empty($rubrosPorTipo[$tipo])) {
                         $rubro = resolverRubroNomina($d, $tipo, $rubrosPorTipo, $rubrosPorTipoCcosto, $esPtoCaracter);
-                        $id_det = $idsDetalleIndexados[$rubro][(int) $id_ter_api] ?? null;
+                        $tieneDet = !empty($idsDetalleIndexados[$rubro][(int) $id_ter_api]);
                     }
                 }
 
@@ -427,7 +471,7 @@ try {
                         // Si el empleado tiene días de incapacidad y el COP no tiene
                         // rubro de sueldos para él, significa que el presupuesto se
                         // ejecuta por incapacidades (tipo 8/32). Omitir tipo 1.
-                        if ((int) $d['dias_incapacidad'] > 0 && $id_det === null) {
+                        if ((int) $d['dias_incapacidad'] > 0 && !$tieneDet) {
                             $valor_pto = 0;
                             $rubro = 0;
                         }
@@ -488,6 +532,10 @@ try {
                         break;
                 }
 
+                if ($valor_pto > 0 && $rubro > 0) {
+                    $id_det = resolverDetalleCopNomina($idsDetalleIndexados, $rubro, $id_ter_api, $valor_pto);
+                }
+
                 // Solo lanzar error si el tipo tiene rubro configurado en nom_rel_rubro
                 // pero ese rubro no existe en el COP para este tercero.
                 // Si $rubro === 0, significa que el tipo no tiene rubro presupuestal
@@ -511,7 +559,7 @@ try {
                 foreach ($otrosDevengadosEmpleado as $otroDevengado) {
                     $valor_pto = $otroDevengado['valor'];
                     $rubro = $otroDevengado['rubro'];
-                    $id_det = $idsDetalleIndexados[$rubro][(int) $id_ter_api] ?? null;
+                    $id_det = ($valor_pto > 0 && $rubro > 0) ? resolverDetalleCopNomina($idsDetalleIndexados, $rubro, $id_ter_api, $valor_pto) : null;
 
                     if ($valor_pto > 0 && $rubro <= 0) {
                         throw new Exception(

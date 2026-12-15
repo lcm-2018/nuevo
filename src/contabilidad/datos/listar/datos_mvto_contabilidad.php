@@ -69,16 +69,27 @@ $fromJoins = "FROM
                 LEFT JOIN `ctb_factura` 
                     ON (`ctb_factura`.`id_ctb_doc` = `ctb_doc`.`id_ctb_doc`)
                 LEFT JOIN 
-                    (SELECT
-                        `pto_cop_detalle`.`id_ctb_doc`
-                    FROM
-                        `pto_pag_detalle`
-                        INNER JOIN `pto_cop_detalle` 
-                            ON (`pto_pag_detalle`.`id_pto_cop_det` = `pto_cop_detalle`.`id_pto_cop_det`)
-                        INNER JOIN `ctb_doc`
-                            ON (`pto_pag_detalle`.`id_ctb_doc` = `ctb_doc`.`id_ctb_doc`)
-                    WHERE `ctb_doc`.`estado` > 0
-                    GROUP BY `pto_cop_detalle`.`id_ctb_doc`) AS `pag`
+                    (SELECT `id_ctb_doc` FROM (
+                        SELECT
+                            `pto_cop_detalle`.`id_ctb_doc`
+                        FROM
+                            `pto_pag_detalle`
+                            INNER JOIN `pto_cop_detalle` 
+                                ON (`pto_pag_detalle`.`id_pto_cop_det` = `pto_cop_detalle`.`id_pto_cop_det`)
+                            INNER JOIN `ctb_doc`
+                                ON (`pto_pag_detalle`.`id_ctb_doc` = `ctb_doc`.`id_ctb_doc`)
+                        WHERE `ctb_doc`.`estado` > 0
+                        UNION
+                        SELECT `t`.`cnom` AS `id_ctb_doc`
+                        FROM `nom_nomina_pto_ctb_tes` `t`
+                        INNER JOIN `ctb_doc` `d` ON (`t`.`ceva` = `d`.`id_ctb_doc`)
+                        WHERE `t`.`cnom` IS NOT NULL AND `d`.`estado` > 0
+                        UNION
+                        SELECT `d`.`id_ctb_doc_tipo3` AS `id_ctb_doc`
+                        FROM `ctb_doc` `d`
+                        WHERE `d`.`id_tipo_doc` = 4 AND `d`.`estado` > 0 AND `d`.`id_ctb_doc_tipo3` IS NOT NULL
+                    ) AS `pag_union`
+                    GROUP BY `id_ctb_doc`) AS `pag`
                     ON (`pag`.`id_ctb_doc` = `ctb_doc`.`id_ctb_doc`)
             WHERE (`ctb_doc`.`id_tipo_doc` = $id_ctb_doc AND `ctb_doc`.`id_vigencia` = $id_vigencia) $andwhere";
 

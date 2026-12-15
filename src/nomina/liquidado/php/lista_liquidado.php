@@ -25,8 +25,13 @@ $id_rol = $_SESSION['rol'];
 $id_user = $_SESSION['id_user'];
 
 
+use Config\Clases\Conexion;
+use Src\Common\Php\Clases\NominaFlujo;
 use Src\Nomina\Liquidado\Php\Clases\Liquidado;
 use Src\Common\Php\Clases\Permisos;
+
+$ptoActivo = isset($_SESSION['pto']) && $_SESSION['pto'] == 1;
+$cnxFlujo = Conexion::getConexion();
 
 
 $sql = new Liquidado();
@@ -65,6 +70,15 @@ if (!empty($obj)) {
         }
         if (($permisos->PermisosUsuario($opciones, 5101, 4) || $id_rol == 1) && $o['estado'] == 1) {
             $opciones_dropdown .= '<li><a data-id="' . $id . '" class="dropdown-item borrar sombra" href="javascript:void(0);"><span class="fas fa-trash-alt fa-sm text-danger"></span> Borrar Registro</a></li>';
+        }
+        $planillaEstado = intval($o['planilla'] ?? $o['estado']);
+        $estadoNum = intval($o['estado']);
+        $candidataReabrir = ($ptoActivo && $estadoNum === 2 && $planillaEstado === 2) || (!$ptoActivo && $estadoNum === 3 && $planillaEstado === 3);
+        if ($candidataReabrir && ($permisos->PermisosUsuario($opciones, 5101, 5) || $permisos->PermisosUsuario($opciones, 5101, 3) || $id_rol == 1)) {
+            $checkReabrir = NominaFlujo::puedeReabrirNomina($cnxFlujo, intval($id), $ptoActivo);
+            if ($checkReabrir['ok']) {
+                $opciones_dropdown .= '<li><a data-id="' . $id . '" class="dropdown-item abrir_nomina sombra" href="javascript:void(0);"><span class="fas fa-unlock fa-sm text-warning"></span> Abrir Nómina</a></li>';
+            }
         }
 
         if ($opciones_dropdown != '') {

@@ -93,6 +93,7 @@ class Liquidado
                     , `nom_nominas`.`tipo`
                     , `nom_nominas`.`fecha`
                     , `nom_nominas`.`estado`
+                    , `nom_nominas`.`planilla`
                 FROM
                     `nom_nominas`
                     INNER JOIN `nom_meses` 

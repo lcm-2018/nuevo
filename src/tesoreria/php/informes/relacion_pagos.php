@@ -11,9 +11,11 @@ $vigencia = $_SESSION['vigencia'];
 $fecha_inicial = $_POST['fec_ini'];
 $fecha_corte   = $_POST['fec_fin'];
 // pto=1 => con presupuesto, egr_man=1 => egresos manuales, desc_det=1 => detalle de descuentos
-$pto      = isset($_POST['pto'])      ? intval($_POST['pto'])      : 0;
-$egr_man  = isset($_POST['egr_man'])  ? intval($_POST['egr_man'])  : 0;
-$desc_det = isset($_POST['desc_det']) ? intval($_POST['desc_det']) : 0;
+$pto        = isset($_POST['pto'])        ? intval($_POST['pto'])        : 0;
+$egr_man    = isset($_POST['egr_man'])    ? intval($_POST['egr_man'])    : 0;
+$desc_det   = isset($_POST['desc_det'])   ? intval($_POST['desc_det'])   : 0;
+$id_tercero = isset($_POST['id_tercero']) ? intval($_POST['id_tercero']) : 0;
+$id_rubro   = isset($_POST['id_rubro'])   ? intval($_POST['id_rubro'])   : 0;
 
 $cmd = \Config\Clases\Conexion::getConexion();
 $datos = [];
@@ -24,6 +26,7 @@ $cta_egreso     = [];
 $ret_detalle    = [];
 $egresos_totales = [];
 $ret_por_egreso  = [];
+$filtros         = ['tercero' => '', 'rubro' => ''];
 $tipos_col = [
     'retención en la fuente' => 'Ret. Fuente',
     'retención de iva'       => 'Ret. IVA',
@@ -34,7 +37,7 @@ $tipos_col = [
 ];
 
 try {
-    $resData         = obtenerDatosRelacionPagos($cmd, $fecha_inicial, $fecha_corte, $pto, $egr_man, $desc_det);
+    $resData         = obtenerDatosRelacionPagos($cmd, $fecha_inicial, $fecha_corte, $pto, $egr_man, $desc_det, $id_tercero, $id_rubro);
     $datos           = $resData['datos'];
     $mpio_causacion  = $resData['ncxp_info']['mpio_causacion'];
     $cta_causacion   = $resData['ncxp_info']['cta_causacion'];
@@ -43,6 +46,7 @@ try {
     $ret_detalle     = $resData['ret_detalle'];
     $egresos_totales = $resData['egresos_totales'];
     $ret_por_egreso  = $resData['ret_por_egreso'];
+    $filtros         = $resData['filtros'] ?? $filtros;
 } catch (Exception $e) {
     echo $e->getMessage();
 }
@@ -51,6 +55,16 @@ $nom_informe = "RELACION DE PAGOS";
 include_once '../../../financiero/encabezado_empresa.php';
 ?>
 <br>
+<?php if (!empty($filtros['tercero']) || !empty($filtros['rubro'])): ?>
+    <div style="font-size: 80%; margin-bottom: 6px; text-align: left;">
+        <?php if (!empty($filtros['tercero'])): ?>
+            <span style="margin-right: 14px;"><strong>Tercero:</strong> <?php echo htmlspecialchars($filtros['tercero'], ENT_QUOTES, 'UTF-8'); ?></span>
+        <?php endif; ?>
+        <?php if (!empty($filtros['rubro'])): ?>
+            <span><strong>Rubro:</strong> <?php echo htmlspecialchars($filtros['rubro'], ENT_QUOTES, 'UTF-8'); ?></span>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
 <table class="table-hover" style="width:100% !important; border-collapse: collapse; font-size: 70%;" border="1">
     <thead>
         <tr class="centrar" style="background-color:#CED3D3; color:#000000;">

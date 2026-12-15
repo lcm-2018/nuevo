@@ -18,6 +18,8 @@ $fecha_corte   = isset($_POST['fec_fin']) && strlen(trim($_POST['fec_fin'])) > 0
 $pto           = isset($_POST['pto']) ? intval($_POST['pto']) : 0;
 $egr_man       = isset($_POST['egr_man']) ? intval($_POST['egr_man']) : 0;
 $desc_det      = isset($_POST['desc_det']) ? intval($_POST['desc_det']) : 0;
+$id_tercero    = isset($_POST['id_tercero']) ? intval($_POST['id_tercero']) : 0;
+$id_rubro      = isset($_POST['id_rubro']) ? intval($_POST['id_rubro']) : 0;
 
 try {
     $cmd = \Config\Clases\Conexion::getConexion();
@@ -28,7 +30,7 @@ try {
         $rsEmp->closeCursor();
     }
 
-    $resData         = obtenerDatosRelacionPagos($cmd, $fecha_inicial, $fecha_corte, $pto, $egr_man, $desc_det);
+    $resData         = obtenerDatosRelacionPagos($cmd, $fecha_inicial, $fecha_corte, $pto, $egr_man, $desc_det, $id_tercero, $id_rubro);
     $datos           = $resData['datos'];
     $mpio_causacion  = $resData['ncxp_info']['mpio_causacion'];
     $cta_causacion   = $resData['ncxp_info']['cta_causacion'];
@@ -38,6 +40,7 @@ try {
     $tipos_col       = $resData['tipos_col'];
     $egresos_totales = $resData['egresos_totales'];
     $ret_por_egreso  = $resData['ret_por_egreso'];
+    $filtros         = $resData['filtros'] ?? ['tercero' => '', 'rubro' => ''];
     $cmd = null;
 
     $xlsx = new XlsxStreamWriter('Relación de Pagos');
@@ -75,6 +78,12 @@ try {
     $xlsx->addRow(['REPORTE', 'RELACIÓN DE PAGOS'], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
     $xlsx->addRow(['FECHA INICIAL', $fecha_inicial], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
     $xlsx->addRow(['FECHA CORTE', $fecha_corte], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    if (!empty($filtros['tercero'])) {
+        $xlsx->addRow(['TERCERO', $filtros['tercero']], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    }
+    if (!empty($filtros['rubro'])) {
+        $xlsx->addRow(['RUBRO', $filtros['rubro']], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    }
     $xlsx->addRow([]);
 
     $headers = [

@@ -7,17 +7,36 @@ if (!isset($_SESSION['user'])) {
 
 include_once '../../../../config/autoloader.php';
 
+use Config\Clases\Conexion;
 use Config\Clases\Plantilla;
+use Src\Common\Php\Clases\NominaFlujo;
+use Src\Common\Php\Clases\Permisos;
 use Src\Nomina\Liquidacion\Php\Clases\Nomina;
 
 $host = Plantilla::getHost();
 $id_nomina = isset($_POST['id_nomina']) ? $_POST['id_nomina'] : exit('Acceso no autorizado');
 $nomina = (new Nomina())->getRegistro($id_nomina);
+$id_rol = $_SESSION['rol'] ?? 0;
+$id_user = $_SESSION['id_user'] ?? 0;
+$permisos = new Permisos();
+$opciones = $permisos->PermisoOpciones($id_user);
+$puedeAbrir = ($permisos->PermisosUsuario($opciones, 5101, 5) || $permisos->PermisosUsuario($opciones, 5101, 3) || $id_rol == 1);
 
 if (isset($nomina['estado']) && $nomina['estado'] == 1) {
     $definitiva = '<button type="button" id="btnCerrarNomina" class="btn btn-outline-warning btn-sm mb-2"><i class="fas fa-check-circle fa-lg me-1"></i> Definitiva</button>';
 } else if (isset($nomina['estado']) && $nomina['estado'] > 1) {
-    $definitiva = '<div class="badge bg-success py-2 mb-2"></i> NÓMINA DEFINITIVA</div>';
+    $ptoActivo = isset($_SESSION['pto']) && $_SESSION['pto'] == 1;
+    $checkReabrir = NominaFlujo::puedeReabrirNomina(Conexion::getConexion(), intval($id_nomina), $ptoActivo);
+    $btnAbrir = '';
+    if ($puedeAbrir) {
+        if ($checkReabrir['ok']) {
+            $btnAbrir = ' <button type="button" id="btnAbrirNomina" class="btn btn-outline-secondary btn-sm mb-2 ms-1" title="Reabrir nómina para hacer cambios"><i class="fas fa-unlock fa-lg me-1"></i> Abrir Nómina</button>';
+        } else {
+            $motivoBloqueo = htmlspecialchars($checkReabrir['msg'], ENT_QUOTES, 'UTF-8');
+            $btnAbrir = ' <span class="badge bg-secondary py-2 mb-2 ms-1" title="' . $motivoBloqueo . '"><i class="fas fa-lock me-1"></i> En proceso</span>';
+        }
+    }
+    $definitiva = '<div class="badge bg-success py-2 mb-2">NÓMINA DEFINITIVA</div>' . $btnAbrir;
 } else {
     $definitiva = '';
 }

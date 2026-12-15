@@ -214,10 +214,62 @@ function obtenerDatosNcxpRelacionPagos(PDO $cmd, array $datos): array
     ];
 }
 
-function obtenerDatosRelacionPagos(PDO $cmd, string $fecha_inicial, string $fecha_corte, int $pto, int $egr_man, int $desc_det): array
+function obtenerDatosRelacionPagos(
+    PDO $cmd,
+    string $fecha_inicial,
+    string $fecha_corte,
+    int $pto,
+    int $egr_man,
+    int $desc_det,
+    int $id_tercero = 0,
+    int $id_rubro = 0
+): array
 {
     $fecIniQuoted = $cmd->quote($fecha_inicial);
     $fecFinQuoted = $cmd->quote($fecha_corte);
+
+    $wherePtoExtra = '';
+    $whereEgrExtra = '';
+    $terceroFiltro = '';
+    $rubroFiltro   = '';
+
+    if ($id_tercero > 0) {
+        $wherePtoExtra .= " AND `pag`.`id_tercero_api` = $id_tercero";
+        $whereEgrExtra .= " AND `doc_egreso`.`id_tercero` = $id_tercero";
+
+        $stmtTer = $cmd->prepare("SELECT `nom_tercero`, `nit_tercero` FROM `tb_terceros` WHERE `id_tercero_api` = :id_tercero LIMIT 1");
+        $stmtTer->bindValue(':id_tercero', $id_tercero, PDO::PARAM_INT);
+        $stmtTer->execute();
+        $terRow = $stmtTer->fetch(PDO::FETCH_ASSOC);
+        $stmtTer->closeCursor();
+        unset($stmtTer);
+        if ($terRow) {
+            $terceroFiltro = trim($terRow['nom_tercero'] . ($terRow['nit_tercero'] ? ' - ' . $terRow['nit_tercero'] : ''));
+        }
+    }
+
+    if ($id_rubro > 0) {
+        $stmtRubro = $cmd->prepare("SELECT `cod_pptal`, `nom_rubro`, `tipo_dato` FROM `pto_cargue` WHERE `id_cargue` = :id_rubro LIMIT 1");
+        $stmtRubro->bindValue(':id_rubro', $id_rubro, PDO::PARAM_INT);
+        $stmtRubro->execute();
+        $rubroRow = $stmtRubro->fetch(PDO::FETCH_ASSOC);
+        $stmtRubro->closeCursor();
+        unset($stmtRubro);
+
+        if ($rubroRow) {
+            $rubroFiltro = trim($rubroRow['cod_pptal'] . ' - ' . $rubroRow['nom_rubro']);
+            if (intval($rubroRow['tipo_dato']) === 0) {
+                $codPrefixQ = $cmd->quote($rubroRow['cod_pptal'] . '%');
+                $wherePtoExtra .= " AND `rubro`.`cod_pptal` LIKE $codPrefixQ";
+            } else {
+                $wherePtoExtra .= " AND `rubro`.`id_cargue` = $id_rubro";
+            }
+        } else {
+            $wherePtoExtra .= " AND 1 = 0";
+        }
+        // Egresos manuales no tienen imputación presupuestal / rubro
+        $whereEgrExtra .= " AND 1 = 0";
+    }
 
     $sql_pto = "SELECT
         `pag`.`id_ctb_doc`                                    AS `id_egreso`
@@ -279,6 +331,7 @@ function obtenerDatosRelacionPagos(PDO $cmd, string $fecha_inicial, string $fech
         `doc_egreso`.`estado` = 2
         AND `doc_causacion`.`estado` = 2
         AND DATE_FORMAT(`doc_egreso`.`fecha`,'%Y-%m-%d') BETWEEN $fecIniQuoted AND $fecFinQuoted
+        $wherePtoExtra
     )";
 
     $sql_egr = "SELECT
@@ -329,7 +382,8 @@ function obtenerDatosRelacionPagos(PDO $cmd, string $fecha_inicial, string $fech
         `doc_egreso`.`id_tipo_doc` = 4
         AND `doc_egreso`.`estado` = 2
         AND DATE_FORMAT(`doc_egreso`.`fecha`, '%Y-%m-%d') BETWEEN $fecIniQuoted AND $fecFinQuoted
-        AND `pag`.`id_pto_pag_det` IS NULL";
+        AND `pag`.`id_pto_pag_det` IS NULL
+        $whereEgrExtra";
 
     if ($pto == 1 && $egr_man == 1) {
         $sql = "($sql_pto) UNION ALL ($sql_egr) ORDER BY `fecha` ASC, `no_egreso` ASC";
@@ -390,8 +444,65 @@ function obtenerDatosRelacionPagos(PDO $cmd, string $fecha_inicial, string $fech
 
     $egresos_totales = [];
     $causaciones_ret = [];
+    $hayFiltro = ($id_tercero > 0 || $id_rubro > 0);
+
+    if ($hayFiltro && !empty($datos)) {
+        $idsEgresoPto = [];
+        foreach ($datos as $row) {
+            if (($row['origen'] ?? '') === 'pto') {
+                $idEg = intval($row['id_egreso']);
+                if ($idEg > 0) {
+                    $idsEgresoPto[$idEg] = $idEg;
+                }
+            }
+        }
+
+        if (!empty($idsEgresoPto)) {
+            foreach (array_chunk(array_values($idsEgresoPto), 500) as $chunk) {
+                $inEgresos = implode(',', array_map('intval', $chunk));
+                $sqlTotalesEg = "SELECT
+                    `pag`.`id_ctb_doc`                                    AS `id_egreso`,
+                    `cop`.`id_ctb_doc`                                    AS `id_causacion`,
+                    (IFNULL(`pag`.`valor`,0) - IFNULL(`pag`.`valor_liberado`,0)) AS `val_bruto`,
+                    IFNULL(`ret`.`valor_retencion`, 0)                    AS `retencion_causacion`
+                FROM `pto_pag_detalle` AS `pag`
+                INNER JOIN `ctb_doc` AS `doc_egreso`
+                    ON (`pag`.`id_ctb_doc` = `doc_egreso`.`id_ctb_doc`)
+                INNER JOIN `pto_cop_detalle` AS `cop`
+                    ON (`pag`.`id_pto_cop_det` = `cop`.`id_pto_cop_det`)
+                INNER JOIN `ctb_doc` AS `doc_causacion`
+                    ON (`cop`.`id_ctb_doc` = `doc_causacion`.`id_ctb_doc`)
+                LEFT JOIN (
+                    SELECT `id_ctb_doc`, SUM(`valor_retencion`) AS `valor_retencion`
+                    FROM `ctb_causa_retencion`
+                    GROUP BY `id_ctb_doc`
+                ) AS `ret`
+                    ON (`ret`.`id_ctb_doc` = `cop`.`id_ctb_doc`)
+                WHERE `doc_egreso`.`estado` = 2
+                  AND `doc_causacion`.`estado` = 2
+                  AND `pag`.`id_ctb_doc` IN ($inEgresos)";
+                $resTot = $cmd->query($sqlTotalesEg);
+                if ($resTot) {
+                    while ($tr = $resTot->fetch(PDO::FETCH_ASSOC)) {
+                        $id_eg = $tr['id_egreso'];
+                        $egresos_totales[$id_eg] = ($egresos_totales[$id_eg] ?? 0) + floatval($tr['val_bruto']);
+
+                        $id_caus = $tr['id_causacion'];
+                        if ($id_caus && !isset($causaciones_ret[$id_eg][$id_caus])) {
+                            $causaciones_ret[$id_eg][$id_caus] = floatval($tr['retencion_causacion']);
+                        }
+                    }
+                    $resTot->closeCursor();
+                }
+            }
+        }
+    }
+
     foreach ($datos as $row) {
         $id_eg = $row['id_egreso'];
+        if ($hayFiltro && ($row['origen'] ?? '') === 'pto' && isset($egresos_totales[$id_eg])) {
+            continue;
+        }
         if (!isset($egresos_totales[$id_eg])) {
             $egresos_totales[$id_eg] = 0;
         }
@@ -415,5 +526,9 @@ function obtenerDatosRelacionPagos(PDO $cmd, string $fecha_inicial, string $fech
         'tipos_col'       => $tipos_col,
         'egresos_totales' => $egresos_totales,
         'ret_por_egreso'  => $ret_por_egreso,
+        'filtros'         => [
+            'tercero' => $terceroFiltro,
+            'rubro'   => $rubroFiltro,
+        ],
     ];
 }

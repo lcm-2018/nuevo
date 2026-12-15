@@ -76,13 +76,19 @@
         let report = $(this).data('xlsxReport');
         let host = ValueInput('host');
         if (report === 'relacion_pagos') {
-            descargarExcelPost(host + '/src/tesoreria/php/informes/relacion_pagos_excel.php', {
-                fec_ini: $('#fecha_ini').val() || '',
-                fec_fin: $('#fecha_fin').val() || '',
-                pto: $('#pto').is(':checked') ? 1 : 0,
-                egr_man: $('#egr_man').is(':checked') ? 1 : 0,
-                desc_det: $('#desc_det').is(':checked') ? 1 : 0
-            });
+            const params = typeof obtenerFiltrosRelacionPagos === 'function'
+                ? obtenerFiltrosRelacionPagos()
+                : {
+                    fec_ini: $('#fecha_ini').val() || '',
+                    fec_fin: $('#fecha_fin').val() || '',
+                    pto: $('#pto').is(':checked') ? 1 : 0,
+                    egr_man: $('#egr_man').is(':checked') ? 1 : 0,
+                    desc_det: $('#desc_det').is(':checked') ? 1 : 0,
+                    id_tercero: $('#id_tercero').val() || '',
+                    id_rubro: $('#id_rubro').val() || ''
+                };
+            if (!params) return;
+            descargarExcelPost(host + '/src/tesoreria/php/informes/relacion_pagos_excel.php', params);
             return;
         }
         if (report === 'relacion_causacion') {

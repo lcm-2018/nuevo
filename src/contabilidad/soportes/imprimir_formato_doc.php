@@ -13,7 +13,7 @@ $tipo_doc = $_POST['tipo'];
 $prefijo = '';
 function pesos($valor)
 {
-    return '$' . number_format($valor, 2);
+    return '$' . number_format((float)($valor ?? 0), 2);
 }
 include '../../../config/autoloader.php';
 $id_rol = $_SESSION['rol'];
@@ -21,10 +21,19 @@ $id_user = $_SESSION['id_user'];
 
 use Config\Clases\Plantilla;
 use Src\Common\Php\Clases\Permisos;
+use Src\Common\Php\Clases\Valores;
 
 $permisos = new Permisos();
 $opciones = $permisos->PermisoOpciones($id_user);
 $cmd = \Config\Clases\Conexion::getConexion();
+
+$ver_saldos = false;
+try {
+    $ownerConfig = Valores::getOwnerConfig();
+    $ver_saldos = isset($ownerConfig['ver_saldos']) && trim((string)$ownerConfig['ver_saldos']) === '1';
+} catch (PDOException $e) {
+    $ver_saldos = false;
+}
 
 include '../../financiero/consultas.php';
 
@@ -172,6 +181,8 @@ try {
         try {
             $sql = "SELECT
                 `pto_crp`.`id_manu`
+                , `pto_crp_detalle`.`id_pto_crp`
+                , `pto_cdp_detalle`.`id_rubro`
                 , `pto_cargue`.`cod_pptal` AS `rubro`
                 , `pto_cargue`.`nom_rubro`
                 , `pto_cop_detalle`.`id_tercero_api`
@@ -202,6 +213,65 @@ try {
             unset($res);
         } catch (PDOException $e) {
             echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getCode();
+        }
+        $saldosCrpRubro = [];
+        if ($ver_saldos && !empty($rubros)) {
+            $crpIds = array_unique(array_filter(array_map('intval', array_column($rubros, 'id_pto_crp'))));
+            if (!empty($crpIds)) {
+                $crpIdsSql = implode(',', $crpIds);
+                try {
+                    $sqlSaldos = "SELECT
+                        `crp_tot`.`id_pto_crp`
+                        , `crp_tot`.`id_rubro`
+                        , ROUND(`crp_tot`.`valor_crp` - IFNULL(`cop_tot`.`valor_cop`, 0), 2) AS `saldo`
+                    FROM (
+                        SELECT
+                            `crpd`.`id_pto_crp`
+                            , `cdpd`.`id_rubro`
+                            , SUM(IFNULL(`crpd`.`valor`, 0) - IFNULL(`crpd`.`valor_liberado`, 0)) AS `valor_crp`
+                        FROM `pto_crp_detalle` AS `crpd`
+                        INNER JOIN `pto_crp` AS `crp`
+                            ON (`crpd`.`id_pto_crp` = `crp`.`id_pto_crp`)
+                        INNER JOIN `pto_cdp_detalle` AS `cdpd`
+                            ON (`crpd`.`id_pto_cdp_det` = `cdpd`.`id_pto_cdp_det`)
+                        INNER JOIN `pto_cdp` AS `cdp`
+                            ON (`cdpd`.`id_pto_cdp` = `cdp`.`id_pto_cdp`)
+                        WHERE (`crpd`.`id_pto_crp` IN ($crpIdsSql) AND `crp`.`estado` > 0 AND `cdp`.`estado` > 0)
+                        GROUP BY `crpd`.`id_pto_crp`, `cdpd`.`id_rubro`
+                    ) AS `crp_tot`
+                    LEFT JOIN (
+                        SELECT
+                            `crpd`.`id_pto_crp`
+                            , `cdpd`.`id_rubro`
+                            , SUM(IFNULL(`copd`.`valor`, 0) - IFNULL(`copd`.`valor_liberado`, 0)) AS `valor_cop`
+                        FROM `pto_cop_detalle` AS `copd`
+                        INNER JOIN `ctb_doc` AS `cd`
+                            ON (`copd`.`id_ctb_doc` = `cd`.`id_ctb_doc`)
+                        INNER JOIN `pto_crp_detalle` AS `crpd`
+                            ON (`copd`.`id_pto_crp_det` = `crpd`.`id_pto_crp_det`)
+                        INNER JOIN `pto_crp` AS `crp`
+                            ON (`crpd`.`id_pto_crp` = `crp`.`id_pto_crp`)
+                        INNER JOIN `pto_cdp_detalle` AS `cdpd`
+                            ON (`crpd`.`id_pto_cdp_det` = `cdpd`.`id_pto_cdp_det`)
+                        INNER JOIN `pto_cdp` AS `cdp`
+                            ON (`cdpd`.`id_pto_cdp` = `cdp`.`id_pto_cdp`)
+                        WHERE (`crpd`.`id_pto_crp` IN ($crpIdsSql) AND `cd`.`estado` > 0 AND `crp`.`estado` > 0 AND `cdp`.`estado` > 0)
+                        GROUP BY `crpd`.`id_pto_crp`, `cdpd`.`id_rubro`
+                    ) AS `cop_tot`
+                        ON (`cop_tot`.`id_pto_crp` = `crp_tot`.`id_pto_crp` AND `cop_tot`.`id_rubro` = `crp_tot`.`id_rubro`)";
+                    $resSaldos = $cmd->query($sqlSaldos);
+                    if ($resSaldos) {
+                        foreach ($resSaldos->fetchAll(PDO::FETCH_ASSOC) as $sRow) {
+                            $claveSaldo = $sRow['id_pto_crp'] . '_' . $sRow['id_rubro'];
+                            $saldosCrpRubro[$claveSaldo] = (float)$sRow['saldo'];
+                        }
+                        $resSaldos->closeCursor();
+                    }
+                    unset($resSaldos);
+                } catch (PDOException $e) {
+                    echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getCode();
+                }
+            }
         }
         // Datos de la factura 
         try {
@@ -429,6 +499,9 @@ try {
                                 <td style="border: 1px solid black ">Código</td>
                                 <td style="border: 1px solid black ">Nombre</td>
                                 <td style="border: 1px solid black;text-align:center">Valor</td>
+                                <?php if ($ver_saldos) { ?>
+                                    <td style="border: 1px solid black;text-align:center">Saldo</td>
+                                <?php } ?>
                             <?php
                             } else {
                             ?>
@@ -436,21 +509,39 @@ try {
                                 <td style="border: 1px solid black ">Código</td>
                                 <td style="border: 1px solid black ">Nombre</td>
                                 <td style="border: 1px solid black;text-align:center">Valor</td>
+                                <?php if ($ver_saldos) { ?>
+                                    <td style="border: 1px solid black;text-align:center">Saldo</td>
+                                <?php } ?>
                             <?php
                             }
                             ?>
                         </tr>
                         <?php
                         $total_pto = 0;
+                        $total_saldo_pto = 0;
+                        $saldos_contados = [];
                         if ($doc['tipo_doc'] == '5') {
                             foreach ($rubros as $rp) {
                                 if ($rp['tipo_mov'] == 'COP') {
+                                    $claveSaldo = $rp['id_pto_crp'] . '_' . $rp['id_rubro'];
+                                    $saldo_rp = $ver_saldos ? ($saldosCrpRubro[$claveSaldo] ?? 0) : 0;
+                                    if (abs($saldo_rp) < 0.005) {
+                                        $saldo_rp = 0;
+                                    }
+                                    if ($ver_saldos && !isset($saldos_contados[$claveSaldo])) {
+                                        $total_saldo_pto += $saldo_rp;
+                                        $saldos_contados[$claveSaldo] = true;
+                                    }
+                                    $colSaldo = $ver_saldos
+                                        ? "<td class='text-end' style='border: 1px solid black; text-align: right'>" . number_format($saldo_rp, 2, ",", ".") . "</td>"
+                                        : "";
                                     echo "<tr>
                                     <td class='text-start' style='border: 1px solid black '>" . $rp['id_manu'] . "</td>
                                     <td class='text-start' style='border: 1px solid black '>" . $rp['nit_tercero'] . "</td>
                                     <td class='text-start' style='border: 1px solid black '>" . $rp['rubro'] . "</td>
                                     <td class='text-start' style='border: 1px solid black '>" . $rp['nom_rubro'] . "</td>
-                                    <td class='text-end' style='border: 1px solid black; text-align: right'>" . number_format($rp['valor'], 2, ",", ".")  . "</td>
+                                    <td class='text-end' style='border: 1px solid black; text-align: right'>" . number_format((float)($rp['valor'] ?? 0), 2, ",", ".")  . "</td>
+                                    " . $colSaldo . "
                                 </tr>";
                                     $total_pto += $rp['valor'];
                                 }
@@ -458,11 +549,24 @@ try {
                         } else {
                             foreach ($rubros as $rp) {
                                 if ($rp['tipo_mov'] == 'COP') {
+                                    $claveSaldo = $rp['id_pto_crp'] . '_' . $rp['id_rubro'];
+                                    $saldo_rp = $ver_saldos ? ($saldosCrpRubro[$claveSaldo] ?? 0) : 0;
+                                    if (abs($saldo_rp) < 0.005) {
+                                        $saldo_rp = 0;
+                                    }
+                                    if ($ver_saldos && !isset($saldos_contados[$claveSaldo])) {
+                                        $total_saldo_pto += $saldo_rp;
+                                        $saldos_contados[$claveSaldo] = true;
+                                    }
+                                    $colSaldo = $ver_saldos
+                                        ? "<td class='text-end' style='border: 1px solid black; text-align: right'>" . number_format($saldo_rp, 2, ",", ".") . "</td>"
+                                        : "";
                                     echo "<tr>
                                     <td class='text-start' style='border: 1px solid black '>" . $rp['id_manu'] . "</td>
                                     <td class='text-start' style='border: 1px solid black '>" . $rp['rubro'] . "</td>
                                     <td class='text-start' style='border: 1px solid black '>" . $rp['nom_rubro'] . "</td>
-                                    <td class='text-end' style='border: 1px solid black; text-align: right'>" . number_format($rp['valor'], 2, ",", ".")  . "</td>
+                                    <td class='text-end' style='border: 1px solid black; text-align: right'>" . number_format((float)($rp['valor'] ?? 0), 2, ",", ".")  . "</td>
+                                    " . $colSaldo . "
                                 </tr>";
                                     $total_pto += $rp['valor'];
                                 }
@@ -475,6 +579,9 @@ try {
                             <tr>
                                 <td colspan="4" style="text-align:left;border: 1px solid black ">Total</td>
                                 <td style="text-align: right;border: 1px solid black "><?php echo number_format($total_pto, 2, ",", "."); ?></td>
+                                <?php if ($ver_saldos) { ?>
+                                    <td style="text-align: right;border: 1px solid black "><?php echo number_format($total_saldo_pto, 2, ",", "."); ?></td>
+                                <?php } ?>
                             </tr>
                         <?php
                         } else {
@@ -482,6 +589,9 @@ try {
                             <tr>
                                 <td colspan="3" style="text-align:left;border: 1px solid black ">Total</td>
                                 <td style="text-align: right;border: 1px solid black "><?php echo number_format($total_pto, 2, ",", "."); ?></td>
+                                <?php if ($ver_saldos) { ?>
+                                    <td style="text-align: right;border: 1px solid black "><?php echo number_format($total_saldo_pto, 2, ",", "."); ?></td>
+                                <?php } ?>
                             </tr>
                         <?php
                         }
@@ -523,9 +633,9 @@ try {
 
                                 <tr>
                                     <td style="text-align: left"><?php echo $factura['tipo_doc'] . ' ' . $prefijo . $factura['num_doc']; ?></td>
-                                    <td style="text-align: right"><?php echo number_format($factura['valor_pago'], 2, ',', '.'); ?></td>
-                                    <td style="text-align: right"><?php echo  number_format($factura['valor_iva'], 2, ',', '.');; ?></td>
-                                    <td style="text-align: right"><?php echo number_format($factura['valor_base'], 2, ',', '.'); ?></td>
+                                    <td style="text-align: right"><?php echo number_format((float)($factura['valor_pago'] ?? 0), 2, ',', '.'); ?></td>
+                                    <td style="text-align: right"><?php echo number_format((float)($factura['valor_iva'] ?? 0), 2, ',', '.'); ?></td>
+                                    <td style="text-align: right"><?php echo number_format((float)($factura['valor_base'] ?? 0), 2, ',', '.'); ?></td>
                                 </tr>
                         <?php
                                 $t_pago += $factura['valor_pago'];
@@ -565,8 +675,8 @@ try {
                                 echo "<tr>
                 <td style='text-align: left;border: 1px solid black'>" . $re['nom_tercero'] . "</td>
                 <td style='text-align: left;border: 1px solid black'>" . $re['nombre_retencion'] . "</td>
-                <td style='text-align: right;border: 1px solid black'>" . number_format($re['valor_base'], 2, ',', '.') . "</td>
-                <td style='text-align: right;border: 1px solid black'>" . number_format($re['valor_retencion'], 2, ',', '.') . "</td>
+                <td style='text-align: right;border: 1px solid black'>" . number_format((float)($re['valor_base'] ?? 0), 2, ',', '.') . "</td>
+                <td style='text-align: right;border: 1px solid black'>" . number_format((float)($re['valor_retencion'] ?? 0), 2, ',', '.') . "</td>
                 </tr>";
                                 $total_rete += $re['valor_retencion'];
                             }
@@ -604,7 +714,7 @@ try {
                             echo "<tr style='border: 1px solid black'>
                             <td class='text-start' style='border: 1px solid black'>" . $ct['nom_municipio'] . "</td>
                             <td class='text-start' style='border: 1px solid black'>" . $ct['nom_area'] .  "</td>
-                            <td class='text-end' style='border: 1px solid black;text-align: right'>" . number_format($ct['valor'], 2, ",", ".")  . "</td>
+                            <td class='text-end' style='border: 1px solid black;text-align: right'>" . number_format((float)($ct['valor'] ?? 0), 2, ",", ".")  . "</td>
                         </tr>";
                             $tot_costos += $ct['valor'];
                         }
@@ -644,8 +754,8 @@ try {
                 <td class='text-start' style='border: 1px solid black'>" . $mv['nombre'] .  "</td>
                 <td class='text-start' style='border: 1px solid black'>" . $mv['nit_tercero'] . "</td>
                 <td class='text-start' style='border: 1px solid black'>" . $mv['nom_tercero'] . "</td>
-                <td class='text-end' style='border: 1px solid black;text-align: right'>" . number_format($mv['debito'], 2, ",", ".")  . "</td>
-                <td class='text-end' style='border: 1px solid black;text-align: right'>" . number_format($mv['credito'], 2, ",", ".")  . "</td>
+                <td class='text-end' style='border: 1px solid black;text-align: right'>" . number_format((float)($mv['debito'] ?? 0), 2, ",", ".")  . "</td>
+                <td class='text-end' style='border: 1px solid black;text-align: right'>" . number_format((float)($mv['credito'] ?? 0), 2, ",", ".")  . "</td>
                 </tr>";
                             $tot_deb += $mv['debito'];
                             $tot_cre += $mv['credito'];
@@ -676,8 +786,8 @@ try {
                             echo "<tr style='border: 1px solid black'>
             <td class='text-start' style='border: 1px solid black'>" . $mv['cuenta'] . "</td>
             <td class='text-start' style='border: 1px solid black'>" . $mv['nombre'] .  "</td>
-            <td class='text-end' style='border: 1px solid black;text-align: right'>" . number_format($mv['debito'], 2, ",", ".")  . "</td>
-            <td class='text-end' style='border: 1px solid black;text-align: right'>" . number_format($mv['credito'], 2, ",", ".")  . "</td>
+            <td class='text-end' style='border: 1px solid black;text-align: right'>" . number_format((float)($mv['debito'] ?? 0), 2, ",", ".")  . "</td>
+            <td class='text-end' style='border: 1px solid black;text-align: right'>" . number_format((float)($mv['credito'] ?? 0), 2, ",", ".")  . "</td>
             </tr>";
                             $tot_deb += $mv['debito'];
                             $tot_cre += $mv['credito'];

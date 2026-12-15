@@ -48,7 +48,12 @@ try {
                         `pto_cop_detalle`
                     GROUP BY `id_ctb_doc`) AS `valores`
                     ON (`nom_nomina_pto_ctb_tes`.`cnom` = `valores`.`id_ctb_doc`)
-            WHERE `nom_nominas`.`estado` = 4 OR (`nom_nominas`.`planilla` = 4 AND `nom_nomina_pto_ctb_tes`.`tipo` = 'PL')";
+            WHERE (
+                    (`nom_nominas`.`estado` = 4 AND `nom_nomina_pto_ctb_tes`.`tipo` <> 'PL')
+                    OR (`nom_nominas`.`planilla` = 4 AND `nom_nomina_pto_ctb_tes`.`tipo` = 'PL')
+                  )
+              AND `nom_nomina_pto_ctb_tes`.`ceva` IS NULL
+              AND `ctb_doc`.`estado` > 0";
     $rs = $cmd->query($sql);
     $nominas = $rs->fetchAll();
     $rs->closeCursor();

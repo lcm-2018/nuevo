@@ -30,6 +30,8 @@ try {
         exit();
     }
 
+    \Src\Common\Php\Clases\NominaFlujo::validarAnularOeliminarCnom($cmd, $idDoc);
+
     $sql = "UPDATE `ctb_doc`
                 SET `estado` = ?, `id_user_act` = ?, `fecha_act` = ?
             WHERE `id_ctb_doc` = ? AND `estado` != 0";

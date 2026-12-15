@@ -45,6 +45,7 @@ class Plantilla
         $empresa = '';
         $users = $id_rol == 1 ? '<li><a class="dropdown-item sombra" href="' . $host . '/src/usuarios/general/php/index.php">Gestión de Usuarios</a></li>
             <li><a class="dropdown-item sombra" href="' . $host . '/src/usuarios/general/php/roles.php">Roles de Usuarios</a></li>
+            <li><a class="dropdown-item sombra" href="' . $host . '/src/usuarios/general/php/logs.php">Logs del Sistema</a></li>
             <li><hr class="dropdown-divider"></li>' : '';
         $docs = $id_rol == 1 || (new Permisos)->PermisosUsuario($opciones, 6001, 0) ? '<li><a class="dropdown-item sombra" href="' . $host . '/src/documentos/php/index.php">Gestión Documental</a></li>' : '';
         $opciones_user =

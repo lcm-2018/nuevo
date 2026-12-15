@@ -114,7 +114,7 @@ try {
             FROM
                 `pto_cdp`
                 LEFT JOIN `pto_crp` 
-                    ON (`pto_crp`.`id_cdp` = `pto_cdp`.`id_pto_cdp`)
+                    ON (`pto_crp`.`id_cdp` = `pto_cdp`.`id_pto_cdp` AND `pto_crp`.`estado` > 0)
             WHERE (`pto_cdp`.`id_pto` = $id_pto_presupuestos)";
     $rs = $cmd->query($sql);
     $registros = $rs->fetchAll(PDO::FETCH_ASSOC);

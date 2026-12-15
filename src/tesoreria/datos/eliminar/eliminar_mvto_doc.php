@@ -1,9 +1,10 @@
 <?php
 
 use Config\Clases\Logs;
+use Src\Common\Php\Clases\NominaFlujo;
 
 $_post = json_decode(file_get_contents('php://input') ?: '{}', true);
-$id = $_post['id'];
+$id = intval($_post['id'] ?? 0);
 
 include '../../../../config/autoloader.php';
 
@@ -12,6 +13,10 @@ $response['status'] = 'error';
 
 try {
     $cmd = \Config\Clases\Conexion::getConexion();
+    $cmd->beginTransaction();
+
+    // Reversar relación con nómina antes de eliminar el documento (antes del CASCADE de pto_pag_detalle)
+    NominaFlujo::reversarTesoreria($cmd, $id);
 
     //---------------- eliminar pto_rad, pto_rec, pto_rad_detalle y pto_rec_detalle con id_ctb_doc
     $id_pto_rec = 0;
@@ -59,14 +64,21 @@ try {
     if ($query->rowCount() > 0) {
         $consulta = "DELETE FROM `ctb_doc` WHERE `id_ctb_doc` = $id";
         Logs::guardaLog($consulta);
+        $cmd->commit();
         $response['status'] = 'ok';
     } else {
+        if ($cmd->inTransaction()) {
+            $cmd->rollBack();
+        }
         $response['msg'] = 'Error: ' . $query->errorInfo()[2];
     }
 
     $cmd = null;
-} catch (PDOException $e) {
-    $response['msg'] = $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getCode();
+} catch (Throwable $e) {
+    if (isset($cmd) && $cmd instanceof PDO && $cmd->inTransaction()) {
+        $cmd->rollBack();
+    }
+    $response['msg'] = ($e instanceof PDOException && $e->getCode() == 2002) ? 'Sin Conexión a Mysql (Error: 2002)' : $e->getMessage();
 }
 
 echo json_encode($response);

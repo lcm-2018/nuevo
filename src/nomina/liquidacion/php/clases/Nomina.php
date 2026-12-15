@@ -11,6 +11,7 @@ use PDOException;
 use Src\Common\Php\Clases\Combos;
 use DateTime;
 use Exception;
+use Src\Common\Php\Clases\NominaFlujo;
 use Src\Common\Php\Clases\Valores;
 use Src\Usuarios\Login\Php\Clases\Usuario;
 
@@ -592,10 +593,16 @@ class Nomina
 
     public function cambiaEstado($id_nomina, $estado)
     {
-        if ($estado == 2 && $_SESSION['pto'] != 1) {
+        $ptoActivo = isset($_SESSION['pto']) && $_SESSION['pto'] == 1;
+        if (intval($estado) === 1) {
+            return NominaFlujo::reabrirNomina($this->conexion, intval($id_nomina), intval(Sesion::IdUser()), Sesion::Hoy(), $ptoActivo);
+        }
+        if ($estado == 2 && !$ptoActivo) {
             $estado = 3;
             $regNom = self::getRegistro($id_nomina);
             $tipo = $regNom['tipo'] ?? '';
+            $stmtDelPto = $this->conexion->prepare("DELETE FROM `nom_nomina_pto_ctb_tes` WHERE `id_nomina` = ?");
+            $stmtDelPto->execute([$id_nomina]);
             $sqlInsertPto = "INSERT INTO `nom_nomina_pto_ctb_tes` (`id_nomina`, `tipo`) VALUES (?, ?), (?, 'PL')";
             $stmtPto = $this->conexion->prepare($sqlInsertPto);
             $stmtPto->bindParam(1, $id_nomina, PDO::PARAM_INT);
