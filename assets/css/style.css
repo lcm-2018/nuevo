@@ -909,3 +909,41 @@ body>.modal-backdrop:nth-child(n+1) {
 #offcanvasNavbar .offcanvas-body::-webkit-scrollbar-thumb:hover {
     background: #16a085;
 }
+
+/* Encabezados fijos al hacer scroll en informes en pantalla (Tesoreria, Presupuesto, Contabilidad) */
+.informe-scroll-activo {
+    max-height: 72vh;
+    overflow: auto !important;
+    position: relative;
+}
+
+#divModalImp .informe-scroll-activo {
+    max-height: 75vh;
+}
+
+.informe-sticky-cell {
+    position: -webkit-sticky;
+    position: sticky;
+    top: var(--informe-sticky-top, 0px);
+    background-clip: padding-box;
+    box-shadow: inset 0 1px 0 #a9a9a9, inset 0 -1px 0 #a9a9a9, inset -1px 0 0 #a9a9a9;
+}
+
+.informe-sticky-bg {
+    background-color: #CED3D3 !important;
+    color: #000000 !important;
+    font-weight: 600;
+}
+
+@media print {
+    .informe-scroll-activo {
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
+    .informe-sticky-cell {
+        position: static !important;
+        top: auto !important;
+        box-shadow: none !important;
+    }
+}

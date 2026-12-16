@@ -10,6 +10,9 @@ if (!isset($_SESSION['user'])) {
 include '../../../../config/autoloader.php';
 include '../../../financiero/consultas.php';
 include 'funciones_generales.php';
+require_once dirname(__DIR__, 3) . '/common/php/clases/XlsxStreamWriter.php';
+
+use Src\Common\Php\Clases\XlsxStreamWriter;
 
 $cmd = \Config\Clases\Conexion::getConexion();
 
@@ -312,42 +315,45 @@ try {
     }
     // ── FIN COSTOS ───────────────────────────────────────────────────────────
 
-    $filename = "reporte_cuentas_43_" . date("Y-m-d_H-i-s") . ".csv";
+    $filename = "reporte_cuentas_43_" . date("Y-m-d_H-i-s") . ".xlsx";
+    $xlsx = new XlsxStreamWriter('Cuentas 43 y Costos');
 
-    header("Content-Type: text/csv; charset=UTF-8");
-    header("Content-Disposition: attachment; filename=\"$filename\"");
-    header("Pragma: no-cache");
-    header("Expires: 0");
+    $widths = [
+        0 => 16, // CUENTA
+        1 => 42, // NOMBRE CUENTA
+    ];
+    $colIdx = 2;
+    foreach ($sedes_procesadas as $sede) {
+        $widths[$colIdx++] = 20;
+    }
+    $widths[$colIdx] = 20; // TOTAL
+    $xlsx->setColumnWidths($widths);
 
-    $output = fopen("php://output", "w");
-
-    fputs($output, $bom = (chr(0xEF) . chr(0xBB) . chr(0xBF)));
-
-    fputcsv($output, ["ENTIDAD", $razhd]);
-    fputcsv($output, ["NIT", $nithd]);
-    fputcsv($output, ["REPORTE", "CONSOLIDADO CUENTAS 43 POR MUNICIPIO (SEDE)"]);
-    fputcsv($output, ["FECHA INICIAL", $fec_ini]);
-    fputcsv($output, ["FECHA FINAL", $fec_fin]);
-    fputcsv($output, []);
+    $xlsx->addRow(["ENTIDAD", $razhd], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(["NIT", $nithd], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(["REPORTE", "CONSOLIDADO CUENTAS 43 POR MUNICIPIO (SEDE)"], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(["FECHA INICIAL", $fec_ini], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow(["FECHA FINAL", $fec_fin], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+    $xlsx->addRow([]);
 
     // Construir encabezados
     $headers = ["CUENTA", "NOMBRE CUENTA"];
     foreach ($sedes_procesadas as $sede) {
         $nom_muni = isset($municipios_sedes[$sede['id_sede']]) && !empty($municipios_sedes[$sede['id_sede']]) ? $municipios_sedes[$sede['id_sede']] : $sede['nom_sede'];
-        $headers[] = mb_strtoupper($nom_muni);
+        $headers[] = mb_strtoupper((string) $nom_muni);
     }
     $headers[] = "TOTAL";
-    fputcsv($output, $headers);
+    $xlsx->addRow($headers, XlsxStreamWriter::STYLE_HEADER);
 
     // Fila adicional de ingresos por unidad funcional
-    fputcsv($output, ["INGRESOS POR UNIDAD FUNCIONAL"]);
+    $xlsx->addRow(["INGRESOS POR UNIDAD FUNCIONAL"], XlsxStreamWriter::STYLE_BOLD);
 
     // Variables para el total general
     $totales_sedes = [];
     foreach ($sedes_procesadas as $sede) {
-        $totales_sedes[$sede['id_sede']] = 0;
+        $totales_sedes[$sede['id_sede']] = 0.0;
     }
-    $gran_total = 0;
+    $gran_total = 0.0;
 
     // Escribir datos
     foreach ($data as $cuenta => $info) {
@@ -359,74 +365,80 @@ try {
             }
         }
         // Saltar cuenta si está en 0 para todas las sedes
-        if (!$tiene_valores)
+        if (!$tiene_valores) {
             continue;
+        }
 
         $row = [
-            $cuenta,
-            mb_strtoupper($info['nombre'])
+            (string) $cuenta,
+            mb_strtoupper((string) $info['nombre'])
         ];
 
         foreach ($sedes_procesadas as $sede) {
-            $val = $info['sedes'][$sede['id_sede']];
-            $row[] = number_format($val, 2, ".", ",");
+            $val = (float) $info['sedes'][$sede['id_sede']];
+            $row[] = round($val, 2);
             $totales_sedes[$sede['id_sede']] += $val;
         }
-        $row[] = number_format($info['total'], 2, ".", ",");
-        $gran_total += $info['total'];
+        $row[] = round((float) $info['total'], 2);
+        $gran_total += (float) $info['total'];
 
-        fputcsv($output, $row);
+        $xlsx->addRow($row);
     }
 
     // Fila adicional de INGRESOS FACTURADOS
     $row_totales = ["", "INGRESOS FACTURADOS"];
     foreach ($sedes_procesadas as $sede) {
-        $row_totales[] = number_format($totales_sedes[$sede['id_sede']], 2, ".", ",");
+        $row_totales[] = round((float) $totales_sedes[$sede['id_sede']], 2);
     }
-    $row_totales[] = number_format($gran_total, 2, ".", ",");
-    fputcsv($output, $row_totales);
+    $row_totales[] = round($gran_total, 2);
+    $xlsx->addRow($row_totales, XlsxStreamWriter::STYLE_BOLD);
 
     // ── Sección COSTOS POR UNIDAD FUNCIONAL ──────────────────────────────────
-    fputcsv($output, []);
-    fputcsv($output, ["COSTOS POR UNIDAD FUNCIONAL"]);
+    $xlsx->addRow([]);
+    $xlsx->addRow(["COSTOS POR UNIDAD FUNCIONAL"], XlsxStreamWriter::STYLE_BOLD);
 
     $totales_cc_sedes = [];
     foreach ($sedes_procesadas as $sp) {
-        $totales_cc_sedes[$sp['id_sede']] = 0;
+        $totales_cc_sedes[$sp['id_sede']] = 0.0;
     }
-    $gran_total_costos = 0;
+    $gran_total_costos = 0.0;
 
     foreach ($data_costos as $cuenta_c => $info_c) {
         $tiene_val = false;
         foreach ($info_c['sedes'] as $v) {
-            if (abs($v) > 0.001) { $tiene_val = true; break; }
+            if (abs($v) > 0.001) {
+                $tiene_val = true;
+                break;
+            }
         }
-        if (!$tiene_val) continue;
+        if (!$tiene_val) {
+            continue;
+        }
 
-        $row_c = [$cuenta_c, mb_strtoupper($info_c['nombre'])];
+        $row_c = [(string) $cuenta_c, mb_strtoupper((string) $info_c['nombre'])];
         foreach ($sedes_procesadas as $sp) {
-            $v = isset($info_c['sedes'][$sp['id_sede']]) ? $info_c['sedes'][$sp['id_sede']] : 0;
-            $row_c[] = number_format($v, 2, ".", ",");
+            $v = isset($info_c['sedes'][$sp['id_sede']]) ? (float) $info_c['sedes'][$sp['id_sede']] : 0.0;
+            $row_c[] = round($v, 2);
             $totales_cc_sedes[$sp['id_sede']] += $v;
         }
-        $row_c[] = number_format($info_c['total'], 2, ".", ",");
-        $gran_total_costos += $info_c['total'];
+        $row_c[] = round((float) $info_c['total'], 2);
+        $gran_total_costos += (float) $info_c['total'];
 
-        fputcsv($output, $row_c);
+        $xlsx->addRow($row_c);
     }
 
     // Fila total general de costos
     $row_total_costos = ["", "TOTAL COSTOS"];
     foreach ($sedes_procesadas as $sp) {
-        $row_total_costos[] = number_format($totales_cc_sedes[$sp['id_sede']], 2, ".", ",");
+        $row_total_costos[] = round((float) $totales_cc_sedes[$sp['id_sede']], 2);
     }
-    $row_total_costos[] = number_format($gran_total_costos, 2, ".", ",");
-    fputcsv($output, $row_total_costos);
+    $row_total_costos[] = round($gran_total_costos, 2);
+    $xlsx->addRow($row_total_costos, XlsxStreamWriter::STYLE_BOLD);
     // ── FIN Sección COSTOS ───────────────────────────────────────────────────
 
-    fclose($output);
+    $xlsx->download($filename);
     exit;
 
-} catch (PDOException $e) {
-    echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
+} catch (Throwable $e) {
+    echo ($e instanceof PDOException && $e->getCode() == 2002) ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
 }

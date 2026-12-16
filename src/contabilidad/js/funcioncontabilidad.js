@@ -493,23 +493,17 @@
 		}
 		let anulados = $('#verAnulados').is(':checked') ? 1 : 0;
 
-		let form = $('<form>', {
-			action: 'informes/informe_documentos_mov_xls.php',
-			method: 'POST'
-		}).append(
-			$('<input>', { type: 'hidden', name: 'id_doc', value: id_doc }),
-			$('<input>', { type: 'hidden', name: 'id_manu', value: id_manu }),
-			$('<input>', { type: 'hidden', name: 'option', value: option }),
-			$('<input>', { type: 'hidden', name: 'fec_ini', value: fec_ini }),
-			$('<input>', { type: 'hidden', name: 'fec_fin', value: fec_fin }),
-			$('<input>', { type: 'hidden', name: 'rp', value: rp }),
-			$('<input>', { type: 'hidden', name: 'tercero', value: tercero }),
-			$('<input>', { type: 'hidden', name: 'estado', value: estado }),
-			$('<input>', { type: 'hidden', name: 'anulados', value: anulados })
-		);
-		$('body').append(form);
-		form.submit();
-		form.remove();
+		descargarExcelPost('informes/informe_documentos_mov_xls.php', {
+			id_doc: id_doc,
+			id_manu: id_manu,
+			option: option,
+			fec_ini: fec_ini,
+			fec_fin: fec_fin,
+			rp: rp,
+			tercero: tercero,
+			estado: estado,
+			anulados: anulados
+		});
 	});
 
 	$('.filtro').keypress(function (e) {
@@ -550,47 +544,22 @@
 		}
 		let anulados = $('#verAnulados').is(':checked') ? 1 : 0;
 
-		let form = $('<form>', {
-			action: 'informes/informe_documentos_invoice_xls.php',
-			method: 'POST'
-		}).append(
-			$('<input>', { type: 'hidden', name: 'cod_doc', value: cod_doc }),
-			$('<input>', { type: 'hidden', name: 'id_doc', value: id_doc }),
-			$('<input>', { type: 'hidden', name: 'id_manu', value: id_manu }),
-			$('<input>', { type: 'hidden', name: 'option', value: option }),
-			$('<input>', { type: 'hidden', name: 'fec_ini', value: fec_ini }),
-			$('<input>', { type: 'hidden', name: 'fec_fin', value: fec_fin }),
-			$('<input>', { type: 'hidden', name: 'rad', value: rad }),
-			$('<input>', { type: 'hidden', name: 'tercero', value: tercero }),
-			$('<input>', { type: 'hidden', name: 'estado', value: estado }),
-			$('<input>', { type: 'hidden', name: 'anulados', value: anulados })
-		);
-		$('body').append(form);
-		form.submit();
-		form.remove();
+		descargarExcelPost('informes/informe_documentos_invoice_xls.php', {
+			cod_doc: cod_doc,
+			id_doc: id_doc,
+			id_manu: id_manu,
+			option: option,
+			fec_ini: fec_ini,
+			fec_fin: fec_fin,
+			rad: rad,
+			tercero: tercero,
+			estado: estado,
+			anulados: anulados
+		});
 	});
 
 	$('#areaReporte').on('click', '#btnExcelEntrada', function () {
-		let datos = [];
-		$('#areaImprimir table tr').each(function () {
-			let fila = [];
-			$(this).find('th, td').each(function () {
-				fila.push($(this).text().trim());
-			});
-			datos.push(fila);
-		});
-
-		let form = $('<form>', {
-			action: ValueInput('host') + '/src/financiero/reporte_excel.php',
-			method: 'post'
-		}).append($('<input>', {
-			type: 'hidden',
-			name: 'datos',
-			value: JSON.stringify(datos)
-		}));
-
-		$('body').append(form);
-		form.submit();
+		exportarHtmlAXlsx($('#areaImprimir').html(), 'reporte_contabilidad.xlsx', 'Contabilidad');
 	});
 
 })(jQuery);
@@ -3682,20 +3651,7 @@ const generarInformeCtb = (boton) => {
 		ruta = ruta + "informe_contaduria_detalle.php";
 	} else if (id == 14) {
 		ruta = ruta + "informe_movimientos_integracion_detalle.php";
-		let form = $('<form>', {
-			action: ruta,
-			method: 'post'
-		});
-		$.each(data, function (key, value) {
-			form.append($('<input>', {
-				type: 'hidden',
-				name: key,
-				value: value
-			}));
-		});
-		$('body').append(form);
-		form.submit();
-		form.remove();
+		descargarExcelPost(ruta, data);
 		return false;
 	} else if (id == 15) {
 		if ($('#fecha_ini').val() == "" || $('#fecha_fin').val() == "") {
@@ -3796,14 +3752,9 @@ $('#areaReporte').on('dblclick', '#tbBalancePrueba tr', function () {
 		type: "POST",
 		data: { cuenta: cuenta, tipo: tipo, nit: nit, saldo: saldo, f_ini: f_ini, f_fin: f_fin, xTercero: check },
 		success: function (r) {
-			setTimeout(function () {
-				hideModalEspera()
-				let encodedTable = btoa(unescape(encodeURIComponent(r)));
-				$('<form action="' + ValueInput('host') + '/src/financiero/reporte_excel.php" method = "post" > ' +
-					'<input type="hidden" name="xls" value="' + encodedTable + '" />' +
-					'<input type="hidden" name="head" value="1" />' +
-					'</form>').appendTo('body').submit();
-			}, 1000);
+			hideModalEspera();
+			let nombreCta = String(cuenta || '').replace(/[^A-Za-z0-9_-]/g, '');
+			exportarHtmlAXlsx(r, 'libro_auxiliar_' + (nombreCta || 'cuenta') + '.xlsx', 'Libro Auxiliar');
 		}, error: function (error) {
 			console.log("Error:" + error);
 			hideModalEspera()

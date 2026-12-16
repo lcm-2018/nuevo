@@ -164,13 +164,14 @@ $(function () {
     });
 
     //Boton de Imprimir de formulario Impresión
-    $('#divModalImp').on('click', '#btnImprimir', function () {
+    $('#divModalImp').off('click.supersaludCommon', '#btnImprimir').on('click.supersaludCommon', '#btnImprimir', function () {
         function imprSelec() {
             var div = $('#areaImprimir').html();
             var ventimp = window.open(' ', '');
             ventimp.document.write('<!DOCTYPE html><html><head><title>Imprimir</title></head><body>');
             ventimp.document.write('<div>' + div + '</div>');
             ventimp.document.write('</body></html>');
+            ventimp.document.close();
             ventimp.print();
             ventimp.close();
         }
@@ -179,11 +180,8 @@ $(function () {
     });
 
     //Boton de Excel de formulario Impresión
-    $('#divModalImp').on('click', '#btnExcelEntrada', function () {
-        let xls = ($('#areaImprimir').html());
-        var encoded = window.btoa(xls);
-
-        $('<form action="' + InputValue('host') + '/src/financiero/reporte_excel.php" method="post"><input type="hidden" name="xls" value="' + encoded + '" /></form>').appendTo('body').submit();
+    $('#divModalImp').off('click.supersaludCommon', '#btnExcelEntrada').on('click.supersaludCommon', '#btnExcelEntrada', function () {
+        exportarHtmlAXlsx($('#areaImprimir').html(), 'cuentas_por_pagar_ft004.xlsx', 'FT004');
     });
 });
 

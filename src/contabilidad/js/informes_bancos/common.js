@@ -164,14 +164,14 @@ $(function () {
     });
 
     //Boton de Imprimir de formulario Impresión
-    $('#divModalImp').on('click', '#btnImprimir', function () {
+    $('#divModalImp').off('click.informesBancosCommon', '#btnImprimir').on('click.informesBancosCommon', '#btnImprimir', function () {
         function imprSelec() {
-            //var div = $('#areaImprimir').html();
-            var div = $('#divImp').html();
+            var div = $('#areaImprimir').length ? $('#areaImprimir').html() : $('#divImp').html();
             var ventimp = window.open(' ', '');
             ventimp.document.write('<!DOCTYPE html><html><head><title>Imprimir</title></head><body>');
             ventimp.document.write('<div>' + div + '</div>');
             ventimp.document.write('</body></html>');
+            ventimp.document.close();
             ventimp.print();
             ventimp.close();
         }
@@ -179,33 +179,13 @@ $(function () {
         imprSelec();
     });
 
-    //Boton de Excel de formulario Impresión
-    $('#divModalImp').on('click', '#btnExcelEntrada', function () {
-        let datos = [];
-        $('#divImp table tr').each(function () {
-            let fila = [];
-            $(this).find('th, td').each(function () {
-                fila.push({
-                    text: $(this).text().trim(),
-                    colspan: $(this).attr('colspan') || 1,
-                    rowspan: $(this).attr('rowspan') || 1,
-                    style: $(this).attr('style') || ''
-                });
-            });
-            datos.push(fila);
-        });
-
-        let form = $('<form>', {
-            action: InputValue('host') + '/src/financiero/reporte_excel.php',
-            method: 'post'
-        }).append($('<input>', {
-            type: 'hidden',
-            name: 'datos',
-            value: JSON.stringify(datos)
-        }));
-
-        $('body').append(form);
-        form.submit();
+    //Boton de Excel de formulario Impresión (solo respaldo si no tiene handler específico)
+    $('#divModalImp').off('click.informesBancosCommon', '#btnExcelEntrada').on('click.informesBancosCommon', '#btnExcelEntrada', function () {
+        if ($(this).data('xlsxHandled')) {
+            return;
+        }
+        let html = $('#areaImprimir').length ? $('#areaImprimir').html() : $('#divImp').html();
+        exportarHtmlAXlsx(html, 'reporte_contabilidad.xlsx', 'Reporte');
     });
 });
 
