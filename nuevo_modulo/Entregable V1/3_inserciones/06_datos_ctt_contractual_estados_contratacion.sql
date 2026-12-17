@@ -1,8 +1,0 @@
-SET NAMES utf8mb4;
-SET FOREIGN_KEY_CHECKS = 0;
-INSERT INTO `ctt_contractual_estados_contratacion` (`id`, `codigo`, `nombre`, `clase`, `orden`, `exige_archivo`, `es_final`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (1,'PENDIENTE','Pendiente','bg-secondary-subtle text-secondary-emphasis',1,0,0,1,1,'2026-10-27 20:26:45',NULL,NULL);
-INSERT INTO `ctt_contractual_estados_contratacion` (`id`, `codigo`, `nombre`, `clase`, `orden`, `exige_archivo`, `es_final`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (2,'EN_REVISION','En revisión','bg-info-subtle text-info-emphasis',2,1,0,1,1,'2026-10-27 20:26:45',NULL,NULL);
-INSERT INTO `ctt_contractual_estados_contratacion` (`id`, `codigo`, `nombre`, `clase`, `orden`, `exige_archivo`, `es_final`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (3,'APROBADO','Aprobado','bg-success-subtle text-success-emphasis',3,1,1,1,1,'2026-10-27 20:26:45',NULL,NULL);
-INSERT INTO `ctt_contractual_estados_contratacion` (`id`, `codigo`, `nombre`, `clase`, `orden`, `exige_archivo`, `es_final`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (4,'DEVUELTO','Devuelto','bg-warning-subtle text-warning-emphasis',4,0,0,1,1,'2026-10-27 20:26:45',NULL,NULL);
-INSERT INTO `ctt_contractual_estados_contratacion` (`id`, `codigo`, `nombre`, `clase`, `orden`, `exige_archivo`, `es_final`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (8,'NO_APLICA','No aplica','bg-secondary-subtle text-secondary-emphasis',5,0,1,1,1,'2026-10-31 19:43:14',NULL,NULL);
-SET FOREIGN_KEY_CHECKS = 1;
