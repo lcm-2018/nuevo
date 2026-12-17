@@ -1,0 +1,21 @@
+CREATE TABLE `ctt_documentos_contratacion_configuracion` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `id_fase` int unsigned NOT NULL,
+  `orden` smallint unsigned NOT NULL,
+  `nombre` varchar(200) COLLATE utf8mb4_general_ci NOT NULL,
+  `responsable` varchar(150) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `caracter` enum('TRANSVERSAL','DIFERENCIADOR') COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `descripcion` varchar(500) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `estado` tinyint(1) NOT NULL DEFAULT '1',
+  `id_user_reg` int unsigned NOT NULL,
+  `fec_reg` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `id_user_act` int unsigned DEFAULT NULL,
+  `fec_act` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_docs_ctt_conf_fase_nombre` (`id_fase`,`nombre`),
+  KEY `fk_docs_ctt_conf_user_reg` (`id_user_reg`),
+  KEY `fk_docs_ctt_conf_user_act` (`id_user_act`),
+  CONSTRAINT `fk_docs_ctt_conf_fase` FOREIGN KEY (`id_fase`) REFERENCES `ctt_fases_contratacion_configuracion` (`id`),
+  CONSTRAINT `fk_docs_ctt_conf_user_act` FOREIGN KEY (`id_user_act`) REFERENCES `seg_usuarios_sistema` (`id_usuario`),
+  CONSTRAINT `fk_docs_ctt_conf_user_reg` FOREIGN KEY (`id_user_reg`) REFERENCES `seg_usuarios_sistema` (`id_usuario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

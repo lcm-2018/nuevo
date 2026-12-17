@@ -3,6 +3,7 @@
 namespace Config\Clases;
 
 use Config\Clases\Sesion;
+use Src\Common\Comunes\Middleware;
 use Src\Common\Php\Clases\Combos;
 use Src\Common\Php\Clases\Permisos;
 
@@ -188,6 +189,15 @@ HTML;
         $plantilla = $pl == 1 ? $this->plantilla1 : $this->plantilla2;
         $modalDefault = self::getModal('modalDefault', 'tamDefault', 'bodyDefault');
         $script_user = $id_rol == 1 ? '</script><script src="' . $host . '/src/usuarios/general/js/cierre.js"></script>' : '';
+        $middleware = new Middleware();
+        $csrfToken  = htmlspecialchars($middleware->generarTokenCsrf(), ENT_QUOTES, 'UTF-8');
+        $versionJs = function ($ruta) {
+            $archivo = dirname(__DIR__, 2) . $ruta;
+            return file_exists($archivo) ? filemtime($archivo) : '1';
+        };
+        $vNotificaciones = $versionJs('/src/common/js/Notificaciones.js');
+        $vPeticiones     = $versionJs('/src/common/js/Peticiones.js');
+        $vSelects        = $versionJs('/src/common/js/Selects.js');
 
         $this->baseHtml =
             <<<HTML
@@ -196,12 +206,15 @@ HTML;
                     <head>
                         <meta charset="utf-8">
                         <meta name="viewport" content="width=device-width, initial-scale=1">
+                        <meta name="csrf-token" content="{$csrfToken}">
                         <title>{title}</title>
                         <link rel="shortcut icon" type="image/png" href="{$host}/assets/images/favicon.png" />
                         <link rel="stylesheet" href="{$host}/assets/css/bootstrap.min.css">
                         <link rel="stylesheet" href="{$host}/assets/css/dataTables.bootstrap5.min.css">
                         <link rel="stylesheet" href="{$host}/assets/css/buttons.bootstrap5.css">
                         <link rel="stylesheet" href="{$host}/assets/css/font-awesome.min.css">
+                        <link rel="stylesheet" href="{$host}/assets/css/select2.min.css">
+                        <link rel="stylesheet" href="{$host}/assets/css/select2-bootstrap-5-theme.min.css">
                         <link rel="stylesheet" href="{$host}/assets/css/style.css">
                         {additional_css}
                     </head>
@@ -234,6 +247,11 @@ HTML;
                     <script src="{$host}/assets/js/dataTables.buttons.js"></script>
                     <script src="{$host}/assets/js/buttons.bootstrap5.js"></script>
                     <script src="{$host}/assets/js/sweetalert.js"></script>
+                    <script src="{$host}/src/common/js/Notificaciones.js?v={$vNotificaciones}"></script>
+                    <script src="{$host}/src/common/js/Peticiones.js?v={$vPeticiones}"></script>
+                    <script src="{$host}/assets/js/select2.min.js"></script>
+                    <script src="{$host}/assets/js/select2-es.js"></script>
+                    <script src="{$host}/src/common/js/Selects.js?v={$vSelects}"></script>
                     <script src="{$host}/assets/js/modal-manager.js"></script>
                     <script src="{$host}/src/common/js/draggable-modals.js"></script>
                     {additional_scripts} 

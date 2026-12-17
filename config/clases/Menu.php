@@ -51,7 +51,6 @@ class Menu
                     {$this->getMenuNomina()}
                     {$this->getMenuTerceros()}
                     {$this->getMenuContratacion()}
-                    {$this->getMenuContratos()} 
                     {$this->getMenuPresupuesto()}
                     {$this->getMenuContabilidad()}
                     {$this->getMenuTesoreria()}
@@ -292,27 +291,27 @@ class Menu
         $cont_configuracion_antigua = $this->renderSubOption(5301, 'fas fa-cogs', 'Configuración', 'contratacion/gestion/lista_tipos.php', 'text-primary');
 
         $cont_configuracion_nueva = $this->renderSubMenu('configuracion-nueva-collapse', 'fas fa-cogs', 'Configuración *', 'text-secondary', [
-            $this->renderSubOption(5301, 'fas fa-map-marked-alt', 'Zonas', 'contratacion/configuracion/zonas/index.php', 'text-secondary'),
-            $this->renderSubOption(5301, 'fas fa-sitemap', 'Esquemas', 'contratacion/configuracion/esquemas/index.php', 'text-secondary'),
-            $this->renderSubOption(5301, 'fas fa-balance-scale', 'Modalidades de Contratación Pública', 'contratacion/configuracion/modalidades/index.php', 'text-secondary'),
-            $this->renderSubOption(5301, 'fas fa-user-tie', 'Perfiles contractuales', 'contratacion/configuracion/perfiles/index.php', 'text-secondary'),
+            $this->renderSubOption(5301, 'fas fa-map-marked-alt', 'Zonas', 'contratos/configuracion/zonas/index.php', 'text-secondary'),
+            $this->renderSubOption(5301, 'fas fa-sitemap', 'Esquemas', 'contratos/configuracion/esquemas/index.php', 'text-secondary'),
+            $this->renderSubOption(5301, 'fas fa-balance-scale', 'Modalidades de Contratación Pública', 'contratos/configuracion/modalidades/index.php', 'text-secondary'),
+            $this->renderSubOption(5301, 'fas fa-user-tie', 'Perfiles contractuales', 'contratos/configuracion/perfiles/index.php', 'text-secondary'),
             $this->renderSubMenu('paquete-documental-collapse', 'fas fa-folder-open', 'Paquete Documental', 'text-secondary', [
-                $this->renderSubOption(5301, 'fas fa-layer-group', 'Fases', 'contratacion/configuracion/fases/index.php', 'text-secondary'),
-                $this->renderSubOption(5301, 'fas fa-file-alt', 'Documentos', 'contratacion/configuracion/documentos/index.php', 'text-secondary'),
-                $this->renderSubOption(5301, 'fas fa-tags', 'Categorías de variables', 'contratacion/configuracion/categorias/index.php', 'text-secondary'),
-                $this->renderSubOption(5301, 'fas fa-code', 'Variables de plantilla', 'contratacion/configuracion/variables/index.php', 'text-secondary'),
+                $this->renderSubOption(5301, 'fas fa-layer-group', 'Fases', 'contratos/configuracion/fases/index.php', 'text-secondary'),
+                $this->renderSubOption(5301, 'fas fa-file-alt', 'Documentos', 'contratos/configuracion/documentos/index.php', 'text-secondary'),
+                $this->renderSubOption(5301, 'fas fa-tags', 'Categorías de variables', 'contratos/configuracion/categorias/index.php', 'text-secondary'),
+                $this->renderSubOption(5301, 'fas fa-code', 'Variables de plantilla', 'contratos/configuracion/variables/index.php', 'text-secondary'),
             ]),
             $this->renderSubMenu('novedades-cierre-collapse', 'fas fa-exchange-alt', 'Novedades y cierre', 'text-secondary', [
-                $this->renderSubOption(5301, 'fas fa-exchange-alt', 'Tipos de novedad', 'contratacion/configuracion/tiposnovedad/index.php', 'text-secondary'),
-                $this->renderSubOption(5301, 'fas fa-flag-checkered', 'Tipos de cierre', 'contratacion/configuracion/tiposcierre/index.php', 'text-secondary'),
+                $this->renderSubOption(5301, 'fas fa-exchange-alt', 'Tipos de novedad', 'contratos/configuracion/tiposnovedad/index.php', 'text-secondary'),
+                $this->renderSubOption(5301, 'fas fa-flag-checkered', 'Tipos de cierre', 'contratos/configuracion/tiposcierre/index.php', 'text-secondary'),
             ]),
         ]);
         $cont_precontratacion = $this->renderSubMenu('precontratacion-collapse', 'far fa-folder-open', 'Precontratación *', 'text-secondary', [
-            $this->renderSubOption(5302, 'fas fa-folder-open', 'Expedientes', 'contratacion/precontratacion/expedientes/index.php', 'text-secondary'),
+            $this->renderSubOption(5302, 'fas fa-folder-open', 'Expedientes', 'contratos/precontratacion/expedientes/index.php', 'text-secondary'),
         ]);
-        $cont_contratacion = $this->renderSubOption(5305, 'far fa-file-alt', 'Contratación *', 'contratacion/contratacion/bandeja/index.php', 'text-secondary');
-        $cont_ejecucion = $this->renderSubOption(5306, 'far fa-play-circle', 'Ejecución *', 'contratacion/ejecucion/bandeja/index.php', 'text-secondary');
-        $cont_postcontratacion = $this->renderSubOption(5307, 'fas fa-clipboard-check', 'Postcontratación *', 'contratacion/postcontratacion', 'text-secondary');
+        $cont_contratacion = $this->renderSubOption(5305, 'far fa-file-alt', 'Contratación *', 'contratos/contratacion/bandeja/index.php', 'text-secondary');
+        $cont_ejecucion = $this->renderSubOption(5306, 'far fa-play-circle', 'Ejecución *', 'contratos/ejecucion/bandeja/index.php', 'text-secondary');
+        $cont_postcontratacion = $this->renderSubOption(5307, 'fas fa-clipboard-check', 'Postcontratación *', 'contratos/postcontratacion/bandeja/index.php', 'text-secondary');
 
         $cont_compras = $this->renderSubOption(5302, 'fas fa-shopping-bag', 'Compras', 'contratacion/adquisiciones/lista_adquisiciones.php', 'text-success');
         $cont_no_obligados = $this->renderSubOption(5303, 'fas fa-ticket-alt', 'No obligados', 'contratacion/no_obligados/listar_facturas.php', 'text-info');
@@ -357,65 +356,6 @@ class Menu
             HTML;
     }
 
-    /**
-     * MODULO CONTRATOS PÚBLICOS (58)
-     * Opciones: 5801 Configuración, 5802 Procesos, 5803 Contratos, 5899 Inf. Personalizados
-     */
-    private function getMenuContratos(): string
-    {
-        // 1. Verificación global del módulo 58
-        if (!($this->modulos[58] > 0 || $this->id_rol == 1)) {
-            return '';
-        }
-
-        // 2. Verificación de que al menos una opción esté habilitada
-        if (
-            !(
-                $this->permisos->PermisosUsuario($this->opciones, 5801, 0) ||
-                $this->permisos->PermisosUsuario($this->opciones, 5802, 0) ||
-                $this->permisos->PermisosUsuario($this->opciones, 5803, 0) ||
-                $this->permisos->PermisosUsuario($this->opciones, 5899, 0) ||
-                $this->id_rol == 1
-            )
-        ) {
-            return '';
-        }
-
-        // --- OPCIONES PRINCIPALES ---
-        $ctt_configuracion = $this->renderSubOption(5801, 'fas fa-cogs', 'Configuración', 'contratos/configuracion', 'text-primary');
-        $ctt_procesos = $this->renderSubOption(5802, 'fas fa-project-diagram', 'Procesos', 'contratos/procesos', 'text-success');
-        $ctt_contratos = $this->renderSubOption(5803, 'fas fa-file-contract', 'Contratos', 'contrata/index.php', 'text-info');
-
-        // --- OPCIÓN PERSONALIZADOS ---
-        $ctt_personalizados = '';
-        if ($this->permisos->PermisosUsuario($this->opciones, 5899, 0) || $this->id_rol == 1) {
-            $ctt_personalizados = '<li><a href="javascript:void(0)" class="nav-link text-muted px-1 py-2 sombra opcion_personalizado" txt_id_opcion="5899"><i class="fas fa-cogs me-2 fa-fw"></i> Inf. Personalizados</a></li>';
-        }
-
-        // 3. Retorno de la estructura HTML
-        return
-            <<<HTML
-                <li>
-                    <a href="#contratos-collapse" class="nav-link d-flex justify-content-between align-items-center px-2 py-2 sombra" data-bs-toggle="collapse" aria-expanded="false">
-                        <span class="d-flex align-items-center">
-                            <div class="menu-icon-wrapper gradient-contratacion">
-                                <i class="fas fa-gavel"></i>
-                            </div>
-                            <span class="menu-text">Contratos Públicos</span>
-                        </span>
-                        <i class="fas fa-chevron-right fa-xs ms-auto collapse-icon text-muted"></i> 
-                    </a>
-                    <div class="collapse shadow rounded-3" id="contratos-collapse">
-                        <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 pt-2 small ps-4 pe-3">
-                            {$ctt_configuracion}
-                            {$ctt_procesos}
-                            {$ctt_contratos}
-                            {$ctt_personalizados}
-                        </ul>
-                    </div>
-                </li>
-            HTML;
-    }
     /**
      * MODULO PRESUPUESTO (54)
      */

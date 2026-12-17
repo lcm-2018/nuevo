@@ -1,0 +1,21 @@
+CREATE TABLE `ctt_expediente_contratos_contratacion` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `id_carga` int unsigned NOT NULL,
+  `id_expediente` int unsigned NOT NULL,
+  `numero` int unsigned NOT NULL,
+  `nombre` varchar(200) COLLATE utf8mb4_general_ci NOT NULL,
+  `cc` varchar(20) COLLATE utf8mb4_general_ci NOT NULL,
+  `correo` varchar(150) COLLATE utf8mb4_general_ci NOT NULL,
+  `telefono` varchar(30) COLLATE utf8mb4_general_ci NOT NULL,
+  `datos` json NOT NULL,
+  `id_user_reg` int unsigned NOT NULL,
+  `fec_reg` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_contrato_carga_numero` (`id_carga`,`numero`),
+  UNIQUE KEY `uk_contrato_carga_cc` (`id_carga`,`cc`),
+  KEY `idx_contrato_expediente` (`id_expediente`),
+  KEY `fk_contrato_user_reg` (`id_user_reg`),
+  CONSTRAINT `fk_contrato_carga` FOREIGN KEY (`id_carga`) REFERENCES `ctt_expediente_cargas_contratacion` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_contrato_expediente` FOREIGN KEY (`id_expediente`) REFERENCES `ctt_expedientes_contratacion` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_contrato_user_reg` FOREIGN KEY (`id_user_reg`) REFERENCES `seg_usuarios_sistema` (`id_usuario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

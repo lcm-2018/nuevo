@@ -1,0 +1,16 @@
+ENTREGABLE 2026-11-07 - Sistema de Contratación 
+
+Contenido
+  1_codigo\                  Codigo de la aplicacion 
+  2_base_tablas_en_orden\    Las 37 tablas ctt_ y 3 archivos de triggers, un script por tabla (01 a 40).
+                             00_crear_todas_en_orden.sql crea todo de una vez; 99_reversa_borrar_todas.sql lo deshace.
+  3_datos_configuracion\     Datos iniciales de configuracion (01 a 09): fases, documentos, categorias y variables
+                             (incluye las del tercero y las del Acta de Inicio), tipos de servicio, estados y
+                             transiciones, tipos de novedad y tipos de cierre.
+                             00_cargar_todos_los_catalogos.sql los carga en orden; 99_reversa_vaciar_catalogos.sql los vacia.
+  4_permisos\                Opciones de menu 5305, 5306 y 5307 (seg_opciones) y permisos por rol y por usuario.
+                             Se pueden asignar tambien desde la pantalla de Roles.
+
+  5_base_toda : toda la base configura para contratación
+
+

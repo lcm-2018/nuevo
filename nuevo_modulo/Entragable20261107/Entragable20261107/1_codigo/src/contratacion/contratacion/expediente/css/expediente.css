@@ -1,0 +1,31 @@
+#tablaDocumentosFase tbody td { background-color: #fff !important; }
+#tablaDocumentosFase tbody tr:hover td { background-color: #f1f6fa !important; }
+#tablaDocumentosFase .soporte-nombre { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+#tablaDocumentosFase .orden-doc { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #e8f0f7; color: #1a659d; font-size: .75rem; font-weight: 700; }
+#tablaDocumentosFase .obs-doc { font-size: .74rem; color: #92400e; max-width: 320px; white-space: normal; }
+.linea-tiempo { position: relative; padding-left: 14px; border-left: 2px solid #e5e7eb; max-height: 460px; overflow-y: auto; }
+.linea-tiempo li { position: relative; padding: 0 0 12px 12px; }
+.linea-tiempo li::before { content: ''; position: absolute; left: -20px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #1a659d; border: 2px solid #fff; }
+.linea-tiempo .evento-resumen { font-size: .82rem; }
+.linea-tiempo .evento-meta { font-size: .72rem; color: #6b7280; }
+@media (min-width: 992px) { .modal-ancho { max-width: min(1600px, 96vw); } }
+.editor-word { position: relative; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; background: #f3f4f6; }
+.editor-word-documento .docx-wrapper { background: #e5e7eb; padding: 16px; }
+.editor-word-documento .docx-wrapper > section.docx { box-shadow: 0 1px 6px rgba(0,0,0,.15); margin-bottom: 16px; }
+.editor-word.editable article p[contenteditable] { cursor: text; outline: none; border-radius: 2px; }
+.editor-word.editable article p[contenteditable]:hover { box-shadow: 0 0 0 1px #bfdbfe; }
+.editor-word.editable article p[contenteditable]:focus { box-shadow: 0 0 0 2px #1a659d; background: #f8fbff; }
+.editor-word-documento { height: 60vh; overflow: auto; }
+@media (min-width: 992px) { #modalExpedienteContractual .modal-dialog { max-width: min(1400px, 96vw); } }
+#tablaDocumentosFase td.col-acciones { white-space: nowrap; width: 1%; }
+#tablaDocumentosFase .acciones-doc { display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 6px; }
+#tablaDocumentosFase .btn-accion { position: relative; width: 32px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+#tablaNovedades td:last-child { white-space: nowrap; width: 1%; }
+#tablaNovedades .d-inline-flex { flex-wrap: nowrap; align-items: center; gap: 6px !important; }
+#tablaNovedades .btn-accion { width: 32px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.boton-bloqueado { display: inline-flex; cursor: not-allowed; }
+.boton-bloqueado > .btn { pointer-events: none; }
+.btn-seccion { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.btn-seccion .icono-colapso { font-size: .7rem; color: #6b7280; }
+.tabla-limitada { max-height: 340px; overflow-y: auto; }
+.tabla-limitada thead th { position: sticky; top: 0; z-index: 2; }

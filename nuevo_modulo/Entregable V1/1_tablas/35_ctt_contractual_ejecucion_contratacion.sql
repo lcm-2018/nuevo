@@ -1,0 +1,21 @@
+CREATE TABLE `ctt_contractual_ejecucion_contratacion` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `id_contractual` int unsigned NOT NULL,
+  `fecha_inicio` date NOT NULL,
+  `plazo_meses` smallint unsigned NOT NULL DEFAULT '0',
+  `plazo_dias` smallint unsigned NOT NULL DEFAULT '0',
+  `fecha_terminacion` date NOT NULL,
+  `valor_contrato` decimal(18,2) NOT NULL,
+  `numero_cuotas` smallint unsigned NOT NULL,
+  `id_user_reg` int unsigned NOT NULL,
+  `fec_reg` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `id_user_act` int unsigned DEFAULT NULL,
+  `fec_act` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_ejecucion_contractual` (`id_contractual`),
+  KEY `fk_ejecucion_user_reg` (`id_user_reg`),
+  KEY `fk_ejecucion_user_act` (`id_user_act`),
+  CONSTRAINT `fk_ejecucion_contractual` FOREIGN KEY (`id_contractual`) REFERENCES `ctt_contractual_contratos_contratacion` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_ejecucion_user_act` FOREIGN KEY (`id_user_act`) REFERENCES `seg_usuarios_sistema` (`id_usuario`),
+  CONSTRAINT `fk_ejecucion_user_reg` FOREIGN KEY (`id_user_reg`) REFERENCES `seg_usuarios_sistema` (`id_usuario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

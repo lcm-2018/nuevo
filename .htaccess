@@ -1,2 +1,6 @@
 Options -Indexes
 ErrorDocument 403 /contableaz/forbidden.php
+
+<Files ".env">
+    Require all denied
+</Files>

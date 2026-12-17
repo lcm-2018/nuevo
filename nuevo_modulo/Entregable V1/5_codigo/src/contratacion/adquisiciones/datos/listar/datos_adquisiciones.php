@@ -1,0 +1,242 @@
+<?php
+session_start();
+if (!isset($_SESSION['user'])) {
+    header('Location: ../../../../index.php');
+    exit();
+}
+function pesos($valor)
+{
+    return '$' . number_format($valor, 2, ",", ".");
+}
+include_once '../../../../../config/autoloader.php';
+
+$iduser = $_SESSION['id_user'];
+$id_rol = $_SESSION['rol'];
+
+$start = $_POST['start'] ?? 0;
+$length = $_POST['length'] ?? 10;
+$col =    $_POST['order'][0]['column'] + 1;
+$dir =    $_POST['order'][0]['dir'];
+$length = $_POST['length'] ?? 10;
+
+$limit = "";
+if ($length != -1) {
+    $limit = "LIMIT $start, $length";
+}
+
+$where = '';
+if (isset($_POST['filter_Status']) && $_POST['filter_Status'] != 0) {
+    $where .= " AND `ctt_adquisiciones`.`estado` = {$_POST['filter_Status']}";
+}
+
+if (isset($_POST['filter_Modalidad']) && $_POST['filter_Modalidad'] != '0') {
+    $where .= " AND `ctt_adquisiciones`.`id_modalidad` = {$_POST['filter_Modalidad']}";
+}
+
+if (isset($_POST['filter_Valor']) && $_POST['filter_Valor'] != '') {
+    $where .= " AND `ctt_adquisiciones`.`valor` LIKE '%{$_POST['filter_Valor']}%'";
+}
+if (isset($_POST['filter_Fecha']) && $_POST['filter_Fecha'] != '') {
+    $where .= " AND `ctt_adquisiciones`.`fecha_adquisicion` = '{$_POST['filter_Fecha']}'";
+}
+if (isset($_POST['filter_Objeto']) && $_POST['filter_Objeto'] != '') {
+    $where .= " AND `ctt_adquisiciones`.`objeto` LIKE '%{$_POST['filter_Objeto']}%'";
+}
+
+if (isset($_POST['filter_Tercero']) && $_POST['filter_Tercero'] != '') {
+    $where .= " AND `tb_terceros`.`nom_tercero` LIKE '%{$_POST['filter_Tercero']}%'";
+}
+
+
+
+$permisos = new \Src\Common\Php\Clases\Permisos();
+$opciones = $permisos->PermisoOpciones($iduser);
+
+$vigencia = $_SESSION['vigencia'];
+
+try {
+    $cmd = \Config\Clases\Conexion::getConexion();
+
+    $sql = "SELECT `id`, `descripcion` FROM `ctt_estado_adq`";
+    $rs = $cmd->query($sql);
+    $estado_adq = $rs->fetchAll(PDO::FETCH_ASSOC);
+    $rs->closeCursor();
+    unset($rs);
+    $cmd = null;
+} catch (PDOException $e) {
+    echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
+}
+try {
+    $cmd = \Config\Clases\Conexion::getConexion();
+
+    $sql = "SELECT `id_area` FROM `ctt_area_user` WHERE `id_user` = $iduser GROUP BY `id_area`";
+    $rs = $cmd->query($sql);
+    $areas = $rs->fetchAll(PDO::FETCH_ASSOC);
+    $rs->closeCursor();
+    unset($rs);
+    $cmd = null;
+} catch (PDOException $e) {
+    echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
+}
+
+if ($id_rol == '1') {
+    $usuario = '';
+} else {
+    $usuario = " AND `ctt_adquisiciones`.`id_user_reg` = {$iduser} OR `ctt_adquisiciones`.`id_user_reg` IN (
+        SELECT DISTINCT `rel`.`user_rel`
+        FROM `ctt_area_user` AS `a1`
+        INNER JOIN `ctt_area_user` AS `a2` 
+            ON `a1`.`id_area` = `a2`.`id_area` 
+        INNER JOIN `ctt_relacion_user` AS `rel` 
+            ON `rel`.`user1` = `a1`.`id_user` AND `rel`.`user_rel` = `a2`.`id_user`
+        WHERE `a1`.`id_user` = {$iduser}
+          AND `a1`.`estado` = 1 
+          AND `a2`.`estado` = 1
+    ) AND `ctt_adquisiciones`.`id_area` IN (
+        SELECT `id_area` FROM `ctt_area_user` 
+        WHERE `id_user` = {$iduser} AND `estado` = 1)";
+}
+
+
+try {
+    $cmd = \Config\Clases\Conexion::getConexion();
+
+    $sql = "SELECT 
+                `modalidad`
+                , `ctt_adquisiciones`.`id_adquisicion`
+                , `ctt_adquisiciones`.`val_contrato`
+                , `ctt_adquisiciones`.`estado`
+                , `ctt_adquisiciones`.`fecha_adquisicion`
+                , `ctt_adquisiciones`.`objeto`
+                , `tb_terceros`.`id_tercero_api`
+                , `tb_terceros`.`nom_tercero`
+                , `pto_cdp`.`id_pto_cdp`
+                , `pto_cdp`.`estado` AS `status`
+            FROM
+                `ctt_adquisiciones`
+            INNER JOIN `ctt_modalidad` 
+                ON (`ctt_adquisiciones`.`id_modalidad` = `ctt_modalidad`.`id_modalidad`)
+            LEFT JOIN `tb_terceros`
+                ON (`ctt_adquisiciones`.`id_tercero` = `tb_terceros`.`id_tercero_api`)
+            LEFT JOIN `pto_cdp`
+                ON (`pto_cdp`.`id_pto_cdp` = `ctt_adquisiciones`.`id_cdp`)
+            WHERE `vigencia` = '$vigencia' $usuario $where
+            ORDER BY `ctt_adquisiciones`.`id_adquisicion` DESC $limit";
+    $rs = $cmd->query($sql);
+    $ladquis = $rs->fetchAll(PDO::FETCH_ASSOC);
+    $rs->closeCursor();
+    unset($rs);
+    $cmd = null;
+} catch (PDOException $e) {
+    echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
+}
+
+try {
+    $cmd = \Config\Clases\Conexion::getConexion();
+
+    $sql = "SELECT 
+                COUNT(*) AS `total`
+            FROM
+                `ctt_adquisiciones`
+            INNER JOIN `ctt_modalidad` 
+                ON (`ctt_adquisiciones`.`id_modalidad` = `ctt_modalidad`.`id_modalidad`)
+            LEFT JOIN `tb_terceros`
+                ON (`ctt_adquisiciones`.`id_tercero` = `tb_terceros`.`id_tercero_api`)
+            LEFT JOIN `pto_cdp`
+                ON (`pto_cdp`.`id_pto_cdp` = `ctt_adquisiciones`.`id_cdp`)
+            WHERE `vigencia` = '$vigencia' $usuario $where";
+    $rs = $cmd->query($sql);
+    $totalRecordsFilter = $rs->fetch()['total'];
+    $rs->closeCursor();
+    unset($rs);
+    $cmd = null;
+} catch (PDOException $e) {
+    echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
+}
+
+try {
+    $cmd = \Config\Clases\Conexion::getConexion();
+
+    $sql = "SELECT 
+                COUNT(*) AS `total`
+            FROM
+                `ctt_adquisiciones`
+            INNER JOIN `ctt_modalidad` 
+                ON (`ctt_adquisiciones`.`id_modalidad` = `ctt_modalidad`.`id_modalidad`)
+            LEFT JOIN `tb_terceros`
+                ON (`ctt_adquisiciones`.`id_tercero` = `tb_terceros`.`id_tercero_api`)
+            LEFT JOIN `pto_cdp`
+                ON (`pto_cdp`.`id_pto_cdp` = `ctt_adquisiciones`.`id_cdp`)
+            WHERE `vigencia` = '$vigencia' $usuario";
+    $rs = $cmd->query($sql);
+    $totalRecords = $rs->fetch()['total'];
+    $rs->closeCursor();
+    unset($rs);
+    $cmd = null;
+} catch (PDOException $e) {
+    echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
+}
+
+if (!empty($ladquis)) {
+    foreach ($ladquis as $la) {
+        $id_adq = $la['id_adquisicion'];
+        $editar = null;
+        $detalles = null;
+        $anular = null;
+        $duplicar = null;
+        if ($la['estado'] <= '6' && ($permisos->PermisosUsuario($opciones, 5302, 3) || $id_rol == 1) && ($la['status'] == '0' || $la['id_pto_cdp'] == '')) {
+            $anular = '<a value="' . $id_adq . '" class="btn btn-outline-danger btn-xs rounded-circle shadow me-1 anular" title="Anular"><span class="fas fa-ban"></span></a>';
+        }
+        if ($permisos->PermisosUsuario($opciones, 5302, 3) || $id_rol == 1) {
+            $detalles = '<a value="' . $id_adq . '" class="btn btn-outline-warning btn-xs rounded-circle shadow me-1 detalles" title="Detalles"><span class="fas fa-eye"></span></a>';
+            if ($la['estado'] <= 2) {
+                $editar = '<a value="' . $id_adq . '" class="btn btn-outline-primary btn-xs rounded-circle shadow me-1 editar" title="Editar"><span class="fas fa-pencil-alt"></span></a>';
+            }
+        }
+        if ($la['estado'] >= '6') {
+            $duplicar = '<a value="' . $id_adq . '" class="btn btn-outline-info btn-xs rounded-circle shadow me-1 duplicar" title="Duplicar"><span class="fas fa-clone"></span></a>';
+        }
+        $accion = null;
+        if ($la['estado'] == 0) {
+            $accion = '<a class="btn btn-outline-secondary btn-xs rounded-circle shadow me-1 disabled" title="Orden sin productos"><span class="fas fa-sign-out-alt"></span></a>';
+        }
+
+        if (($permisos->PermisosUsuario($opciones, 5302, 4) || $id_rol == 1) && $la['estado'] <= 2) {
+            $borrar = '<a value="' . $id_adq . '" class="btn btn-outline-danger btn-xs rounded-circle shadow me-1 borrar" title="Eliminar"><span class="fas fa-trash-alt"></span></a>';
+        } else {
+            $borrar = null;
+        }
+        if ($la['estado'] == '99') {
+            $borrar = null;
+            $editar = null;
+            $detalles = '<span class="badge text-bg-secondary me-1">ANULADO</span>';
+            $accion = null;
+            $anular = null;
+        }
+        $est = $la['estado'];
+        $tercer = $la['nom_tercero'] ? $la['nom_tercero'] : '---';
+        $key = array_search($est, array_column($estado_adq, 'id'));
+        $estd = $estado_adq[$key]['descripcion'];
+        $data[] = [
+            'id' => $id_adq,
+            'modalidad' => $la['modalidad'],
+            'adquisicion' => 'ADQ-' . $id_adq,
+            'valor' => '<div class="text-end">' . pesos($la['val_contrato']) . '</div>',
+            'fecha' => $la['fecha_adquisicion'],
+            'objeto' => $la['objeto'],
+            'tercero' => $tercer,
+            'estado' => $estd,
+            'botones' => '<div class="text-center">' . $editar . $detalles . $anular . $accion . $borrar . $duplicar . '</div>',
+        ];
+    }
+} else {
+    $data = [];
+}
+
+$datos = [
+    'data' => $data,
+    'recordsFiltered'   => $totalRecordsFilter,
+    'recordsTotal'      => $totalRecords,
+];
+
+echo json_encode($datos);

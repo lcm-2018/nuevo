@@ -1,0 +1,11 @@
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+INSERT INTO `ctt_categorias_variables_contratacion_configuracion` (`id`, `nombre`, `descripcion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (1,'Contratista','Datos de la persona natural o jurídica contratada.',1,1,'2026-10-15 17:58:47',NULL,'2026-10-15 18:10:32');
+INSERT INTO `ctt_categorias_variables_contratacion_configuracion` (`id`, `nombre`, `descripcion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (2,'Contrato','Objeto, valor, plazo y demás condiciones del contrato.',1,1,'2026-10-15 17:58:47',NULL,'2026-10-15 18:10:32');
+INSERT INTO `ctt_categorias_variables_contratacion_configuracion` (`id`, `nombre`, `descripcion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (3,'Presupuesto','CDP, RP, rubros y datos presupuestales.',1,1,'2026-10-15 17:58:47',NULL,'2026-10-15 18:10:32');
+INSERT INTO `ctt_categorias_variables_contratacion_configuracion` (`id`, `nombre`, `descripcion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (4,'Entidad','Datos de la entidad, ordenador del gasto y supervisión.',1,1,'2026-10-15 17:58:47',NULL,'2026-10-15 18:10:32');
+INSERT INTO `ctt_categorias_variables_contratacion_configuracion` (`id`, `nombre`, `descripcion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (5,'Generales','Datos fijos del contratado: siempre van primero en el Excel de carga.',1,1,'2026-10-15 17:58:47',1,'2026-10-22 21:48:25');
+INSERT INTO `ctt_categorias_variables_contratacion_configuracion` (`id`, `nombre`, `descripcion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (9,'ANEXOS','anexos',1,1,'2026-10-16 17:21:32',NULL,NULL);
+INSERT INTO `ctt_categorias_variables_contratacion_configuracion` (`id`, `nombre`, `descripcion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (10,'Expediente','Datos que completa el sistema al emitir los documentos.',1,1,'2026-10-27 17:38:16',NULL,NULL);
+INSERT INTO `ctt_categorias_variables_contratacion_configuracion` (`id`, `nombre`, `descripcion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (11,'Formulario','Datos que se diligencian en Contratación.',1,1,'2026-11-05 07:30:08',NULL,NULL);
+SET FOREIGN_KEY_CHECKS = 1;

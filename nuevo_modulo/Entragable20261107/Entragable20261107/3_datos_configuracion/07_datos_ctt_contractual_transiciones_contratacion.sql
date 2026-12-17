@@ -1,0 +1,11 @@
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+INSERT INTO `ctt_contractual_transiciones_contratacion` (`id`, `id_estado_origen`, `id_estado_destino`, `exige_observacion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (1,3,2,1,1,1,'2026-10-27 20:26:45',NULL,NULL);
+INSERT INTO `ctt_contractual_transiciones_contratacion` (`id`, `id_estado_origen`, `id_estado_destino`, `exige_observacion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (2,4,2,0,1,1,'2026-10-27 20:26:45',NULL,NULL);
+INSERT INTO `ctt_contractual_transiciones_contratacion` (`id`, `id_estado_origen`, `id_estado_destino`, `exige_observacion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (3,2,3,0,1,1,'2026-10-27 20:26:45',NULL,NULL);
+INSERT INTO `ctt_contractual_transiciones_contratacion` (`id`, `id_estado_origen`, `id_estado_destino`, `exige_observacion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (4,2,4,1,1,1,'2026-10-27 20:26:45',NULL,NULL);
+INSERT INTO `ctt_contractual_transiciones_contratacion` (`id`, `id_estado_origen`, `id_estado_destino`, `exige_observacion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (5,1,2,0,1,1,'2026-10-27 20:26:45',NULL,NULL);
+INSERT INTO `ctt_contractual_transiciones_contratacion` (`id`, `id_estado_origen`, `id_estado_destino`, `exige_observacion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (15,1,8,1,1,1,'2026-10-31 19:43:14',NULL,NULL);
+INSERT INTO `ctt_contractual_transiciones_contratacion` (`id`, `id_estado_origen`, `id_estado_destino`, `exige_observacion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (16,4,8,1,1,1,'2026-10-31 19:43:14',NULL,NULL);
+INSERT INTO `ctt_contractual_transiciones_contratacion` (`id`, `id_estado_origen`, `id_estado_destino`, `exige_observacion`, `estado`, `id_user_reg`, `fec_reg`, `id_user_act`, `fec_act`) VALUES (17,8,1,0,1,1,'2026-10-31 19:43:14',NULL,NULL);
+SET FOREIGN_KEY_CHECKS = 1;
