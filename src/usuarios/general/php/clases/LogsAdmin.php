@@ -30,7 +30,8 @@ class LogsAdmin
         '12' => 'Diciembre',
     ];
 
-    private string $logsDir;
+    /** @var string */
+    private $logsDir;
 
     public function __construct()
     {
@@ -90,7 +91,9 @@ class LogsAdmin
             ];
         }
 
-        usort($resultado, static fn(array $a, array $b): int => strcmp($b['archivo'], $a['archivo']));
+        usort($resultado, static function (array $a, array $b): int {
+            return strcmp($b['archivo'], $a['archivo']);
+        });
 
         return $resultado;
     }

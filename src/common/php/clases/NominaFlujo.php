@@ -82,7 +82,9 @@ class NominaFlujo
         $stmt = $cmd->prepare($sql);
         $stmt->execute([$ahora, $idRelacion]);
         if ($stmt->rowCount() > 0) {
-            $logSets = implode(', ', array_map(fn($c) => "`{$c}` = NULL", $columnas)) . ", `fec_act` = '{$ahora}'";
+            $logSets = implode(', ', array_map(function ($c) {
+                return "`{$c}` = NULL";
+            }, $columnas)) . ", `fec_act` = '{$ahora}'";
             Logs::guardaLog("UPDATE `nom_nomina_pto_ctb_tes` SET {$logSets} WHERE `id` = {$idRelacion}");
         }
         $stmt->closeCursor();
