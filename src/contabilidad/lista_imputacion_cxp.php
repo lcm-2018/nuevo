@@ -19,19 +19,20 @@ $listado = [];
 
 try {
     $cmd = \Config\Clases\Conexion::getConexion();
-    // Obtener el CRP asociado al documento y, si aplica, el contrato (sea desde el CRP inicial o desde una adición)
+    // Obtener el CRP asociado al documento, su vigencia y, si aplica, el contrato (sea desde el CRP inicial o desde una adición)
     $sqlDoc = "SELECT
                     `ctb_doc`.`id_crp`,
+                    `ctb_doc`.`id_vigencia`,
                     COALESCE(`c1`.`id_contrato_compra`, `c2`.`id_adq`, 0) AS `id_contrato_compra`
                FROM `ctb_doc`
                INNER JOIN `pto_crp`
                    ON (`ctb_doc`.`id_crp` = `pto_crp`.`id_pto_crp`)
                LEFT JOIN `ctt_adquisiciones` AS `a1`
-                   ON (`pto_crp`.`id_cdp` = `a1`.`id_cdp`)
+                   ON (`pto_crp`.`id_cdp` = `a1`.`id_cdp` AND `pto_crp`.`id_cdp` > 0)
                LEFT JOIN `ctt_contratos` AS `c1`
                    ON (`c1`.`id_compra` = `a1`.`id_adquisicion`)
                LEFT JOIN `ctt_novedad_adicion_prorroga` AS `c2`
-                   ON (`pto_crp`.`id_cdp` = `c2`.`id_cdp`)
+                   ON (`pto_crp`.`id_cdp` = `c2`.`id_cdp` AND `pto_crp`.`id_cdp` > 0)
                WHERE `ctb_doc`.`id_ctb_doc` = ?
                LIMIT 1";
     $stmtDoc = $cmd->prepare($sqlDoc);
@@ -40,6 +41,7 @@ try {
     $stmtDoc->closeCursor();
 
     $id_crp = !empty($infoDoc) ? (int)$infoDoc['id_crp'] : 0;
+    $id_vigencia = !empty($infoDoc['id_vigencia']) ? (int)$infoDoc['id_vigencia'] : (int)($_SESSION['id_vigencia'] ?? 0);
     $id_contrato = !empty($infoDoc) ? (int)$infoDoc['id_contrato_compra'] : 0;
 
     if ($id_crp > 0) {
@@ -55,6 +57,8 @@ try {
                     , `pto_crp`.`id_manu`
                 FROM
                     `pto_crp`
+                    LEFT JOIN `pto_presupuestos` AS `pp`
+                        ON (`pto_crp`.`id_pto` = `pp`.`id_pto`)
                     INNER JOIN (
                         SELECT
                             COALESCE(MIN(CASE WHEN `valor` > 0 THEN `id_pto_crp_det` END), MIN(`id_pto_crp_det`)) AS `id_pto_crp_det`
@@ -92,21 +96,22 @@ try {
                        ? > 0
                        AND `pto_crp`.`estado` = 2
                        AND `pto_crp`.`id_pto_crp` <> ?
+                       AND `pp`.`id_vigencia` = ?
                        AND `pto_crp`.`id_cdp` IN (
                            SELECT `ca`.`id_cdp`
                            FROM `ctt_contratos` AS `cc`
                            INNER JOIN `ctt_adquisiciones` AS `ca`
                                ON (`cc`.`id_compra` = `ca`.`id_adquisicion`)
-                           WHERE `cc`.`id_contrato_compra` = ? AND `ca`.`id_cdp` IS NOT NULL
+                           WHERE `cc`.`id_contrato_compra` = ? AND `ca`.`id_cdp` IS NOT NULL AND `ca`.`id_cdp` > 0
                            UNION
                            SELECT `nap`.`id_cdp`
                            FROM `ctt_novedad_adicion_prorroga` AS `nap`
-                           WHERE `nap`.`id_adq` = ? AND `nap`.`id_cdp` IS NOT NULL
+                           WHERE `nap`.`id_adq` = ? AND `nap`.`id_cdp` IS NOT NULL AND `nap`.`id_cdp` > 0
                        )
                    )
                 ORDER BY (`pto_crp`.`id_pto_crp` = ?) DESC, `pto_crp`.`id_pto_crp` ASC, `crp`.`id_pto_crp_det` ASC";
         $rs = $cmd->prepare($sql);
-        $rs->execute([$id_doc, $id_crp, $id_contrato, $id_crp, $id_contrato, $id_contrato, $id_crp]);
+        $rs->execute([$id_doc, $id_crp, $id_contrato, $id_crp, $id_vigencia, $id_contrato, $id_contrato, $id_crp]);
         $listado = $rs->fetchAll(PDO::FETCH_ASSOC);
         $rs->closeCursor();
         unset($rs);

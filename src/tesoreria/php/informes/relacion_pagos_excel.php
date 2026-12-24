@@ -70,6 +70,9 @@ try {
     $widths[$col++] = 18; // Val Neto
     $widths[$col++] = 26; // Municipios
     $widths[$col++] = 28; // Cuentas
+    $widths[$col++] = 14; // No. CDP
+    $widths[$col++] = 14; // No. CRP
+    $widths[$col++] = 22; // No. Contrato
     $xlsx->setColumnWidths($widths);
 
     $nit = ($emp['nit_ips'] ?? '') . (!empty($emp['dv']) ? '-' . $emp['dv'] : '');
@@ -111,6 +114,9 @@ try {
     $headers[] = 'Val. Neto';
     $headers[] = 'Municipios';
     $headers[] = 'Cuentas';
+    $headers[] = 'No. CDP';
+    $headers[] = 'No. CRP';
+    $headers[] = 'No. Contrato';
 
     $xlsx->addRow($headers, XlsxStreamWriter::STYLE_HEADER);
 
@@ -176,6 +182,9 @@ try {
         $fila[] = round($val_neto, 2);
         $fila[] = mb_strtoupper((string) $municipios_row);
         $fila[] = (string) $cuentas_row;
+        $fila[] = trim((string) ($row['no_cdp'] ?? ''));
+        $fila[] = trim((string) ($row['no_crp'] ?? ''));
+        $fila[] = trim((string) ($row['num_contrato'] ?? ''));
 
         $xlsx->addRow($fila);
     }
@@ -189,6 +198,9 @@ try {
         $filaTotales[] = round($total_deducciones, 2);
     }
     $filaTotales[] = round($total_neto, 2);
+    $filaTotales[] = '';
+    $filaTotales[] = '';
+    $filaTotales[] = '';
     $filaTotales[] = '';
     $filaTotales[] = '';
     $xlsx->addRow($filaTotales, XlsxStreamWriter::STYLE_BOLD);

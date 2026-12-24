@@ -53,20 +53,20 @@ function obtenerDatosNcxpRelacionPagos(PDO $cmd, array $datos): array
 {
     $vacio = [
         'mpio_causacion' => [],
-        'cta_causacion'  => [],
-        'mpio_egreso'    => [],
-        'cta_egreso'     => [],
+        'cta_causacion' => [],
+        'mpio_egreso' => [],
+        'cta_egreso' => [],
     ];
     if (empty($datos)) {
         return $vacio;
     }
 
-    $idsCausacion     = [];
+    $idsCausacion = [];
     $idsEgresoSinCaus = [];
 
     foreach ($datos as $row) {
         $idCaus = intval($row['id_causacion'] ?? 0);
-        $idEg   = intval($row['id_egreso'] ?? 0);
+        $idEg = intval($row['id_egreso'] ?? 0);
         if ($idCaus > 0) {
             $idsCausacion[$idCaus] = $idCaus;
         } elseif ($idEg > 0) {
@@ -122,7 +122,7 @@ function obtenerDatosNcxpRelacionPagos(PDO $cmd, array $datos): array
             $rsRel = $cmd->query($sqlRel);
             if ($rsRel) {
                 while ($r = $rsRel->fetch(PDO::FETCH_ASSOC)) {
-                    $idMov  = intval($r['id_doc_mov']);
+                    $idMov = intval($r['id_doc_mov']);
                     $idNcxp = intval($r['id_ncxp']);
                     if ($idMov > 0 && $idNcxp > 0) {
                         $egresoToNcxp[$idMov][$idNcxp] = $idNcxp;
@@ -151,7 +151,7 @@ function obtenerDatosNcxpRelacionPagos(PDO $cmd, array $datos): array
     }
 
     $municipiosNcxp = [];
-    $cuentasNcxp    = [];
+    $cuentasNcxp = [];
 
     foreach (array_chunk(array_values($allNcxpIds), 500) as $chunk) {
         $inNcxp = implode(',', array_map('intval', $chunk));
@@ -192,26 +192,142 @@ function obtenerDatosNcxpRelacionPagos(PDO $cmd, array $datos): array
     }
 
     $mpioCausacion = [];
-    $ctaCausacion  = [];
+    $ctaCausacion = [];
     foreach ($causNcxpValidas as $idCaus) {
         $mpioCausacion[$idCaus] = $municipiosNcxp[$idCaus] ?? '';
-        $ctaCausacion[$idCaus]  = $cuentasNcxp[$idCaus] ?? '';
+        $ctaCausacion[$idCaus] = $cuentasNcxp[$idCaus] ?? '';
     }
 
     $mpioEgreso = [];
-    $ctaEgreso  = [];
+    $ctaEgreso = [];
     foreach ($egresoToNcxp as $idEg => $ncxpSet) {
         $ncxpList = array_values($ncxpSet);
         $mpioEgreso[$idEg] = combinarValoresNcxpRP($ncxpList, $municipiosNcxp);
-        $ctaEgreso[$idEg]  = combinarValoresNcxpRP($ncxpList, $cuentasNcxp);
+        $ctaEgreso[$idEg] = combinarValoresNcxpRP($ncxpList, $cuentasNcxp);
     }
 
     return [
         'mpio_causacion' => $mpioCausacion,
-        'cta_causacion'  => $ctaCausacion,
-        'mpio_egreso'    => $mpioEgreso,
-        'cta_egreso'     => $ctaEgreso,
+        'cta_causacion' => $ctaCausacion,
+        'mpio_egreso' => $mpioEgreso,
+        'cta_egreso' => $ctaEgreso,
     ];
+}
+
+function agruparValoresUnicosRP(array $valores): string
+{
+    $unicos = [];
+    foreach ($valores as $valor) {
+        $texto = trim((string) $valor);
+        if ($texto !== '') {
+            $unicos[$texto] = $texto;
+        }
+    }
+
+    if (empty($unicos)) {
+        return '';
+    }
+
+    $lista = array_values($unicos);
+    sort($lista, SORT_NATURAL | SORT_FLAG_CASE);
+    return implode(' - ', $lista);
+}
+
+function completarDatosPresupuestalesRelacionPagos(PDO $cmd, array &$datos): void
+{
+    if (empty($datos)) {
+        return;
+    }
+
+    $idsEgresoSinCaus = [];
+    foreach ($datos as $row) {
+        if (($row['origen'] ?? '') === 'egr_man' || intval($row['id_causacion'] ?? 0) === 0) {
+            $idEg = intval($row['id_egreso'] ?? 0);
+            if ($idEg > 0) {
+                $idsEgresoSinCaus[$idEg] = $idEg;
+            }
+        }
+    }
+
+    $cdpPorEgreso = [];
+    $crpPorEgreso = [];
+    $contratoPorEgreso = [];
+
+    if (!empty($idsEgresoSinCaus)) {
+        foreach (array_chunk(array_values($idsEgresoSinCaus), 500) as $chunk) {
+            $inList = implode(',', array_map('intval', $chunk));
+            $sqlPtoEgr = "SELECT DISTINCT
+                            rel.id_egreso,
+                            COALESCE(pcdp_det.id_manu, pcdp_crp.id_manu) AS no_cdp,
+                            COALESCE(pcrp_det.id_manu, pcrp_cab.id_manu) AS no_crp,
+                            COALESCE(NULLIF(TRIM(pcrp_det.num_contrato), ''), NULLIF(TRIM(pcrp_cab.num_contrato), '')) AS num_contrato
+                        FROM (
+                            SELECT d.id_ctb_doc AS id_egreso, d.id_ctb_doc_tipo3 AS id_doc_cop
+                            FROM ctb_doc d
+                            WHERE d.id_ctb_doc IN ($inList)
+                              AND d.id_ctb_doc_tipo3 IS NOT NULL
+                              AND d.id_ctb_doc_tipo3 > 0
+                            UNION
+                            SELECT trpc.id_doc_pag AS id_egreso, trpc.id_doc_cop AS id_doc_cop
+                            FROM tes_rel_pag_cop trpc
+                            WHERE trpc.id_doc_pag IN ($inList)
+                              AND trpc.id_doc_cop IS NOT NULL
+                              AND trpc.id_doc_cop > 0
+                        ) AS rel
+                        INNER JOIN ctb_doc AS doc_cop
+                            ON rel.id_doc_cop = doc_cop.id_ctb_doc AND doc_cop.estado > 0
+                        LEFT JOIN pto_cop_detalle AS cop
+                            ON cop.id_ctb_doc = doc_cop.id_ctb_doc
+                        LEFT JOIN pto_crp_detalle AS crp
+                            ON cop.id_pto_crp_det = crp.id_pto_crp_det
+                        LEFT JOIN pto_cdp_detalle AS cdp
+                            ON crp.id_pto_cdp_det = cdp.id_pto_cdp_det
+                        LEFT JOIN pto_crp AS pcrp_det
+                            ON crp.id_pto_crp = pcrp_det.id_pto_crp AND pcrp_det.estado > 0
+                        LEFT JOIN pto_cdp AS pcdp_det
+                            ON cdp.id_pto_cdp = pcdp_det.id_pto_cdp AND pcdp_det.estado > 0
+                        LEFT JOIN pto_crp AS pcrp_cab
+                            ON doc_cop.id_crp = pcrp_cab.id_pto_crp AND pcrp_cab.estado > 0
+                        LEFT JOIN pto_cdp AS pcdp_crp
+                            ON pcrp_cab.id_cdp = pcdp_crp.id_pto_cdp AND pcdp_crp.estado > 0";
+            $rsPtoEgr = $cmd->query($sqlPtoEgr);
+            if ($rsPtoEgr) {
+                while ($r = $rsPtoEgr->fetch(PDO::FETCH_ASSOC)) {
+                    $idEg = intval($r['id_egreso'] ?? 0);
+                    if ($idEg <= 0) {
+                        continue;
+                    }
+                    $noCdp = trim((string) ($r['no_cdp'] ?? ''));
+                    $noCrp = trim((string) ($r['no_crp'] ?? ''));
+                    $numContrato = trim((string) ($r['num_contrato'] ?? ''));
+                    if ($noCdp !== '') {
+                        $cdpPorEgreso[$idEg][] = $noCdp;
+                    }
+                    if ($noCrp !== '') {
+                        $crpPorEgreso[$idEg][] = $noCrp;
+                    }
+                    if ($numContrato !== '') {
+                        $contratoPorEgreso[$idEg][] = $numContrato;
+                    }
+                }
+                $rsPtoEgr->closeCursor();
+            }
+        }
+    }
+
+    foreach ($datos as &$row) {
+        if (($row['origen'] ?? '') === 'egr_man' || intval($row['id_causacion'] ?? 0) === 0) {
+            $idEg = intval($row['id_egreso'] ?? 0);
+            $row['no_cdp'] = agruparValoresUnicosRP($cdpPorEgreso[$idEg] ?? []);
+            $row['no_crp'] = agruparValoresUnicosRP($crpPorEgreso[$idEg] ?? []);
+            $row['num_contrato'] = agruparValoresUnicosRP($contratoPorEgreso[$idEg] ?? []);
+        } else {
+            $row['no_cdp'] = trim((string) ($row['no_cdp'] ?? ''));
+            $row['no_crp'] = trim((string) ($row['no_crp'] ?? ''));
+            $row['num_contrato'] = trim((string) ($row['num_contrato'] ?? ''));
+        }
+    }
+    unset($row);
 }
 
 function obtenerDatosRelacionPagos(
@@ -223,15 +339,14 @@ function obtenerDatosRelacionPagos(
     int $desc_det,
     int $id_tercero = 0,
     int $id_rubro = 0
-): array
-{
+): array {
     $fecIniQuoted = $cmd->quote($fecha_inicial);
     $fecFinQuoted = $cmd->quote($fecha_corte);
 
     $wherePtoExtra = '';
     $whereEgrExtra = '';
     $terceroFiltro = '';
-    $rubroFiltro   = '';
+    $rubroFiltro = '';
 
     if ($id_tercero > 0) {
         $wherePtoExtra .= " AND `pag`.`id_tercero_api` = $id_tercero";
@@ -287,6 +402,9 @@ function obtenerDatosRelacionPagos(
         , IFNULL(`ret`.`valor_retencion`, 0)                  AS `retencion_causacion`
         , `det_pago`.`cta_bancaria`
         , `libaux`.`cod_contable`
+        , `pcdp`.`id_manu`                                    AS `no_cdp`
+        , `pcrp`.`id_manu`                                    AS `no_crp`
+        , `pcrp`.`num_contrato`                               AS `num_contrato`
         , 'pto'                                               AS `origen`
     FROM
         `pto_pag_detalle` AS `pag`
@@ -302,6 +420,10 @@ function obtenerDatosRelacionPagos(
             ON (`crp`.`id_pto_cdp_det` = `cdp`.`id_pto_cdp_det`)
         INNER JOIN `pto_cargue` AS `rubro`
             ON (`cdp`.`id_rubro` = `rubro`.`id_cargue`)
+        LEFT JOIN `pto_crp` AS `pcrp`
+            ON (`crp`.`id_pto_crp` = `pcrp`.`id_pto_crp`)
+        LEFT JOIN `pto_cdp` AS `pcdp`
+            ON (`cdp`.`id_pto_cdp` = `pcdp`.`id_pto_cdp`)
         LEFT JOIN `tb_terceros` AS `tt`
             ON (`pag`.`id_tercero_api` = `tt`.`id_tercero_api`)
         LEFT JOIN `tb_tipos_documento` AS `ttd`
@@ -350,6 +472,9 @@ function obtenerDatosRelacionPagos(
         , 0                                                    AS `retencion_causacion`
         , `det_pago`.`cta_bancaria`
         , `libaux`.`cod_contable`
+        , NULL                                                 AS `no_cdp`
+        , NULL                                                 AS `no_crp`
+        , NULL                                                 AS `num_contrato`
         , 'egr_man'                                            AS `origen`
     FROM
         `ctb_doc` AS `doc_egreso`
@@ -402,6 +527,7 @@ function obtenerDatosRelacionPagos(
     }
     unset($res);
 
+    completarDatosPresupuestalesRelacionPagos($cmd, $datos);
     $ncxp_info = obtenerDatosNcxpRelacionPagos($cmd, $datos);
 
     $ret_detalle = [];
@@ -423,7 +549,7 @@ function obtenerDatosRelacionPagos(
                 $res_ret = $cmd->query($sql_ret);
                 if ($res_ret) {
                     while ($fr = $res_ret->fetch(PDO::FETCH_ASSOC)) {
-                        $idc  = $fr['id_ctb_doc'];
+                        $idc = $fr['id_ctb_doc'];
                         $tipo = mb_strtolower($fr['tipo_nombre']);
                         $ret_detalle[$idc][$tipo] = ($ret_detalle[$idc][$tipo] ?? 0) + floatval($fr['valor']);
                     }
@@ -435,11 +561,11 @@ function obtenerDatosRelacionPagos(
 
     $tipos_col = [
         'retención en la fuente' => 'Ret. Fuente',
-        'retención de iva'       => 'Ret. IVA',
-        'retención de ica'       => 'Ret. ICA',
-        'sobretasa bomberil'     => 'Sobretasa Bomberil',
-        'estampillas'            => 'Estampillas',
-        'otras retenciones'      => 'Otras Retenciones',
+        'retención de iva' => 'Ret. IVA',
+        'retención de ica' => 'Ret. ICA',
+        'sobretasa bomberil' => 'Sobretasa Bomberil',
+        'estampillas' => 'Estampillas',
+        'otras retenciones' => 'Otras Retenciones',
     ];
 
     $egresos_totales = [];
@@ -520,15 +646,15 @@ function obtenerDatosRelacionPagos(
     }
 
     return [
-        'datos'           => $datos,
-        'ncxp_info'       => $ncxp_info,
-        'ret_detalle'     => $ret_detalle,
-        'tipos_col'       => $tipos_col,
+        'datos' => $datos,
+        'ncxp_info' => $ncxp_info,
+        'ret_detalle' => $ret_detalle,
+        'tipos_col' => $tipos_col,
         'egresos_totales' => $egresos_totales,
-        'ret_por_egreso'  => $ret_por_egreso,
-        'filtros'         => [
+        'ret_por_egreso' => $ret_por_egreso,
+        'filtros' => [
             'tercero' => $terceroFiltro,
-            'rubro'   => $rubroFiltro,
+            'rubro' => $rubroFiltro,
         ],
     ];
 }
