@@ -26,9 +26,12 @@ if (isset($nomina['estado']) && $nomina['estado'] == 1) {
     $definitiva = '<button type="button" id="btnCerrarNomina" class="btn btn-outline-warning btn-sm mb-2"><i class="fas fa-check-circle fa-lg me-1"></i> Definitiva</button>';
 } else if (isset($nomina['estado']) && $nomina['estado'] > 1) {
     $ptoActivo = isset($_SESSION['pto']) && $_SESSION['pto'] == 1;
-    $checkReabrir = NominaFlujo::puedeReabrirNomina(Conexion::getConexion(), intval($id_nomina), $ptoActivo);
+    $esAdmin = intval($id_rol) === 1;
     $btnAbrir = '';
     if ($puedeAbrir) {
+        $checkReabrir = $esAdmin
+            ? ['ok' => true, 'msg' => '']
+            : NominaFlujo::puedeReabrirNomina(Conexion::getConexion(), intval($id_nomina), $ptoActivo);
         if ($checkReabrir['ok']) {
             $btnAbrir = ' <button type="button" id="btnAbrirNomina" class="btn btn-outline-secondary btn-sm mb-2 ms-1" title="Reabrir nómina para hacer cambios"><i class="fas fa-unlock fa-lg me-1"></i> Abrir Nómina</button>';
         } else {

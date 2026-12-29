@@ -37,10 +37,10 @@ if (!empty($obj)) {
     foreach ($obj as $o) {
         $actualizar = $eliminar = '';
         $id = $o['id_cargo'];
-        if ($permisos->PermisosUsuario($opciones, 5114, 3) || $id_rol == 1) {
+        if ($permisos->PermisosUsuario($opciones, 5101, 3) || $id_rol == 1) {
             $actualizar = '<button data-id="' . $id . '" class="btn btn-outline-primary btn-xs rounded-circle shadow me-1 actualizar" title="Actualizar valor concepto"><span class="fas fa-pencil-alt"></span></button>';
         }
-        if ($permisos->PermisosUsuario($opciones, 5114, 4) || $id_rol == 1) {
+        if ($permisos->PermisosUsuario($opciones, 5101, 4) || $id_rol == 1) {
             $eliminar = '<button data-id="' . $id . '" class="btn btn-outline-danger btn-xs rounded-circle shadow me-1 eliminar" title="Eliminar concepto"><span class="fas fa-trash-alt"></span></button>';
         }
         $datos[] = array(
