@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Src\Contratos\Precontratacion\Expedientes\Helper;
 
+use Config\Clases\Env;
 use SimpleXLSX\SimpleXLSX;
 
 class CargaExcelHelper
@@ -36,9 +37,12 @@ class CargaExcelHelper
     private $tagTipo = 'TIPO_IDENTIFICACION';
     /** @var NumeroLetrasHelper|null */
     private $letras;
+    /** @var string */
+    private $porDefinir = '';
 
     public function __construct()
     {
+        $this->porDefinir = trim((new Env())->obtener('POR_DEFINIR'));
         if (!class_exists(SimpleXLSX::class, false)) {
             require_once dirname(__DIR__, 5) . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'SimpleXLSX' . DIRECTORY_SEPARATOR . 'simpleXLSX.php';
         }
@@ -213,6 +217,11 @@ class CargaExcelHelper
         return array_map(function (array $error): array {
             return ['columna' => $error['columna'], 'mensaje' => $error['mensaje']];
         }, $errores);
+    }
+
+    public function esPorDefinir(string $documento): bool
+    {
+        return $this->porDefinir !== '' && $this->separarDocumento($documento)['numero'] === $this->porDefinir;
     }
 
     public function normalizarDocumento(string $documento): string
@@ -390,23 +399,25 @@ class CargaExcelHelper
             $partes    = $this->separarDocumento($contrato['cc']);
             $documento = $partes['numero'];
             $tipo      = (string) ($contrato['tipo'] ?? '');
+            $porDefinir = $this->porDefinir !== '' && $documento === $this->porDefinir;
             if (!preg_match('/^[A-Za-z0-9.\-]{5,20}$/', $contrato['cc']) || strlen($documento) < 5) {
                 $errores[] = $this->error($fila, $this->tagCc, 'Documento no válido: use de 5 a 20 letras, números, puntos o guiones.');
             } elseif ($partes['dv'] !== '' && $tipo !== '' && $tipo !== 'NIT') {
                 $errores[] = $this->error($fila, $this->tagCc, 'El dígito de verificación (número-DV) solo aplica cuando el tipo de documento es NIT.');
-            } elseif (isset($cedulas[$documento])) {
+            } elseif (!$porDefinir && isset($cedulas[$documento])) {
                 $errores[] = $this->error($fila, $this->tagCc, "Documento repetido (también en la fila {$cedulas[$documento]}).");
-            } else {
+            } elseif (!$porDefinir) {
                 $cedulas[$documento] = $fila;
             }
         }
 
+        $correoLibre = $this->porDefinir !== '' && $this->separarDocumento($contrato['cc'])['numero'] === $this->porDefinir;
         if ($contrato['correo'] !== '') {
             if (mb_strlen($contrato['correo']) > 150 || filter_var($contrato['correo'], FILTER_VALIDATE_EMAIL) === false) {
                 $errores[] = $this->error($fila, $this->tagCorreo, 'Correo electrónico no válido.');
-            } elseif (isset($correos[mb_strtolower($contrato['correo'])])) {
+            } elseif (!$correoLibre && isset($correos[mb_strtolower($contrato['correo'])])) {
                 $errores[] = $this->error($fila, $this->tagCorreo, "Correo repetido (también en la fila {$correos[mb_strtolower($contrato['correo'])]}).");
-            } else {
+            } elseif (!$correoLibre) {
                 $correos[mb_strtolower($contrato['correo'])] = $fila;
             }
         }

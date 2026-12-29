@@ -39,6 +39,12 @@ class ExpedienteContractualModal {
         this.$formDevolver = $('#formDevolverContrato');
         this.$motivo = $('#motivoDevolucion');
         this.$btnConfirmarDevolucion = $('#btnConfirmarDevolucion');
+        this.$btnCambiarContratista = $('#btnCambiarContratista');
+        this.$modalContratista = $('#modalCambiarContratista');
+        this.$formContratista = $('#formCambiarContratista');
+        this.$nuevoContratista = $('#nuevoContratista');
+        this.$motivoContratista = $('#motivoContratista');
+        this.$btnConfirmarContratista = $('#btnConfirmarContratista');
         this.editorDocumento = new EditorDocumentoContractual(this.url);
         window.editorDocumento = this.editorDocumento;
         this.formulario = new FormularioContractual(this.url);
@@ -99,6 +105,15 @@ class ExpedienteContractualModal {
             this.guardarSoporte();
         });
         this.$btnDevolver.on('click', () => this.abrirDevolucion());
+        this.$btnCambiarContratista.on('click', () => this.abrirCambioContratista());
+        this.$formContratista.on('submit', (e) => {
+            e.preventDefault();
+            this.cambiarContratista();
+        });
+        this.$modalContratista.on('hidden.bs.modal', () => {
+            this.$nuevoContratista.empty().trigger('change');
+            this.$motivoContratista.val('');
+        });
         this.$btnFormalizar.on('click', () => this.formalizar());
         this.$formDevolver.on('submit', (e) => {
             e.preventDefault();
@@ -214,6 +229,7 @@ class ExpedienteContractualModal {
     pintarAcciones(datos) {
         const acciones = datos.acciones;
         this.$btnDevolver.toggleClass('d-none', !acciones.devolver);
+        this.$btnCambiarContratista.toggleClass('d-none', !acciones.cambiar_contratista);
         $('#textoBtnFormalizar').text(this.textos.cierre);
         this.avisoCierre = datos.editable ? String(acciones.aviso_cierre || '') : '';
         const faltan = datos.editable && !acciones.formalizar ? acciones.faltan : 0;
@@ -229,6 +245,70 @@ class ExpedienteContractualModal {
         const devolucion = datos.devolucion;
         this.$avisoDevuelto.toggleClass('d-none', !devolucion);
         $('#textoDevuelto').text(devolucion ? `Devuelto a Precontratación por ${devolucion.usuario} el ${devolucion.fecha}: ${devolucion.motivo}` : '');
+    }
+
+    iniciarBuscadorContratista() {
+        if (this.buscadorContratista) return;
+        this.buscadorContratista = true;
+        selects.iniciar(this.$nuevoContratista, {
+            minimumInputLength: 3,
+            allowClear: true,
+            placeholder: 'Buscar por cédula o nombre',
+            language: {
+                inputTooShort: () => 'Escriba al menos 3 caracteres para buscar',
+                searching: () => 'Buscando...',
+                noResults: () => 'No se encontraron terceros activos',
+                errorLoading: () => 'No fue posible cargar los resultados',
+            },
+            ajax: {
+                delay: 300,
+                data: (params) => ({ termino: params.term }),
+                transport: (params, exito, fallo) => {
+                    peticiones.enviar(this.url, 'buscarTerceros', params.data, false)
+                        .then((res) => exito(res))
+                        .catch((error) => fallo(error));
+                    return { abort: () => {} };
+                },
+                processResults: (res) => ({ results: res.success ? res.datos : [] }),
+            },
+        });
+    }
+
+    abrirCambioContratista() {
+        this.iniciarBuscadorContratista();
+        $('#contratistaActual').text($('#encContratista').text());
+        this.$nuevoContratista.empty().trigger('change');
+        this.$motivoContratista.val('');
+        this.$modalContratista.modal('show');
+    }
+
+    async cambiarContratista() {
+        const documento = String(this.$nuevoContratista.val() || '');
+        const motivo = $.trim(this.$motivoContratista.val());
+        if (documento === '') {
+            notificador.advertencia('Seleccione el nuevo contratista.');
+            return;
+        }
+        if (motivo.length < 10) {
+            notificador.advertencia('El motivo del cambio debe tener al menos 10 caracteres.');
+            return;
+        }
+        this.$btnConfirmarContratista.prop('disabled', true);
+        try {
+            const res = await peticiones.enviar(this.url, 'cambiarContratista', { id: this.id, documento, motivo });
+            if (!res.success) {
+                notificador.advertencia(res.mensaje);
+                return;
+            }
+            notificador.exito(res.mensaje);
+            this.$modalContratista.modal('hide');
+            this.huboCambios = true;
+            await this.cargar();
+        } catch (error) {
+            notificador.excepcion(error);
+        } finally {
+            this.$btnConfirmarContratista.prop('disabled', false);
+        }
     }
 
     abrirDevolucion() {

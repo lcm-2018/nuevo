@@ -18,6 +18,10 @@ class TercerosManager
     private $modulo = 'Terceros';
     /** @var int */
     private $maxDocumentos = 2000;
+    /** @var int */
+    private $minBusqueda = 3;
+    /** @var int */
+    private $maxBusqueda = 20;
     /** @var string */
     private $mensajeError = 'No fue posible consultar los terceros. Contacte al administrador.';
 
@@ -37,6 +41,43 @@ class TercerosManager
         $this->tipos       = new TiposDocumentoRepositorio($conexion);
         $this->helper      = new TercerosHelper();
         $this->logger      = new LogEventosManager($conexion);
+    }
+
+    public function buscar(array $datos): Respuesta
+    {
+        $respuesta = new Respuesta();
+
+        try {
+            $termino = trim((string) ($datos['termino'] ?? ''));
+            if (mb_strlen($termino) < $this->minBusqueda) {
+                $respuesta->setSuccess(true);
+                $respuesta->setMensaje('Escriba al menos ' . $this->minBusqueda . ' caracteres.');
+                $respuesta->setDatos([]);
+                return $respuesta;
+            }
+
+            $termino = mb_substr($termino, 0, 100);
+            $items   = [];
+            foreach ($this->repositorio->buscar($termino, $this->maxBusqueda) as $fila) {
+                $documento = (string) $fila['nit_tercero'];
+                $dv        = trim((string) ($fila['dv'] ?? ''));
+                $items[]   = [
+                    'id'   => $documento,
+                    'text' => $documento . ($dv !== '' ? '-' . $dv : '') . ' · ' . trim((string) $fila['nom_tercero']),
+                ];
+            }
+
+            $respuesta->setSuccess(true);
+            $respuesta->setMensaje('Búsqueda realizada correctamente.');
+            $respuesta->setDatos($items);
+        } catch (Throwable $e) {
+            $respuesta->setSuccess(false);
+            $respuesta->setMensaje($this->mensajeError);
+            $respuesta->setDatos([]);
+            $this->logger->error($this->modulo, 'buscar', $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());
+        }
+
+        return $respuesta;
     }
 
     public function consultar(array $datos): Respuesta

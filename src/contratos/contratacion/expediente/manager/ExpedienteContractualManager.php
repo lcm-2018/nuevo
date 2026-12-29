@@ -77,6 +77,8 @@ class ExpedienteContractualManager
     private $maxFaltantesNota = 10;
     /** @var bool */
     private $automatico = false;
+    /** @var bool */
+    private $regenerando = false;
     /** @var int */
     private $maxCambios = 500;
     /** @var int */
@@ -148,9 +150,13 @@ class ExpedienteContractualManager
             $editable   = $this->editable($contrato);
             $documentos = [];
             $faltan     = 0;
+            $aprobados  = 0;
             $crudos     = $this->repositorio->documentos($id, $this->fase);
             foreach ($crudos as $documento) {
                 $documentos[] = $this->helper->documento($documento, $editable);
+                if ((string) $documento['estado'] === 'APROBADO') {
+                    $aprobados++;
+                }
                 if (!$this->helper->esFinal((string) $documento['estado'])) {
                     $faltan++;
                 }
@@ -184,7 +190,7 @@ class ExpedienteContractualManager
                 'textos'     => $this->textos,
                 'novedades'  => $this->fase === 'IV',
                 'balance'    => $balance,
-                'acciones'   => ['devolver' => $editable && $this->puedeDevolver, 'formalizar' => $editable && count($crudos) > 0 && $faltan === 0 && $pendientes === 0, 'faltan' => $faltan, 'novedades_pendientes' => $pendientes, 'aviso_cierre' => $avisoCierre],
+                'acciones'   => ['devolver' => $editable && $this->puedeDevolver, 'cambiar_contratista' => $editable && $this->puedeDevolver && $aprobados === 0 && $this->fase === 'III', 'formalizar' => $editable && count($crudos) > 0 && $faltan === 0 && $pendientes === 0, 'faltan' => $faltan, 'novedades_pendientes' => $pendientes, 'aviso_cierre' => $avisoCierre],
                 'devolucion' => (string) $contrato['etapa'] === 'DEVUELTO' ? $this->devolucion($id) : null,
             ]);
         } catch (Throwable $e) {
@@ -332,6 +338,29 @@ class ExpedienteContractualManager
         return $respuesta;
     }
 
+    public function regenerarPorCambioDeContratista(int $id): int
+    {
+        $regenerados = 0;
+        $this->automatico  = true;
+        $this->regenerando = true;
+        try {
+            $this->cargarCatalogo();
+            foreach ($this->repositorio->documentos($id, $this->fase) as $documento) {
+                if ((int) $documento['tiene_plantilla'] !== 1 || $this->helper->esFinal((string) $documento['estado'])) {
+                    continue;
+                }
+                if ($this->generarDocumento(['id' => $id, 'id_documento' => (int) $documento['id']])->getSuccess()) {
+                    $regenerados++;
+                }
+            }
+        } finally {
+            $this->automatico  = false;
+            $this->regenerando = false;
+        }
+
+        return $regenerados;
+    }
+
     private function generarPendientes(int $id): int
     {
         $generados = 0;
@@ -384,7 +413,7 @@ class ExpedienteContractualManager
                 $this->rechazar($respuesta, 'generarDocumento', 'El documento está en un estado final (' . $this->helper->textoEstado((string) $documento['estado']) . '): reábralo antes de cambiarlo.', "contrato {$id}, documento {$idDocumento}");
                 return $respuesta;
             }
-            if ((int) $documento['version_actual'] > 0) {
+            if (!$this->regenerando && (int) $documento['version_actual'] > 0) {
                 $this->rechazar($respuesta, 'generarDocumento', 'El documento ya tiene versiones: cargue una versión nueva.', "contrato {$id}, documento {$idDocumento}");
                 return $respuesta;
             }
@@ -424,7 +453,7 @@ class ExpedienteContractualManager
             $guardado     = $this->archivos->guardarGenerado($salida, $this->carpetaSoportes, 'docx');
 
             $faltantes = $resultado['faltantes'];
-            $nota      = 'Generada desde la plantilla.';
+            $nota      = $this->regenerando ? 'Regenerada por cambio de contratista.' : 'Generada desde la plantilla.';
             if (count($faltantes) > 0) {
                 $nota .= ' Sin valor: ' . implode(', ', array_slice($faltantes, 0, $this->maxFaltantesNota)) . (count($faltantes) > $this->maxFaltantesNota ? ', …' : '') . '.';
             }
@@ -433,13 +462,13 @@ class ExpedienteContractualManager
             $actor         = $this->actor();
             $evento        = [
                 'accion'  => 'DOC_SOPORTE',
-                'resumen' => "{$documento['nombre']}: versión {version} generada desde la plantilla.",
+                'resumen' => "{$documento['nombre']}: versión {version} " . ($this->regenerando ? 'regenerada por cambio de contratista.' : 'generada desde la plantilla.'),
                 'cambios' => ['id_documento' => $idDocumento, 'documento' => (string) $documento['nombre'], 'archivo' => $nombreArchivo, 'nota' => $nota, 'origen' => 'GENERADO'],
                 'usuario' => $actor['usuario'],
                 'ip'      => $actor['ip'],
             ];
 
-            $version = $this->repositorio->registrarVersion($id, $idDocumento, $guardado, $nombreArchivo, $nota, $this->idUsuario(), $actor, $evento, 'GENERADO', true);
+            $version = $this->repositorio->registrarVersion($id, $idDocumento, $guardado, $nombreArchivo, $nota, $this->idUsuario(), $actor, $evento, 'GENERADO', !$this->regenerando);
             if ($version === 0) {
                 $this->archivos->borrar($this->carpetaSoportes, $guardado);
                 $guardado = '';

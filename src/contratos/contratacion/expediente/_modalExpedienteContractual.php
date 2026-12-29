@@ -23,7 +23,10 @@ $modalExpedienteContractual = <<<HTML
                             </div>
                             <div class="col-12 col-lg-5">
                                 <div class="cfg-secundario">Contratista</div>
-                                <div class="fw-semibold" id="encContratista">—</div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="fw-semibold" id="encContratista">—</div>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 d-none" id="btnCambiarContratista" title="Cambiar contratista"><i class="fas fa-user-edit"></i></button>
+                                </div>
                                 <div class="cfg-secundario" id="encPerfil">—</div>
                             </div>
                             <div class="col-12 col-lg-3">
@@ -237,6 +240,39 @@ $modalDevolverContrato = <<<HTML
                 <div class="modal-footer py-2">
                     <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-warning btn-sm" id="btnConfirmarDevolucion"><i class="fas fa-undo me-1"></i>Devolver</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="modal fade cfg-modal" id="modalCambiarContratista" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h5 class="modal-title"><i class="fas fa-user-edit me-2"></i>Cambiar contratista</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formCambiarContratista" autocomplete="off" novalidate>
+                <div class="modal-body">
+                    <div class="alert alert-warning py-2 small">
+                        <i class="fas fa-exclamation-triangle me-1"></i>Los documentos del contrato se regenerarán con los datos del nuevo contratista. Las versiones anteriores quedan en el historial.
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contratista actual</label>
+                        <div class="form-control form-control-sm bg-light" id="contratistaActual">—</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="nuevoContratista" class="form-label">Nuevo contratista <span class="text-danger">*</span></label>
+                        <select class="form-select form-select-sm js-select2" id="nuevoContratista" data-placeholder="Buscar por cédula o nombre"></select>
+                    </div>
+                    <div class="mb-2">
+                        <label for="motivoContratista" class="form-label">Motivo del cambio <span class="text-danger">*</span></label>
+                        <textarea class="form-control form-control-sm" id="motivoContratista" rows="3" maxlength="400" placeholder="Explique por qué se cambia el contratista (mínimo 10 caracteres)"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-sofia btn-sm" id="btnConfirmarContratista"><i class="fas fa-save me-1"></i>Guardar</button>
                 </div>
             </form>
         </div>

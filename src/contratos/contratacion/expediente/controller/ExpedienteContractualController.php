@@ -8,6 +8,7 @@ include_once __DIR__ . '/../../../../../config/autoloader.php';
 
 use Src\Common\Comunes\ControladorBase;
 use Src\Common\Comunes\Respuesta;
+use Src\Contratos\Contratacion\Expediente\Manager\CambioContratistaManager;
 use Src\Contratos\Contratacion\Expediente\Manager\ExpedienteContractualManager;
 use Src\Contratos\Contratacion\Expediente\Manager\FormularioContractualManager;
 
@@ -24,6 +25,8 @@ class ExpedienteContractualController extends ControladorBase
         'subirSoporte'     => [5305, 3],
         'subsanar'         => [5305, 3],
         'devolver'         => [5305, 3],
+        'buscarTerceros'   => [5305, 1],
+        'cambiarContratista' => [5305, 3],
         'formalizar'       => [5305, 3],
         'formulario'       => [5305, 1],
         'guardarFormulario' => [5305, 3],
@@ -33,11 +36,14 @@ class ExpedienteContractualController extends ControladorBase
     private $manager;
     /** @var FormularioContractualManager */
     private $formulario;
+    /** @var CambioContratistaManager */
+    private $contratista;
 
     public function __construct()
     {
         $this->manager = new ExpedienteContractualManager();
         $this->formulario = new FormularioContractualManager();
+        $this->contratista = new CambioContratistaManager();
     }
 
     protected function obtener(array $datos): Respuesta
@@ -78,6 +84,16 @@ class ExpedienteContractualController extends ControladorBase
     protected function devolver(array $datos): Respuesta
     {
         return $this->manager->devolver($datos);
+    }
+
+    protected function buscarTerceros(array $datos): Respuesta
+    {
+        return $this->contratista->buscar($datos);
+    }
+
+    protected function cambiarContratista(array $datos): Respuesta
+    {
+        return $this->contratista->cambiar($datos);
     }
 
     protected function formalizar(array $datos): Respuesta

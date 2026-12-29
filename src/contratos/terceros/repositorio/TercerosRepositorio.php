@@ -61,6 +61,20 @@ class TercerosRepositorio
         return $terceros[$documento] ?? null;
     }
 
+    public function buscar(string $termino, int $limite): array
+    {
+        $escapado = addcslashes($termino, '\\%_');
+        $limite   = max(1, min(50, $limite));
+
+        $sql = "SELECT `id_tercero`, `nit_tercero`, `dv`, `nom_tercero`
+                FROM `{$this->tabla}`
+                WHERE `estado` = '1' AND (`nit_tercero` LIKE :documento OR `nom_tercero` LIKE :nombre)
+                ORDER BY `nom_tercero`
+                LIMIT {$limite}";
+
+        return $this->ejecutar($sql, [':documento' => $escapado . '%', ':nombre' => '%' . $escapado . '%'])->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     private function ejecutar(string $sql, array $parametros = []): PDOStatement
     {
         $stmt = $this->conexion->prepare($sql);

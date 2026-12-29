@@ -36,6 +36,8 @@ class ExpedienteEmisionManager
     private $modulo = 'Emisión del expediente';
     /** @var int */
     private $opcion = 5302;
+    /** @var int */
+    private $opcionContratacion = 5305;
     /** @var ControlAcceso|null */
     private $acceso;
     /** @var string */
@@ -425,6 +427,32 @@ class ExpedienteEmisionManager
         return $respuesta;
     }
 
+    public function corregirDesdeContratacion(array $datos): Respuesta
+    {
+        return $this->conPermisoDeContratacion(function () use ($datos): Respuesta {
+            return $this->corregirContrato($datos);
+        });
+    }
+
+    public function reenviarDesdeContratacion(array $datos): Respuesta
+    {
+        return $this->conPermisoDeContratacion(function () use ($datos): Respuesta {
+            return $this->reenviarAContratacion($datos);
+        });
+    }
+
+    private function conPermisoDeContratacion(callable $accion): Respuesta
+    {
+        $anterior     = $this->opcion;
+        $this->opcion = $this->opcionContratacion;
+
+        try {
+            return $accion();
+        } finally {
+            $this->opcion = $anterior;
+        }
+    }
+
     public function zipDeContratos(array $items, string $nombre): Respuesta
     {
         $respuesta = new Respuesta();
@@ -766,10 +794,10 @@ class ExpedienteEmisionManager
             $generados = $this->generarContrato($base, $idContrato, $resuelto['valores'], $creados);
 
             $this->repositorio->registrarCorreccion((int) $contexto['emision']['id'], $id, $idContrato, [
-                'nombre'   => (string) ($final['NOMBRE_CONTRATADO'] ?? $contexto['contrato']['nombre']),
+                'nombre'   => (string) ($resuelto['valores']['NOMBRE_CONTRATADO'] ?? $final['NOMBRE_CONTRATADO'] ?? $contexto['contrato']['nombre']),
                 'cc'       => $this->validador->normalizarDocumento((string) ($final['CC_CONTRATADO'] ?? $contexto['contrato']['cc'])),
-                'correo'   => (string) ($final['CORREO_CONTRATADO'] ?? $contexto['contrato']['correo']),
-                'telefono' => (string) ($final['TELEFONO_CONTRATADO'] ?? $contexto['contrato']['telefono']),
+                'correo'   => (string) ($resuelto['valores']['CORREO_CONTRATADO'] ?? $final['CORREO_CONTRATADO'] ?? $contexto['contrato']['correo']),
+                'telefono' => (string) ($resuelto['valores']['TELEFONO_CONTRATADO'] ?? $final['TELEFONO_CONTRATADO'] ?? $contexto['contrato']['telefono']),
                 'datos'    => $final,
             ], $generados, $this->idUsuario());
             $creados = [];
