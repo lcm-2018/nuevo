@@ -6,8 +6,9 @@ if (!isset($_SESSION['user'])) {
 }
 include '../../../../config/autoloader.php';
 use Config\Clases\Logs;
+use Src\Common\Php\Clases\NominaFlujo;
 
-$id = isset($_POST['id_pto_doc']) ? $_POST['id_pto_doc'] : exit('Acceso no disponible');
+$id = isset($_POST['id_pto_doc']) ? intval($_POST['id_pto_doc']) : exit('Acceso no disponible');
 $tipo = $_POST['tipo'];
 $fecha = $_POST['fecha'];
 $motivo = $_POST['objeto'];
@@ -17,6 +18,13 @@ $estado = 0;
 try {
     $cmd = \Config\Clases\Conexion::getConexion();
     $cmd->beginTransaction();
+
+    if ($tipo == 'cdp') {
+        NominaFlujo::validarAnularOeliminarCdp($cmd, $id);
+    } elseif ($tipo == 'crp') {
+        NominaFlujo::validarAnularOeliminarCrp($cmd, $id);
+    }
+
     $sql = "UPDATE $table 
                 SET `estado`= ?, `id_user_anula` = ?, `fecha_anula` = ?, `concepto_anula` = ? 
             WHERE `id_pto_$tipo` = ?";
@@ -37,6 +45,7 @@ try {
             if ($sql->rowCount() > 0) {
                 Logs::guardaLog("UPDATE `ctt_adquisiciones` SET `id_cdp` = NULL WHERE `id_cdp` = $id");
             }
+            NominaFlujo::reversarCdp($cmd, $id);
         }
         if ($tipo == 'crp') {
             $sql = "SELECT
@@ -74,6 +83,7 @@ try {
                     Logs::guardaLog("UPDATE `ctb_doc` SET `estado` = $estado WHERE `id_crp` = $id");
                 }
             }
+            NominaFlujo::reversarCrp($cmd, $id);
         }
         $cmd->commit();
         echo 'ok';
@@ -81,11 +91,11 @@ try {
         if ($cmd->inTransaction()) {
             $cmd->rollBack();
         }
-        echo $sql->errorInfo()[2];
+        echo $sql->errorInfo()[2] ?: 'No se actualizó el documento.';
     }
-} catch (PDOException $e) {
-    if (isset($cmd) && $cmd->inTransaction()) {
+} catch (Throwable $e) {
+    if (isset($cmd) && $cmd instanceof PDO && $cmd->inTransaction()) {
         $cmd->rollBack();
     }
-    echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getCode();
+    echo ($e instanceof PDOException && $e->getCode() == 2002) ? 'Sin Conexión a Mysql (Error: 2002)' : $e->getMessage();
 }

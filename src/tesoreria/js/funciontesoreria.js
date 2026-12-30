@@ -1902,12 +1902,50 @@ const calcularCopagos2 = (postData) => {
 	CargaArqueoCajaTes($('#id_ctb_doc').val(), 0);
 };
 
+const SincronizarCheckAllArqueos = () => {
+	const chkAll = document.getElementById('chkAllArqueos');
+	if (!chkAll) return;
+	let $checks;
+	if ($.fn.DataTable.isDataTable('#tableArqueos')) {
+		const dt = $('#tableArqueos').DataTable();
+		$checks = $(dt.rows({ search: 'applied' }).nodes()).find('input[name^="arqueo"]:not(:disabled)');
+	} else {
+		$checks = $('input[name^="arqueo"]:not(:disabled)');
+	}
+	const total = $checks.length;
+	const marcados = $checks.filter(':checked').length;
+	chkAll.checked = total > 0 && marcados === total;
+	chkAll.indeterminate = marcados > 0 && marcados < total;
+};
+
+const ToggleCheckAllArqueos = (checkAll) => {
+	const isChecked = checkAll.checked;
+	if ($.fn.DataTable.isDataTable('#tableArqueos')) {
+		const dt = $('#tableArqueos').DataTable();
+		// Selecciona o deselecciona solo los registros filtrados, incluyendo páginas ocultas
+		$(dt.rows({ search: 'applied' }).nodes())
+			.find('input[name^="arqueo"]:not(:disabled)')
+			.prop('checked', isChecked);
+	} else {
+		$('input[name^="arqueo"]:not(:disabled)').prop('checked', isChecked);
+	}
+	SumarArqueos();
+};
+
 const SumarArqueos = () => {
 	let total = 0;
-	$('input[name^="arqueo"]:checked').each(function () {
-		total += parseFloat($(this).val()) || 0;
-	});
-	$('#valor_fact').val(total);
+	if ($.fn.DataTable.isDataTable('#tableArqueos')) {
+		const dt = $('#tableArqueos').DataTable();
+		$(dt.rows().nodes()).find('input[name^="arqueo"]:checked').each(function () {
+			total += parseFloat($(this).val()) || 0;
+		});
+	} else {
+		$('input[name^="arqueo"]:checked').each(function () {
+			total += parseFloat($(this).val()) || 0;
+		});
+	}
+	$('#valor_fact').val(Math.round(total * 100) / 100);
+	SincronizarCheckAllArqueos();
 };
 // validar diferencia de arqueo a consignación
 let validarDiferencia = () => {
@@ -1939,12 +1977,20 @@ function GuardaMvtoDetalle(id, op, boton) {
 		$('#valor_fact').addClass('is-invalid');
 		$('#valor_fact').focus();
 		mjeError('El valor facturado no puede ser cero');
-	} else if (Number($('#valor_arq').val()) <= 0) {
+	} else if (Number($('#valor_arq').val()) < 0) {
 		$('#valor_arq').addClass('is-invalid');
 		$('#valor_arq').focus();
 		mjeError('El valor del arqueo debe ser mayor a cero');
 	} else {
-		var data = $('#formAddFacturador').serialize() + '&id=' + id + '&op=' + op;
+		var data;
+		if ($.fn.DataTable.isDataTable('#tableArqueos')) {
+			const dt = $('#tableArqueos').DataTable();
+			const formBase = $('#formAddFacturador').find(':input').not('#tableArqueos :input').serialize();
+			const arqueosChecked = $(dt.rows().nodes()).find('input[name^="arqueo"]:checked').serialize();
+			data = formBase + (arqueosChecked ? (formBase ? '&' : '') + arqueosChecked : '') + '&id=' + id + '&op=' + op;
+		} else {
+			data = $('#formAddFacturador').serialize() + '&id=' + id + '&op=' + op;
+		}
 		mostrarOverlay();
 		$.ajax({
 			type: 'POST',
@@ -2130,7 +2176,7 @@ var GuardaFormaPago = function (boton) {
 		$('#documento').addClass('is-invalid');
 		$('#documento').focus();
 		mjeError('Debe digitar un número de documento');
-	} else if (Number($('#valor_pag').val()) <= 0) {
+	} else if (Number($('#valor_pag').val()) < 0) {
 		$('#valor_pag').addClass('is-invalid');
 		$('#valor_pag').focus();
 		mjeError('El valor debe ser mayor a cero');
@@ -3145,6 +3191,9 @@ const cargarReporteTesoreria = (id) => {
 		.then((response) => response.text())
 		.then((response) => {
 			areaReporte.innerHTML = response;
+			if (id == 5) {
+				inicializarFiltrosRelacionPagos();
+			}
 		})
 		.catch((error) => {
 			console.log("Error:");
@@ -3227,15 +3276,111 @@ const generarInfPorTercero = (boton) => {
 	});
 };
 
+const vincularAwesompleteFiltro = (inputElement, endpoint, idTargetSelector, incluirCedula = false, tipoTargetSelector = null) => {
+	if (!inputElement || typeof inicializarAwesomplete !== 'function') return;
+
+	inicializarAwesomplete(inputElement, endpoint, idTargetSelector, incluirCedula, tipoTargetSelector);
+
+	const limpiarTargets = () => {
+		const idTarget = idTargetSelector ? document.querySelector(idTargetSelector) : null;
+		const tipoTarget = tipoTargetSelector ? document.querySelector(tipoTargetSelector) : null;
+		if (idTarget) idTarget.value = '';
+		if (tipoTarget) tipoTarget.value = '';
+	};
+
+	inputElement.addEventListener('awesomplete-selectcomplete', (event) => {
+		inputElement.dataset.selectedLabel = event.text ? event.text.label : inputElement.value;
+		inputElement.classList.remove('is-invalid');
+	});
+
+	inputElement.addEventListener('input', () => {
+		inputElement.classList.remove('is-invalid');
+		if (inputElement.value.trim() === '' || inputElement.value !== (inputElement.dataset.selectedLabel || '')) {
+			limpiarTargets();
+		}
+	});
+};
+
+const inicializarFiltrosRelacionPagos = () => {
+	const host = ValueInput('host');
+	const inputTercero = document.getElementById('buscaTercero');
+	const inputRubro = document.getElementById('buscaRubro');
+
+	vincularAwesompleteFiltro(
+		inputTercero,
+		host + '/src/common/php/controladores/consultaTercero.php',
+		'#id_tercero',
+		true
+	);
+
+	if (inputRubro) {
+		vincularAwesompleteFiltro(
+			inputRubro,
+			host + '/src/common/php/controladores/consultaRubro.php',
+			inputRubro.getAttribute('data-target') || '#id_rubro',
+			false,
+			inputRubro.getAttribute('data-tipo-target') || '#tipo_rubro'
+		);
+	}
+};
+
+const limpiarFiltroRelacionPagos = (tipo) => {
+	const config = tipo === 'tercero'
+		? { inputId: 'buscaTercero', hiddenIds: ['id_tercero'] }
+		: { inputId: 'buscaRubro', hiddenIds: ['id_rubro', 'tipo_rubro'] };
+
+	const input = document.getElementById(config.inputId);
+	if (input) {
+		input.value = '';
+		input.dataset.selectedLabel = '';
+		input.classList.remove('is-invalid');
+		input.focus();
+	}
+	config.hiddenIds.forEach((hiddenId) => {
+		const hidden = document.getElementById(hiddenId);
+		if (hidden) hidden.value = '';
+	});
+};
+
+const obtenerFiltrosRelacionPagos = () => {
+	LimpiaInvalid();
+	const inputTercero = document.getElementById('buscaTercero');
+	const inputRubro = document.getElementById('buscaRubro');
+	const idTercero = document.getElementById('id_tercero')?.value.trim() || '';
+	const idRubro = document.getElementById('id_rubro')?.value.trim() || '';
+
+	if (inputTercero && inputTercero.value.trim() !== '' && idTercero === '') {
+		inputTercero.classList.add('is-invalid');
+		inputTercero.focus();
+		mjeAlert('Filtro incompleto', 'Seleccione un tercero de la lista de autocompletar o limpie el campo.');
+		return null;
+	}
+
+	if (inputRubro && inputRubro.value.trim() !== '' && idRubro === '') {
+		inputRubro.classList.add('is-invalid');
+		inputRubro.focus();
+		mjeAlert('Filtro incompleto', 'Seleccione un rubro de la lista de autocompletar o limpie el campo.');
+		return null;
+	}
+
+	return {
+		fec_ini: document.getElementById('fecha_ini')?.value || '',
+		fec_fin: document.getElementById('fecha_fin')?.value || '',
+		pto: document.getElementById('pto')?.checked ? 1 : 0,
+		egr_man: document.getElementById('egr_man')?.checked ? 1 : 0,
+		desc_det: document.getElementById('desc_det')?.checked ? 1 : 0,
+		id_tercero: idTercero,
+		id_rubro: idRubro
+	};
+};
+
 const generarRelacionPagos = (boton) => {
-	let fec_ini = fecha_ini.value;
-	let fec_fin = fecha_fin.value;
-	let pto = document.getElementById("pto").checked ? 1 : 0;
-	let egr_man = document.getElementById("egr_man").checked ? 1 : 0;
-	let desc_det = document.getElementById("desc_det").checked ? 1 : 0;
+	const params = obtenerFiltrosRelacionPagos();
+	if (!params) return;
+
 	let url = ValueInput('host') + "/src/tesoreria/php/informes/relacion_pagos.php";
 	mostrarOverlay();
-	$.post(url, { fec_ini: fec_ini, fec_fin: fec_fin, pto: pto, egr_man: egr_man, desc_det: desc_det }, function (he) {
+	$.post(url, params, function (he) {
 		$("#areaImprimir").html(he);
 		ocultarOverlay();
 	});

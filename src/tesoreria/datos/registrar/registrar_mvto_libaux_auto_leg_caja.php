@@ -47,7 +47,7 @@ try {
                 ON (tes_caja_rubros.id_rubro_gasto = pto_cargue.id_cargue)
             INNER JOIN tb_terceros
                 ON (ctb_doc.id_tercero = tb_terceros.id_tercero_api)
-            WHERE ctb_doc.fecha BETWEEN ? AND ?
+            WHERE ctb_doc.estado = 2 AND DATE_FORMAT(ctb_doc.fecha, '%Y-%m-%d') BETWEEN ? AND ?
               AND tes_caja_rubros.id_caja_const = ?
             GROUP BY
                 tes_caja_rubros.id_caja_const,

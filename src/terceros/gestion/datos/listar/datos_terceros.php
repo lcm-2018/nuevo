@@ -110,8 +110,14 @@ if (!empty($id_t)) {
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
     curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
     $result = curl_exec($ch);
-    curl_close($ch);
+    if (PHP_VERSION_ID < 80000) {
+        curl_close($ch);
+    }
+    unset($ch);
     $terceros = is_string($result) && $result !== '' ? json_decode($result, true) : [];
+    if (!is_array($terceros)) {
+        $terceros = [];
+    }
     foreach ($terEmpr as $t) {
         $idter = $t['nit_tercero'];
         $key = array_search($idter, array_column($terceros, 'cc_nit'));

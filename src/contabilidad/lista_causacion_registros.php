@@ -120,6 +120,7 @@ $fecha = isset($listado[0]) ? date('Y-m-d', strtotime($listado[0]['fecha'])) : d
 if ($id_r == 3) {
     try {
         $cmd = \Config\Clases\Conexion::getConexion();
+        $filtroPtoCtb = ($_SESSION['pto'] == '1') ? " AND `nom_nomina_pto_ctb_tes`.`crp` IS NOT NULL" : "";
         $sql = "SELECT
                     `nom_nomina_pto_ctb_tes`.`id`
                     , `nom_nomina_pto_ctb_tes`.`id_nomina`
@@ -134,7 +135,7 @@ if ($id_r == 3) {
                     `nom_nomina_pto_ctb_tes`
                     INNER JOIN `nom_nominas` 
                         ON (`nom_nomina_pto_ctb_tes`.`id_nomina` = `nom_nominas`.`id_nomina`)
-                WHERE (`nom_nominas`.`estado` = 3) AND`nom_nomina_pto_ctb_tes`.`tipo` <> 'PL'
+                WHERE (`nom_nominas`.`estado` = 3) AND `nom_nomina_pto_ctb_tes`.`tipo` <> 'PL' AND `nom_nomina_pto_ctb_tes`.`cnom` IS NULL{$filtroPtoCtb}
                 UNION 
                 SELECT
                     `nom_nomina_pto_ctb_tes`.`id`
@@ -150,7 +151,7 @@ if ($id_r == 3) {
                     `nom_nomina_pto_ctb_tes`
                     INNER JOIN `nom_nominas` 
                         ON (`nom_nomina_pto_ctb_tes`.`id_nomina` = `nom_nominas`.`id_nomina`)
-                WHERE (`nom_nominas`.`planilla` = 3 AND `nom_nomina_pto_ctb_tes`.`tipo` = 'PL')";
+                WHERE (`nom_nominas`.`planilla` = 3 AND `nom_nomina_pto_ctb_tes`.`tipo` = 'PL' AND `nom_nomina_pto_ctb_tes`.`cnom` IS NULL{$filtroPtoCtb})";
         $rs = $cmd->query($sql);
         $nominas = $rs->fetchAll();
         $rs->closeCursor();
@@ -181,7 +182,8 @@ if ($id_r == 3) {
                             `pto_crp_detalle`
                         WHERE `id_pto_crp` IN ($rp) GROUP BY `id_pto_crp`) AS `t1`
                     INNER JOIN `pto_crp`
-                        ON(`pto_crp`.`id_pto_crp` = `t1`.`id_pto_crp`)";
+                        ON(`pto_crp`.`id_pto_crp` = `t1`.`id_pto_crp`)
+                    WHERE `pto_crp`.`estado` > 0";
             $rs = $cmd->query($sql);
             $valores = $rs->fetchAll();
             $rs->closeCursor();

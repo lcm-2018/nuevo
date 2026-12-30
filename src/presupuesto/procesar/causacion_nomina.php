@@ -301,6 +301,15 @@ $cmd = \Config\Clases\Conexion::getConexion();
 
 try {
     $cmd->beginTransaction();
+
+    $stmtEst = $cmd->prepare("SELECT `estado` FROM `nom_nominas` WHERE `id_nomina` = ? FOR UPDATE");
+    $stmtEst->execute([$idNomina]);
+    $estNom = $stmtEst->fetchColumn();
+    $stmtEst->closeCursor();
+    if ((int)$estNom !== 2) {
+        throw new Exception('La nómina ya fue procesada en presupuesto o no se encuentra en estado definitivo (estado 2).');
+    }
+
     $sql = "INSERT INTO `pto_cdp` (`id_pto`, `id_manu`, `fecha`, `objeto`, `id_user_reg`, `fecha_reg`, `estado`) 
             VALUES (?, ?, ?, ?, ?, ?, ?)";
     $sql = $cmd->prepare($sql);

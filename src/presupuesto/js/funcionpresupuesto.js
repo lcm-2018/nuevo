@@ -63,25 +63,8 @@
         });
     };
     $('#areaReporte').on('click', '#btnExcelEntrada', function () {
-        // Obtener todo el contenido del área de impresión (encabezado + tabla de datos)
         let contenido = $('#areaImprimir').html();
-        if (!contenido || !contenido.trim().length) {
-            mjeError('No hay datos para exportar. Consulte primero el informe.');
-            return;
-        }
-
-        // Generar el archivo Excel directamente en el navegador usando Blob
-        // Esto evita el límite de post_max_size de PHP con tablas grandes
-        let htmlCompleto = '\uFEFF<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>' + contenido + '</body></html>';
-        let blob = new Blob([htmlCompleto], { type: 'application/vnd.ms-excel;charset=utf-8' });
-        let url = URL.createObjectURL(blob);
-        let a = document.createElement('a');
-        a.href = url;
-        a.download = 'reporte_excel.xls';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        exportarHtmlAXlsx(contenido, 'reporte_presupuesto.xlsx', 'Presupuesto');
     });
     $('#areaReporte').on('click', '#btnPlanoEntrada', function () {
         let tableHtml = $('#areaImprimir').html();
@@ -1337,23 +1320,17 @@
         let search = $("#tableEjecPresupuesto_filter input").length ? $("#tableEjecPresupuesto_filter input").val() : '';
         let anulados = $('#verAnulados').is(':checked') ? 1 : 0;
 
-        let form = $('<form>', {
-            action: 'informes/informe_ejecucion_cdp_xls.php',
-            method: 'POST'
-        }).append(
-            $('<input>', { type: 'hidden', name: 'id_ejec', value: id_pto }),
-            $('<input>', { type: 'hidden', name: 'id_manu', value: id_manu }),
-            $('<input>', { type: 'hidden', name: 'option', value: option }),
-            $('<input>', { type: 'hidden', name: 'fec_ini', value: fec_ini }),
-            $('<input>', { type: 'hidden', name: 'fec_fin', value: fec_fin }),
-            $('<input>', { type: 'hidden', name: 'objeto', value: objeto }),
-            $('<input>', { type: 'hidden', name: 'estado', value: estado }),
-            $('<input>', { type: 'hidden', name: 'search', value: search }),
-            $('<input>', { type: 'hidden', name: 'anulados', value: anulados })
-        );
-        $('body').append(form);
-        form.submit();
-        form.remove();
+        descargarExcelPost('informes/informe_ejecucion_cdp_xls.php', {
+            id_ejec: id_pto,
+            id_manu: id_manu,
+            option: option,
+            fec_ini: fec_ini,
+            fec_fin: fec_fin,
+            objeto: objeto,
+            estado: estado,
+            search: search,
+            anulados: anulados
+        });
     });
 
     $('.filtro').keypress(function (e) {
@@ -1393,26 +1370,20 @@
         let search = $("#tableEjecPresupuestoCrp_filter input").length ? $("#tableEjecPresupuestoCrp_filter input").val() : '';
         let anulados = $('#verAnulados').is(':checked') ? 1 : 0;
 
-        let form = $('<form>', {
-            action: 'informes/informe_ejecucion_crp_xls.php',
-            method: 'POST'
-        }).append(
-            $('<input>', { type: 'hidden', name: 'id_ejec', value: id_pto }),
-            $('<input>', { type: 'hidden', name: 'id_manu', value: id_manu }),
-            $('<input>', { type: 'hidden', name: 'option', value: option }),
-            $('<input>', { type: 'hidden', name: 'id_manucdp', value: id_manucdp }),
-            $('<input>', { type: 'hidden', name: 'fec_ini', value: fec_ini }),
-            $('<input>', { type: 'hidden', name: 'fec_fin', value: fec_fin }),
-            $('<input>', { type: 'hidden', name: 'contrato', value: contrato }),
-            $('<input>', { type: 'hidden', name: 'ccnit', value: ccnit }),
-            $('<input>', { type: 'hidden', name: 'tercero', value: tercero }),
-            $('<input>', { type: 'hidden', name: 'estado', value: estado }),
-            $('<input>', { type: 'hidden', name: 'search', value: search }),
-            $('<input>', { type: 'hidden', name: 'anulados', value: anulados })
-        );
-        $('body').append(form);
-        form.submit();
-        form.remove();
+        descargarExcelPost('informes/informe_ejecucion_crp_xls.php', {
+            id_ejec: id_pto,
+            id_manu: id_manu,
+            option: option,
+            id_manucdp: id_manucdp,
+            fec_ini: fec_ini,
+            fec_fin: fec_fin,
+            contrato: contrato,
+            ccnit: ccnit,
+            tercero: tercero,
+            estado: estado,
+            search: search,
+            anulados: anulados
+        });
     });
 
     $('.filtrocrp').keypress(function (e) {

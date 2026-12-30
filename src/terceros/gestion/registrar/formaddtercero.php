@@ -36,15 +36,15 @@ try {
         }
         if (is_array($validaConfig)) {
             $valida_tercero = [
-                isset($validaConfig[0]) ? (int)$validaConfig[0] : 1,
-                isset($validaConfig[1]) ? (int)$validaConfig[1] : 1,
-                isset($validaConfig[2]) ? (int)$validaConfig[2] : 1,
-                isset($validaConfig[3]) ? (int)$validaConfig[3] : 1,
+                isset($validaConfig[0]) ? (int) $validaConfig[0] : 1,
+                isset($validaConfig[1]) ? (int) $validaConfig[1] : 1,
+                isset($validaConfig[2]) ? (int) $validaConfig[2] : 1,
+                isset($validaConfig[3]) ? (int) $validaConfig[3] : 1,
             ];
         }
     }
     if (isset($ownerConfig['direccion_tercero']) && $ownerConfig['direccion_tercero'] !== '') {
-        $dirTercero = (int)$ownerConfig['direccion_tercero'];
+        $dirTercero = (int) $ownerConfig['direccion_tercero'];
     }
 } catch (Exception $e) {
     $valida_tercero = [1, 1, 1, 1];
@@ -52,8 +52,8 @@ try {
 }
 
 $valDireccion = $valida_tercero[0];
-$valCorreo    = $valida_tercero[1];
-$valContacto  = $valida_tercero[2];
+$valCorreo = $valida_tercero[1];
+$valContacto = $valida_tercero[2];
 $valActividad = $valida_tercero[3];
 
 try {
@@ -136,7 +136,8 @@ try {
                     </div>
                     <div class="shadow">
                         <form id="formNuevoTercero">
-                            <input type="hidden" id="valida_tercero" value='<?php echo json_encode($valida_tercero); ?>'>
+                            <input type="hidden" id="valida_tercero"
+                                value='<?php echo json_encode($valida_tercero); ?>'>
                             <input type="hidden" id="valida_direccion" value="<?php echo $valDireccion; ?>">
                             <input type="hidden" id="direccion_tercero" value="<?php echo $dirTercero; ?>">
                             <input type="hidden" id="valida_correo" value="<?php echo $valCorreo; ?>">
@@ -257,7 +258,8 @@ try {
                                 <?php if ($dirTercero == 1) { ?>
                                     <div class="col-md-3 d-flex align-items-end">
                                         <div class="w-100">
-                                            <label for="txtDireccionPreview" class="small">Dirección<?= $valDireccion == 1 ? ' <span class="text-danger">*</span>' : '' ?></label>
+                                            <label for="txtDireccionPreview"
+                                                class="small">Dirección<?= $valDireccion == 1 ? ' <span class="text-danger">*</span>' : '' ?></label>
                                             <div class="input-group input-group-sm">
                                                 <input type="text" class="form-control form-control-sm bg-light"
                                                     id="txtDireccionPreview" placeholder="Use el generador →" readonly>
@@ -272,20 +274,23 @@ try {
                                     </div>
                                 <?php } else { ?>
                                     <div class="col-md-3">
-                                        <label for="txtDireccion" class="small">Dirección<?= $valDireccion == 1 ? ' <span class="text-danger">*</span>' : '' ?></label>
-                                        <input type="text" class="form-control form-control-sm bg-input"
-                                            id="txtDireccion" name="txtDireccion" placeholder="Residencial">
+                                        <label for="txtDireccion"
+                                            class="small">Dirección<?= $valDireccion == 1 ? ' <span class="text-danger">*</span>' : '' ?></label>
+                                        <input type="text" class="form-control form-control-sm bg-input" id="txtDireccion"
+                                            name="txtDireccion" placeholder="Residencial">
                                     </div>
                                 <?php } ?>
                             </div>
                             <div class="row px-4 mb-3">
                                 <div class="col-md-3">
-                                    <label for="mailEmp" class="small">Correo<?= $valCorreo == 1 ? ' <span class="text-danger">*</span>' : '' ?></label>
+                                    <label for="mailEmp"
+                                        class="small">Correo<?= $valCorreo == 1 ? ' <span class="text-danger">*</span>' : '' ?></label>
                                     <input type="email" class="form-control form-control-sm bg-input" id="mailEmp"
                                         name="mailEmp" placeholder="Correo electrónico">
                                 </div>
                                 <div class="col-md-2">
-                                    <label for="txtTelEmp" class="small">Contacto<?= $valContacto == 1 ? ' <span class="text-danger">*</span>' : '' ?></label>
+                                    <label for="txtTelEmp"
+                                        class="small">Contacto<?= $valContacto == 1 ? ' <span class="text-danger">*</span>' : '' ?></label>
                                     <input type="text" class="form-control form-control-sm bg-input" id="txtTelEmp"
                                         name="txtTelEmp" placeholder="Teléfono/celular">
                                 </div>
@@ -331,12 +336,25 @@ try {
                                         ?>
                                     </select>
                                 </div>
-                                <div class="col-md-12 mt-2">
-                                    <label for="buscarActvEconoMulti" class="small">Actividades Económicas (Puede seleccionar varias)<?= $valActividad == 1 ? ' <span class="text-danger">*</span>' : '' ?></label>
-                                    <input type="text" class="form-control form-control-sm bg-input" id="buscarActvEconoMulti" placeholder="Buscar y seleccionar actividad económica...">
-                                    <div id="contenedorActividades" class="mt-2 d-flex flex-wrap gap-1"></div>
+                                    <div class="col-md-3 mt-2">
+                                        <label for="slcRolTercero" class="small">Rol</label>
+                                        <select id="slcRolTercero" name="slcRolTercero"
+                                            class="form-select form-select-sm bg-input" aria-label="Rol">
+                                            <option selected value="0">Ninguno</option>
+                                            <option value="1">Fabricantes o Importadores</option>
+                                            <option value="2">Distribuidor o mayorista</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-9 mt-2">
+                                        <label for="buscarActvEconoMulti" class="small">Actividades Económicas (Puede
+                                            seleccionar
+                                            varias)<?= $valActividad == 1 ? ' <span class="text-danger">*</span>' : '' ?></label>
+                                        <input type="text" class="form-control form-control-sm bg-input"
+                                            id="buscarActvEconoMulti"
+                                            placeholder="Buscar y seleccionar actividad económica...">
+                                        <div id="contenedorActividades" class="mt-2 d-flex flex-wrap gap-1"></div>
+                                    </div>
                                 </div>
-                            </div>
                         </form>
                         <div class="text-end p-3">
                             <button class="btn btn-primary btn-sm" id="btnNewTercero">Registrar</button>
@@ -384,278 +402,289 @@ try {
 </div>
 
 <?php if ($dirTercero == 1) { ?>
-<!-- Modal Generador de Direcciones DIAN -->
-<div class="modal fade" id="modalGeneradorDireccion" tabindex="-1" aria-labelledby="lblGeneradorDir" aria-hidden="true"
-    data-bs-backdrop="false" data-bs-keyboard="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content shadow-lg border-0">
-            <div class="modal-header py-2 text-white" style="background-color: #16a085;">
-                <h6 class="modal-title mb-0" id="lblGeneradorDir">
-                    <i class="fa-solid fa-location-dot me-2"></i>Generador de Dirección — Formato DIAN
-                </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                    aria-label="Cerrar"></button>
-            </div>
-            <div class="modal-body p-3">
-                <!-- Selector de Tipo de Dirección: Urbana vs Rural -->
-                <div class="d-flex justify-content-center mb-3">
-                    <div class="btn-group btn-group-sm w-100" role="group" id="grpTipoDireccion" style="max-width: 480px;">
-                        <input type="radio" class="btn-check" name="rdoTipoDir" id="rdoDirUrbana" value="urbana" checked autocomplete="off">
-                        <label class="btn btn-outline-success fw-bold py-1" for="rdoDirUrbana">
-                            <i class="fa-solid fa-city me-1"></i> Urbana (Vía, Cruce y Placa)
-                        </label>
-
-                        <input type="radio" class="btn-check" name="rdoTipoDir" id="rdoDirRural" value="rural" autocomplete="off">
-                        <label class="btn btn-outline-success fw-bold py-1" for="rdoDirRural">
-                            <i class="fa-solid fa-tree me-1"></i> Rural / Especial (Vereda, Corregimiento...)
-                        </label>
-                    </div>
+    <!-- Modal Generador de Direcciones DIAN -->
+    <div class="modal fade" id="modalGeneradorDireccion" tabindex="-1" aria-labelledby="lblGeneradorDir" aria-hidden="true"
+        data-bs-backdrop="false" data-bs-keyboard="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content shadow-lg border-0">
+                <div class="modal-header py-2 text-white" style="background-color: #16a085;">
+                    <h6 class="modal-title mb-0" id="lblGeneradorDir">
+                        <i class="fa-solid fa-location-dot me-2"></i>Generador de Dirección — Formato DIAN
+                    </h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Cerrar"></button>
                 </div>
-                <style>
-                    #grpTipoDireccion .btn-check:checked + label {
-                        background-color: #16a085 !important;
-                        border-color: #16a085 !important;
-                        color: #ffffff !important;
-                    }
-                    #grpTipoDireccion label {
-                        border-color: #16a085 !important;
-                        color: #16a085;
-                    }
-                    #grpTipoDireccion label:hover {
-                        background-color: #e8f8f5;
-                        color: #16a085;
-                    }
-                </style>
+                <div class="modal-body p-3">
+                    <!-- Selector de Tipo de Dirección: Urbana vs Rural -->
+                    <div class="d-flex justify-content-center mb-3">
+                        <div class="btn-group btn-group-sm w-100" role="group" id="grpTipoDireccion"
+                            style="max-width: 480px;">
+                            <input type="radio" class="btn-check" name="rdoTipoDir" id="rdoDirUrbana" value="urbana" checked
+                                autocomplete="off">
+                            <label class="btn btn-outline-success fw-bold py-1" for="rdoDirUrbana">
+                                <i class="fa-solid fa-city me-1"></i> Urbana (Vía, Cruce y Placa)
+                            </label>
 
-                <!-- Vista previa de la dirección -->
-                <div class="alert py-2 mb-3 border"
-                    style="background-color: #e8f8f5; border-color: #16a085 !important;">
-                    <div class="d-flex align-items-center">
-                        <i class="fa-solid fa-eye me-2" style="color: #16a085;"></i>
-                        <small class="text-muted me-2">Vista previa:</small>
-                        <strong id="txtVistaPrevia" class="flex-grow-1"
-                            style="color: #16a085; font-size: 0.95rem; letter-spacing: 0.5px;">
-                            —
-                        </strong>
+                            <input type="radio" class="btn-check" name="rdoTipoDir" id="rdoDirRural" value="rural"
+                                autocomplete="off">
+                            <label class="btn btn-outline-success fw-bold py-1" for="rdoDirRural">
+                                <i class="fa-solid fa-tree me-1"></i> Rural / Especial (Vereda, Corregimiento...)
+                            </label>
+                        </div>
                     </div>
-                </div>
+                    <style>
+                        #grpTipoDireccion .btn-check:checked+label {
+                            background-color: #16a085 !important;
+                            border-color: #16a085 !important;
+                            color: #ffffff !important;
+                        }
 
-                <!-- Sección Urbana -->
-                <div id="secDirUrbana">
-                    <!-- Vía Principal -->
-                    <div class="card mb-3 border-0 shadow-sm">
+                        #grpTipoDireccion label {
+                            border-color: #16a085 !important;
+                            color: #16a085;
+                        }
+
+                        #grpTipoDireccion label:hover {
+                            background-color: #e8f8f5;
+                            color: #16a085;
+                        }
+                    </style>
+
+                    <!-- Vista previa de la dirección -->
+                    <div class="alert py-2 mb-3 border"
+                        style="background-color: #e8f8f5; border-color: #16a085 !important;">
+                        <div class="d-flex align-items-center">
+                            <i class="fa-solid fa-eye me-2" style="color: #16a085;"></i>
+                            <small class="text-muted me-2">Vista previa:</small>
+                            <strong id="txtVistaPrevia" class="flex-grow-1"
+                                style="color: #16a085; font-size: 0.95rem; letter-spacing: 0.5px;">
+                                —
+                            </strong>
+                        </div>
+                    </div>
+
+                    <!-- Sección Urbana -->
+                    <div id="secDirUrbana">
+                        <!-- Vía Principal -->
+                        <div class="card mb-3 border-0 shadow-sm">
+                            <div class="card-header py-1 px-3 small fw-bold text-white" style="background-color: #1abc9c;">
+                                <i class="fa-solid fa-road me-1"></i> Vía Principal
+                            </div>
+                            <div class="card-body py-2 px-3">
+                                <div class="row g-2">
+                                    <div class="col-md-3">
+                                        <label class="form-label small mb-0">Tipo de vía <span
+                                                class="text-danger">*</span></label>
+                                        <select id="slcTipoVia" class="form-select form-select-sm bg-input">
+                                            <?php echo Combos::getNomenclaturaDian(); ?>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label small mb-0">Número <span
+                                                class="text-danger">*</span></label>
+                                        <input type="text" id="txtNumVia" class="form-control form-control-sm bg-input"
+                                            placeholder="Ej: 45" maxlength="5">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label small mb-0">Letra</label>
+                                        <select id="slcLetraVia" class="form-select form-select-sm bg-input">
+                                            <option value="">--</option>
+                                            <option value="A">A</option>
+                                            <option value="B">B</option>
+                                            <option value="C">C</option>
+                                            <option value="D">D</option>
+                                            <option value="E">E</option>
+                                            <option value="F">F</option>
+                                            <option value="G">G</option>
+                                            <option value="H">H</option>
+                                            <option value="I">I</option>
+                                            <option value="J">J</option>
+                                            <option value="K">K</option>
+                                            <option value="L">L</option>
+                                            <option value="M">M</option>
+                                            <option value="N">N</option>
+                                            <option value="P">P</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label small mb-0">BIS</label>
+                                        <select id="slcBisVia" class="form-select form-select-sm bg-input">
+                                            <option value="">No</option>
+                                            <option value="BIS">BIS</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small mb-0">Cuadrante</label>
+                                        <select id="slcCuadranteVia" class="form-select form-select-sm bg-input">
+                                            <option value="">--</option>
+                                            <option value="SUR">SUR</option>
+                                            <option value="NORTE">NORTE</option>
+                                            <option value="ESTE">ESTE</option>
+                                            <option value="OESTE">OESTE</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Vía Secundaria / Placa -->
+                        <div class="card mb-3 border-0 shadow-sm">
+                            <div class="card-header py-1 px-3 small fw-bold text-white" style="background-color: #1abc9c;">
+                                <i class="fa-solid fa-hashtag me-1"></i> Número de cruce y Placa
+                            </div>
+                            <div class="card-body py-2 px-3">
+                                <div class="row g-2">
+                                    <div class="col-md-2">
+                                        <label class="form-label small mb-0">Número <span
+                                                class="text-danger">*</span></label>
+                                        <input type="text" id="txtNumCruce" class="form-control form-control-sm bg-input"
+                                            placeholder="Ej: 20" maxlength="5">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label small mb-0">Letra</label>
+                                        <select id="slcLetraCruce" class="form-select form-select-sm bg-input">
+                                            <option value="">--</option>
+                                            <option value="A">A</option>
+                                            <option value="B">B</option>
+                                            <option value="C">C</option>
+                                            <option value="D">D</option>
+                                            <option value="E">E</option>
+                                            <option value="F">F</option>
+                                            <option value="G">G</option>
+                                            <option value="H">H</option>
+                                            <option value="I">I</option>
+                                            <option value="J">J</option>
+                                            <option value="K">K</option>
+                                            <option value="L">L</option>
+                                            <option value="M">M</option>
+                                            <option value="N">N</option>
+                                            <option value="P">P</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-1 d-flex align-items-end justify-content-center pb-1">
+                                        <span class="fw-bold text-muted" style="font-size: 1.2rem;">-</span>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label small mb-0">Placa <span
+                                                class="text-danger">*</span></label>
+                                        <input type="text" id="txtPlaca" class="form-control form-control-sm bg-input"
+                                            placeholder="Ej: 15" maxlength="5">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label small mb-0">Cuadrante</label>
+                                        <select id="slcCuadrantePlaca" class="form-select form-select-sm bg-input">
+                                            <option value="">--</option>
+                                            <option value="SUR">SUR</option>
+                                            <option value="NORTE">NORTE</option>
+                                            <option value="ESTE">ESTE</option>
+                                            <option value="OESTE">OESTE</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sección Rural / Especial -->
+                    <div id="secDirRural" class="card mb-3 border-0 shadow-sm" style="display: none;">
                         <div class="card-header py-1 px-3 small fw-bold text-white" style="background-color: #1abc9c;">
-                            <i class="fa-solid fa-road me-1"></i> Vía Principal
+                            <i class="fa-solid fa-tree me-1"></i> Ubicación Rural o Especial
                         </div>
                         <div class="card-body py-2 px-3">
                             <div class="row g-2">
-                                <div class="col-md-3">
-                                    <label class="form-label small mb-0">Tipo de vía <span
+                                <div class="col-md-4">
+                                    <label class="form-label small mb-0">Tipo de nomenclatura <span
                                             class="text-danger">*</span></label>
-                                    <select id="slcTipoVia" class="form-select form-select-sm bg-input">
+                                    <select id="slcTipoRural" class="form-select form-select-sm bg-input">
+                                        <?php echo Combos::getNomenclaturaDian('VRD'); ?>
+                                    </select>
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label small mb-0">Nombre de la vereda, corregimiento, etc. <span
+                                            class="text-danger">*</span></label>
+                                    <input type="text" id="txtNombreRural" class="form-control form-control-sm bg-input"
+                                        placeholder="Ej: La Esmeralda, El Placer, San Isidro, Km 14 Vía al Mar..."
+                                        maxlength="100">
+                                </div>
+                            </div>
+                            <div class="form-text small text-muted mt-2">
+                                <i class="fa-solid fa-circle-info me-1"></i>Para direcciones rurales ingrese el tipo de
+                                nomenclatura y el nombre del lugar. Si requiere indicar lote, casa o manzana, use los
+                                complementos abajo.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Complementos -->
+                    <div class="card mb-2 border-0 shadow-sm">
+                        <div class="card-header py-1 px-3 small fw-bold text-white d-flex align-items-center justify-content-between"
+                            style="background-color: #1abc9c;">
+                            <span><i class="fa-solid fa-building me-1"></i> Complementos (opcional)</span>
+                            <button type="button" class="btn btn-sm py-0 px-2 text-white border-white"
+                                id="btnAgregarComplemento2" style="font-size: 0.75rem;" title="Agregar segundo complemento">
+                                <i class="fa-solid fa-plus me-1"></i>Agregar
+                            </button>
+                        </div>
+                        <div class="card-body py-2 px-3">
+                            <!-- Complemento 1 -->
+                            <div class="row g-2 mb-2" id="divComplemento1">
+                                <div class="col-md-4">
+                                    <label class="form-label small mb-0">Tipo</label>
+                                    <select id="slcTipoCompl1" class="form-select form-select-sm bg-input">
                                         <?php echo Combos::getNomenclaturaDian(); ?>
                                     </select>
                                 </div>
-                                <div class="col-md-2">
-                                    <label class="form-label small mb-0">Número <span class="text-danger">*</span></label>
-                                    <input type="text" id="txtNumVia" class="form-control form-control-sm bg-input"
-                                        placeholder="Ej: 45" maxlength="5">
+                                <div class="col-md-3">
+                                    <label class="form-label small mb-0">Valor / Número</label>
+                                    <input type="text" id="txtValCompl1" class="form-control form-control-sm bg-input"
+                                        placeholder="Ej: 301" maxlength="20">
                                 </div>
-                                <div class="col-md-2">
-                                    <label class="form-label small mb-0">Letra</label>
-                                    <select id="slcLetraVia" class="form-select form-select-sm bg-input">
-                                        <option value="">--</option>
-                                        <option value="A">A</option>
-                                        <option value="B">B</option>
-                                        <option value="C">C</option>
-                                        <option value="D">D</option>
-                                        <option value="E">E</option>
-                                        <option value="F">F</option>
-                                        <option value="G">G</option>
-                                        <option value="H">H</option>
-                                        <option value="I">I</option>
-                                        <option value="J">J</option>
-                                        <option value="K">K</option>
-                                        <option value="L">L</option>
-                                        <option value="M">M</option>
-                                        <option value="N">N</option>
-                                        <option value="P">P</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label small mb-0">BIS</label>
-                                    <select id="slcBisVia" class="form-select form-select-sm bg-input">
-                                        <option value="">No</option>
-                                        <option value="BIS">BIS</option>
+                            </div>
+                            <!-- Complemento 2 (oculto por defecto) -->
+                            <div class="row g-2" id="divComplemento2" style="display: none;">
+                                <div class="col-md-4">
+                                    <label class="form-label small mb-0">Tipo</label>
+                                    <select id="slcTipoCompl2" class="form-select form-select-sm bg-input">
+                                        <?php echo Combos::getNomenclaturaDian(); ?>
                                     </select>
                                 </div>
                                 <div class="col-md-3">
-                                    <label class="form-label small mb-0">Cuadrante</label>
-                                    <select id="slcCuadranteVia" class="form-select form-select-sm bg-input">
-                                        <option value="">--</option>
-                                        <option value="SUR">SUR</option>
-                                        <option value="NORTE">NORTE</option>
-                                        <option value="ESTE">ESTE</option>
-                                        <option value="OESTE">OESTE</option>
-                                    </select>
+                                    <label class="form-label small mb-0">Valor / Número</label>
+                                    <input type="text" id="txtValCompl2" class="form-control form-control-sm bg-input"
+                                        placeholder="Ej: A" maxlength="20">
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="button" class="btn btn-outline-danger btn-sm" id="btnQuitarComplemento2"
+                                        title="Quitar complemento">
+                                        <i class="fa-solid fa-times"></i>
+                                    </button>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Vía Secundaria / Placa -->
-                    <div class="card mb-3 border-0 shadow-sm">
-                        <div class="card-header py-1 px-3 small fw-bold text-white" style="background-color: #1abc9c;">
-                            <i class="fa-solid fa-hashtag me-1"></i> Número de cruce y Placa
-                        </div>
-                        <div class="card-body py-2 px-3">
-                            <div class="row g-2">
-                                <div class="col-md-2">
-                                    <label class="form-label small mb-0">Número <span class="text-danger">*</span></label>
-                                    <input type="text" id="txtNumCruce" class="form-control form-control-sm bg-input"
-                                        placeholder="Ej: 20" maxlength="5">
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label small mb-0">Letra</label>
-                                    <select id="slcLetraCruce" class="form-select form-select-sm bg-input">
-                                        <option value="">--</option>
-                                        <option value="A">A</option>
-                                        <option value="B">B</option>
-                                        <option value="C">C</option>
-                                        <option value="D">D</option>
-                                        <option value="E">E</option>
-                                        <option value="F">F</option>
-                                        <option value="G">G</option>
-                                        <option value="H">H</option>
-                                        <option value="I">I</option>
-                                        <option value="J">J</option>
-                                        <option value="K">K</option>
-                                        <option value="L">L</option>
-                                        <option value="M">M</option>
-                                        <option value="N">N</option>
-                                        <option value="P">P</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-1 d-flex align-items-end justify-content-center pb-1">
-                                    <span class="fw-bold text-muted" style="font-size: 1.2rem;">-</span>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label small mb-0">Placa <span class="text-danger">*</span></label>
-                                    <input type="text" id="txtPlaca" class="form-control form-control-sm bg-input"
-                                        placeholder="Ej: 15" maxlength="5">
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label small mb-0">Cuadrante</label>
-                                    <select id="slcCuadrantePlaca" class="form-select form-select-sm bg-input">
-                                        <option value="">--</option>
-                                        <option value="SUR">SUR</option>
-                                        <option value="NORTE">NORTE</option>
-                                        <option value="ESTE">ESTE</option>
-                                        <option value="OESTE">OESTE</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
+                    <!-- Referencia adicional (opcional) -->
+                    <div class="mb-0">
+                        <label class="form-label small mb-0">Información adicional (opcional)</label>
+                        <input type="text" id="txtInfoAdicionalDir" class="form-control form-control-sm bg-input"
+                            placeholder="Ej: Barrio, conjunto, nombre del edificio, cerca a..." maxlength="80">
                     </div>
                 </div>
-
-                <!-- Sección Rural / Especial -->
-                <div id="secDirRural" class="card mb-3 border-0 shadow-sm" style="display: none;">
-                    <div class="card-header py-1 px-3 small fw-bold text-white" style="background-color: #1abc9c;">
-                        <i class="fa-solid fa-tree me-1"></i> Ubicación Rural o Especial
-                    </div>
-                    <div class="card-body py-2 px-3">
-                        <div class="row g-2">
-                            <div class="col-md-4">
-                                <label class="form-label small mb-0">Tipo de nomenclatura <span
-                                        class="text-danger">*</span></label>
-                                <select id="slcTipoRural" class="form-select form-select-sm bg-input">
-                                    <?php echo Combos::getNomenclaturaDian('VRD'); ?>
-                                </select>
-                            </div>
-                            <div class="col-md-8">
-                                <label class="form-label small mb-0">Nombre de la vereda, corregimiento, etc. <span
-                                        class="text-danger">*</span></label>
-                                <input type="text" id="txtNombreRural" class="form-control form-control-sm bg-input"
-                                    placeholder="Ej: La Esmeralda, El Placer, San Isidro, Km 14 Vía al Mar..." maxlength="100">
-                            </div>
-                        </div>
-                        <div class="form-text small text-muted mt-2">
-                            <i class="fa-solid fa-circle-info me-1"></i>Para direcciones rurales ingrese el tipo de nomenclatura y el nombre del lugar. Si requiere indicar lote, casa o manzana, use los complementos abajo.
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Complementos -->
-                <div class="card mb-2 border-0 shadow-sm">
-                    <div class="card-header py-1 px-3 small fw-bold text-white d-flex align-items-center justify-content-between"
-                        style="background-color: #1abc9c;">
-                        <span><i class="fa-solid fa-building me-1"></i> Complementos (opcional)</span>
-                        <button type="button" class="btn btn-sm py-0 px-2 text-white border-white"
-                            id="btnAgregarComplemento2" style="font-size: 0.75rem;" title="Agregar segundo complemento">
-                            <i class="fa-solid fa-plus me-1"></i>Agregar
+                <div class="modal-footer py-2 d-flex justify-content-between align-items-center"
+                    style="background-color: #f8f9fa;">
+                    <small class="text-muted"><i class="fa-solid fa-circle-info me-1"></i>Los campos con <span
+                            class="text-danger">*</span> son obligatorios</small>
+                    <div>
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-sm text-white" id="btnAplicarDireccion"
+                            style="background-color: #16a085;">
+                            <i class="fa-solid fa-check me-1"></i>Aplicar Dirección
                         </button>
                     </div>
-                    <div class="card-body py-2 px-3">
-                        <!-- Complemento 1 -->
-                        <div class="row g-2 mb-2" id="divComplemento1">
-                            <div class="col-md-4">
-                                <label class="form-label small mb-0">Tipo</label>
-                                <select id="slcTipoCompl1" class="form-select form-select-sm bg-input">
-                                    <?php echo Combos::getNomenclaturaDian(); ?>
-                                </select>
-                            </div>
-                            <div class="col-md-3">
-                                <label class="form-label small mb-0">Valor / Número</label>
-                                <input type="text" id="txtValCompl1" class="form-control form-control-sm bg-input"
-                                    placeholder="Ej: 301" maxlength="20">
-                            </div>
-                        </div>
-                        <!-- Complemento 2 (oculto por defecto) -->
-                        <div class="row g-2" id="divComplemento2" style="display: none;">
-                            <div class="col-md-4">
-                                <label class="form-label small mb-0">Tipo</label>
-                                <select id="slcTipoCompl2" class="form-select form-select-sm bg-input">
-                                    <?php echo Combos::getNomenclaturaDian(); ?>
-                                </select>
-                            </div>
-                            <div class="col-md-3">
-                                <label class="form-label small mb-0">Valor / Número</label>
-                                <input type="text" id="txtValCompl2" class="form-control form-control-sm bg-input"
-                                    placeholder="Ej: A" maxlength="20">
-                            </div>
-                            <div class="col-md-2 d-flex align-items-end">
-                                <button type="button" class="btn btn-outline-danger btn-sm" id="btnQuitarComplemento2"
-                                    title="Quitar complemento">
-                                    <i class="fa-solid fa-times"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Referencia adicional (opcional) -->
-                <div class="mb-0">
-                    <label class="form-label small mb-0">Información adicional (opcional)</label>
-                    <input type="text" id="txtInfoAdicionalDir" class="form-control form-control-sm bg-input"
-                        placeholder="Ej: Barrio, conjunto, nombre del edificio, cerca a..." maxlength="80">
-                </div>
-            </div>
-            <div class="modal-footer py-2 d-flex justify-content-between align-items-center"
-                style="background-color: #f8f9fa;">
-                <small class="text-muted"><i class="fa-solid fa-circle-info me-1"></i>Los campos con <span
-                        class="text-danger">*</span> son obligatorios</small>
-                <div>
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-sm text-white" id="btnAplicarDireccion"
-                        style="background-color: #16a085;">
-                        <i class="fa-solid fa-check me-1"></i>Aplicar Dirección
-                    </button>
                 </div>
             </div>
         </div>
     </div>
-</div>
 <?php } ?>
 
 <script>
@@ -940,10 +969,10 @@ try {
                         modalPadre._focustrap.activate();
                     }
                 }
-                
+
                 // Asegurar que el modal padre siga teniendo backdrop visible
                 // Usamos setTimeout para esperar que terminen las transiciones de Bootstrap
-                setTimeout(function() {
+                setTimeout(function () {
                     var $backdrop = $('.modal-backdrop');
                     if ($backdrop.length === 0) {
                         $('<div class="modal-backdrop fade show"></div>').appendTo('body');

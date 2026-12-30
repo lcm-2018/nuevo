@@ -93,10 +93,10 @@ $fecha = date('Y-m-d', strtotime($datos['fecha']));
 
 switch ($datos['codigo']) {
     case 'ADI':
+    case 'RED':
         $campo1 = 'Ingreso';
         $campo2 = 'Gasto';
         break;
-    case 'RED':
         $campo1 = 'Crédito';
         $campo2 = 'Contracrédito';
         break;

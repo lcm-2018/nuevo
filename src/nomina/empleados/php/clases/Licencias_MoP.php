@@ -138,7 +138,7 @@ class Licencias_MoP
     public function getRegistro($id)
     {
         $sql = "SELECT
-                    `id_licmp`,`fec_inicio`,`fec_fin`,`tipo`,`dias_inactivo`,`dias_habiles`
+                    `id_licmp`,`fec_inicio`,`fec_fin`,`tipo`,`dias_inactivo`,`dias_habiles`,`ignora_cotizacion`
                 FROM `nom_licenciasmp`
                 WHERE `id_licmp` = ?";
         $stmt = $this->conexion->prepare($sql);
@@ -155,6 +155,7 @@ class Licencias_MoP
                 'tipo' => '',
                 'dias_inactivo' => 0,
                 'dias_habiles' => 0,
+                'ignora_cotizacion' => 0,
             ];
         }
         return $registro;
@@ -219,6 +220,7 @@ class Licencias_MoP
                     , `nom_licenciasmp`.`fec_fin`
                     , `nom_licenciasmp`.`dias_inactivo`
                     , `nom_licenciasmp`.`dias_habiles`
+                    , `nom_licenciasmp`.`ignora_cotizacion`
                     , IFNULL(`liquidado`.`dias_liqs`,0) AS `liq`
                     , IFNULL(`calendario`.`dias`,0) AS `dias`
                     , `contrato`.`fec_inicio` AS `fec_inicio_contrato`
@@ -288,6 +290,7 @@ class Licencias_MoP
     public function getFormulario($id)
     {
         $registro = $this->getRegistro($id);
+        $checkedIgnora = !empty($registro['ignora_cotizacion']) && (int)$registro['ignora_cotizacion'] === 1 ? 'checked' : '';
         $html =
             <<<HTML
                 <div class="shadow text-center rounded">
@@ -315,6 +318,14 @@ class Licencias_MoP
                                 <div class="col-md-6">
                                     <label for="datFecFin" class="small text-muted">Termina</label>
                                     <input type="date" class="form-control form-control-sm bg-input" id="datFecFin" name="datFecFin" value="{$registro['fec_fin']}" onchange="DiasInactivo()">
+                                </div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-12 d-flex justify-content-start">
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" id="chkIgnoraCotizacion" name="chkIgnoraCotizacion" value="1" {$checkedIgnora}>
+                                        <label class="form-check-label small text-muted" for="chkIgnoraCotizacion">Ignorar días cotizados (pagar al 100%)</label>
+                                    </div>
                                 </div>
                             </div>
                         </form>
@@ -366,12 +377,13 @@ class Licencias_MoP
         $empleado = new Empleados();
         $empleado = $empleado->getEmpleados($array['id_empleado']);
         $tipo = $empleado['genero'] == 'F' ? '1' : '0';
+        $ignoraCotizacion = !empty($array['chkIgnoraCotizacion']) ? 1 : 0;
 
         try {
             $this->conexion->beginTransaction();
             $sql = "INSERT INTO `nom_licenciasmp`
-                        (`id_empleado`,`fec_inicio`,`fec_fin`,`tipo`,`dias_inactivo`,`dias_habiles`,`fec_reg`)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)";
+                        (`id_empleado`,`fec_inicio`,`fec_fin`,`tipo`,`dias_inactivo`,`dias_habiles`,`ignora_cotizacion`,`fec_reg`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
             $stmt = $this->conexion->prepare($sql);
             $stmt->bindValue(1, $array['id_empleado'], PDO::PARAM_INT);
             $stmt->bindValue(2, $array['datFecInicia'], PDO::PARAM_STR);
@@ -379,13 +391,14 @@ class Licencias_MoP
             $stmt->bindValue(4, $tipo, PDO::PARAM_INT);
             $stmt->bindValue(5, $array['diasInactivo'], PDO::PARAM_INT);
             $stmt->bindValue(6, $array['diasHabiles'], PDO::PARAM_INT);
-            $stmt->bindValue(7, Sesion::Hoy(), PDO::PARAM_STR);
+            $stmt->bindValue(7, $ignoraCotizacion, PDO::PARAM_INT);
+            $stmt->bindValue(8, Sesion::Hoy(), PDO::PARAM_STR);
 
             $stmt->execute();
             $id = $this->conexion->lastInsertId();
             if ($id > 0) {
                 $hoy = Sesion::Hoy();
-                Logs::guardaLog("INSERT INTO `nom_licenciasmp` (`id_empleado`,`fec_inicio`,`fec_fin`,`tipo`,`dias_inactivo`,`dias_habiles`,`fec_reg`) VALUES ({$array['id_empleado']}, '{$array['datFecInicia']}', '{$array['datFecFin']}', $tipo, {$array['diasInactivo']}, {$array['diasHabiles']}, '$hoy')");
+                Logs::guardaLog("INSERT INTO `nom_licenciasmp` (`id_empleado`,`fec_inicio`,`fec_fin`,`tipo`,`dias_inactivo`,`dias_habiles`,`ignora_cotizacion`,`fec_reg`) VALUES ({$array['id_empleado']}, '{$array['datFecInicia']}', '{$array['datFecFin']}', $tipo, {$array['diasInactivo']}, {$array['diasHabiles']}, $ignoraCotizacion, '$hoy')");
                 $array['novedad'] = $id;
                 $array['tipo'] = 3;
                 $Novedad = new Novedades($this->conexion);
@@ -449,20 +462,22 @@ class Licencias_MoP
      */
     public function editRegistro($array)
     {
+        $ignoraCotizacion = !empty($array['chkIgnoraCotizacion']) ? 1 : 0;
         try {
             $this->conexion->beginTransaction();
             $sql = "UPDATE `nom_licenciasmp`
-                        SET `fec_inicio` = ?, `fec_fin` = ?, `dias_inactivo` = ?, `dias_habiles` = ?
+                        SET `fec_inicio` = ?, `fec_fin` = ?, `dias_inactivo` = ?, `dias_habiles` = ?, `ignora_cotizacion` = ?
                     WHERE `id_licmp` = ?";
             $stmt = $this->conexion->prepare($sql);
             $stmt->bindValue(1, $array['datFecInicia'], PDO::PARAM_STR);
             $stmt->bindValue(2, $array['datFecFin'], PDO::PARAM_STR);
             $stmt->bindValue(3, $array['diasInactivo'], PDO::PARAM_INT);
             $stmt->bindValue(4, $array['diasHabiles'], PDO::PARAM_INT);
-            $stmt->bindValue(5, $array['id'], PDO::PARAM_INT);
+            $stmt->bindValue(5, $ignoraCotizacion, PDO::PARAM_INT);
+            $stmt->bindValue(6, $array['id'], PDO::PARAM_INT);
 
             if ($stmt->execute() && $stmt->rowCount() > 0) {
-                Logs::guardaLog("UPDATE `nom_licenciasmp` SET `fec_inicio` = '{$array['datFecInicia']}', `fec_fin` = '{$array['datFecFin']}', `dias_inactivo` = {$array['diasInactivo']}, `dias_habiles` = {$array['diasHabiles']} WHERE `id_licmp` = {$array['id']}");
+                Logs::guardaLog("UPDATE `nom_licenciasmp` SET `fec_inicio` = '{$array['datFecInicia']}', `fec_fin` = '{$array['datFecFin']}', `dias_inactivo` = {$array['diasInactivo']}, `dias_habiles` = {$array['diasHabiles']}, `ignora_cotizacion` = $ignoraCotizacion WHERE `id_licmp` = {$array['id']}");
                 $consulta = "UPDATE `nom_licenciasmp` SET `fec_act` = ? WHERE `id_licmp` = ?";
                 $stmt2 = $this->conexion->prepare($consulta);
                 $hoy = Sesion::Hoy();

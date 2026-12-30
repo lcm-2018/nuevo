@@ -40,10 +40,50 @@ function indexarDetallesCrpNomina($detalles)
     $indexados = [];
 
     foreach ($detalles as $detalle) {
-        $indexados[(int) $detalle['id_rubro']][(int) $detalle['id_tercero_api']] = (int) $detalle['id_pto_crp_det'];
+        $indexados[(int) $detalle['id_rubro']][(int) $detalle['id_tercero_api']][] = [
+            'id' => (int) $detalle['id_pto_crp_det'],
+            'saldo' => isset($detalle['valor']) ? (float) $detalle['valor'] : 0.0,
+        ];
     }
 
     return $indexados;
+}
+
+function resolverDetalleCrpNomina(&$idsDetalleIndexados, $rubro, $idTerceroApi, $valor)
+{
+    $rubroKey = (int) $rubro;
+    $terceroKey = (int) $idTerceroApi;
+    if (empty($idsDetalleIndexados[$rubroKey][$terceroKey])) {
+        return NULL;
+    }
+
+    $lista = &$idsDetalleIndexados[$rubroKey][$terceroKey];
+    $valorFloat = (float) $valor;
+
+    foreach ($lista as &$item) {
+        if ($item['saldo'] > 0 && abs($item['saldo'] - $valorFloat) < 0.01) {
+            $item['saldo'] -= $valorFloat;
+            return $item['id'];
+        }
+    }
+    unset($item);
+
+    foreach ($lista as &$item) {
+        if ($item['saldo'] >= $valorFloat - 0.01 && $item['saldo'] > 0) {
+            $item['saldo'] -= $valorFloat;
+            return $item['id'];
+        }
+    }
+    unset($item);
+
+    $mejorIdx = 0;
+    foreach ($lista as $idx => $item) {
+        if ($item['saldo'] > $lista[$mejorIdx]['saldo']) {
+            $mejorIdx = $idx;
+        }
+    }
+    $lista[$mejorIdx]['saldo'] -= $valorFloat;
+    return $lista[$mejorIdx]['id'];
 }
 
 function calcularValorRubroNomina($detalleEmpleado, $fields)
@@ -342,11 +382,13 @@ if ($_SESSION['pto'] == 1 && !empty($crp)) {
                     `pto_crp_detalle`.`id_pto_crp_det`
                     , `pto_cdp_detalle`.`id_rubro`
                     , `pto_crp_detalle`.`id_tercero_api`
+                    , (IFNULL(`pto_crp_detalle`.`valor`, 0) - IFNULL(`pto_crp_detalle`.`valor_liberado`, 0)) AS `valor`
                 FROM
                     `pto_crp_detalle`
                     INNER JOIN `pto_cdp_detalle` 
                         ON (`pto_crp_detalle`.`id_pto_cdp_det` = `pto_cdp_detalle`.`id_pto_cdp_det`)
-                WHERE (`pto_crp_detalle`.`id_pto_crp` = $crp)";
+                WHERE (`pto_crp_detalle`.`id_pto_crp` = $crp)
+                ORDER BY `pto_crp_detalle`.`id_pto_crp_det` ASC";
         $rs = $cmd->query($sql);
         if ($rs) {
             $ids_detalle = $rs->fetchAll();
@@ -488,7 +530,7 @@ try {
 
             if ($valor > 0 && $_SESSION['pto'] == 1) {
                 $rubro = resolverRubroNomina($dd, $tipo, $rubrosPorTipo, $rubrosPorTipoCcosto, $esPtoCaracter);
-                $id_det = $idsDetalleIndexados[$rubro][(int) $id_ter_api] ?? NULL;
+                $id_det = resolverDetalleCrpNomina($idsDetalleIndexados, $rubro, $id_ter_api, $valor);
             }
 
             // Calcular el valor según el tipo de rubro
@@ -520,7 +562,7 @@ try {
 
                 if ($_SESSION['pto'] == 1) {
                     $rubro = $otroDevengado['rubro'];
-                    $id_det = $idsDetalleIndexados[$rubro][(int) $id_ter_api] ?? NULL;
+                    $id_det = $valor > 0 ? resolverDetalleCrpNomina($idsDetalleIndexados, $rubro, $id_ter_api, $valor) : NULL;
 
                     if ($valor > 0 && $rubro <= 0) {
                         throw new Exception(

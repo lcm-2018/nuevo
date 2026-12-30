@@ -11,6 +11,7 @@ use PDOException;
 use Src\Common\Php\Clases\Combos;
 use DateTime;
 use Exception;
+use Src\Common\Php\Clases\NominaFlujo;
 use Src\Common\Php\Clases\Valores;
 use Src\Usuarios\Login\Php\Clases\Usuario;
 
@@ -590,12 +591,101 @@ class Nomina
         return $row && isset($row['id_vigencia']) ? intval($row['id_vigencia']) : 0;
     }
 
+    /**
+     * Reabre una nómina a estado 1 (PENDIENTE) para el administrador del sistema (rol = 1)
+     * sin restringir por documentos previos en Presupuesto, Contabilidad o Tesorería.
+     */
+    private function reabrirNominaAdmin(int $id_nomina): string
+    {
+        if ($id_nomina <= 0) {
+            return 'ID de nómina no válido.';
+        }
+
+        $inTxPropia = !$this->conexion->inTransaction();
+        if ($inTxPropia) {
+            $this->conexion->beginTransaction();
+        }
+
+        try {
+            $stmt = $this->conexion->prepare("SELECT `estado`, `planilla` FROM `nom_nominas` WHERE `id_nomina` = ? LIMIT 1");
+            $stmt->execute([$id_nomina]);
+            $nomina = $stmt->fetch(PDO::FETCH_ASSOC);
+            $stmt->closeCursor();
+
+            if (empty($nomina)) {
+                if ($inTxPropia && $this->conexion->inTransaction()) {
+                    $this->conexion->rollBack();
+                }
+                return 'No se encontró la nómina especificada.';
+            }
+
+            $estadoActual = (int)$nomina['estado'];
+            $planillaActual = (int)$nomina['planilla'];
+            if ($estadoActual === 0) {
+                if ($inTxPropia && $this->conexion->inTransaction()) {
+                    $this->conexion->rollBack();
+                }
+                return 'No se puede abrir una nómina anulada.';
+            }
+            if ($estadoActual === 1 && $planillaActual === 1) {
+                if ($inTxPropia && $this->conexion->inTransaction()) {
+                    $this->conexion->rollBack();
+                }
+                return 'La nómina ya se encuentra abierta.';
+            }
+
+            $stmtDelRel = $this->conexion->prepare("DELETE FROM `nom_nomina_pto_ctb_tes` WHERE `id_nomina` = ?");
+            $stmtDelRel->execute([$id_nomina]);
+            if ($stmtDelRel->rowCount() > 0) {
+                Logs::guardaLog("DELETE FROM `nom_nomina_pto_ctb_tes` WHERE `id_nomina` = {$id_nomina}");
+            }
+            $stmtDelRel->closeCursor();
+
+            $stmtDelCdp = $this->conexion->prepare("DELETE FROM `nom_cdp_empleados` WHERE `id_nomina` = ?");
+            $stmtDelCdp->execute([$id_nomina]);
+            if ($stmtDelCdp->rowCount() > 0) {
+                Logs::guardaLog("DELETE FROM `nom_cdp_empleados` WHERE `id_nomina` = {$id_nomina}");
+            }
+            $stmtDelCdp->closeCursor();
+
+            $hoy = Sesion::Hoy();
+            $idUser = intval(Sesion::IdUser());
+            $stmtUpd = $this->conexion->prepare(
+                "UPDATE `nom_nominas`
+                 SET `estado` = 1, `planilla` = 1, `fec_act` = ?, `id_user_act` = ?
+                 WHERE `id_nomina` = ?"
+            );
+            $stmtUpd->execute([$hoy, $idUser, $id_nomina]);
+            $stmtUpd->closeCursor();
+            Logs::guardaLog("UPDATE `nom_nominas` SET `estado` = 1, `planilla` = 1, `fec_act` = '{$hoy}', `id_user_act` = {$idUser} WHERE `id_nomina` = {$id_nomina}");
+
+            if ($inTxPropia) {
+                $this->conexion->commit();
+            }
+            return 'si';
+        } catch (\Throwable $e) {
+            if ($inTxPropia && $this->conexion->inTransaction()) {
+                $this->conexion->rollBack();
+            }
+            return 'Error SQL: ' . $e->getMessage();
+        }
+    }
+
     public function cambiaEstado($id_nomina, $estado)
     {
-        if ($estado == 2 && $_SESSION['pto'] != 1) {
+        $ptoActivo = isset($_SESSION['pto']) && $_SESSION['pto'] == 1;
+        if (intval($estado) === 1) {
+            if (intval(Sesion::Rol()) === 1) {
+                return $this->reabrirNominaAdmin(intval($id_nomina));
+            }
+            return NominaFlujo::reabrirNomina($this->conexion, intval($id_nomina), intval(Sesion::IdUser()), Sesion::Hoy(), $ptoActivo);
+        }
+        if ($estado == 2 && !$ptoActivo) {
             $estado = 3;
             $regNom = self::getRegistro($id_nomina);
             $tipo = $regNom['tipo'] ?? '';
+            $stmtDelPto = $this->conexion->prepare("DELETE FROM `nom_nomina_pto_ctb_tes` WHERE `id_nomina` = ?");
+            $stmtDelPto->execute([$id_nomina]);
             $sqlInsertPto = "INSERT INTO `nom_nomina_pto_ctb_tes` (`id_nomina`, `tipo`) VALUES (?, ?), (?, 'PL')";
             $stmtPto = $this->conexion->prepare($sqlInsertPto);
             $stmtPto->bindParam(1, $id_nomina, PDO::PARAM_INT);

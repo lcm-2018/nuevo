@@ -53,7 +53,7 @@ try {
                     , `pto_crp`.`id_manu` AS `registro`
                     , `ctb_doc`.`id_tercero`
                     , DATE_FORMAT(`ctb_doc`.`fecha`,'%Y-%m-%d') AS `fecha`
-                    , `pto_cop_detalle`.`valor`
+                    , (IFNULL(`pto_cop_detalle`.`valor`, 0) - IFNULL(`pto_cop_detalle`.`valor_liberado`, 0)) AS `valor`
                     , IFNULL(`pto_pag_detalle`.`valor_pago`,0) AS `valor_pagado`
                     , `ctt_contratos`.`num_contrato`
                 FROM

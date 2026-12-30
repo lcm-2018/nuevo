@@ -1,0 +1,66 @@
+
+.btn-sofia { background: #1a659d; border-color: #1a659d; color: #fff; }
+.btn-sofia:hover, .btn-sofia:focus { background: #16a085; border-color: #16a085; color: #fff; }
+
+.card > .card-header.bg-sofia, .modal-header.bg-sofia { background-color: #1a659d !important; }
+
+.cfg-descripcion { max-width: 680px; }
+
+.cfg-filtros { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; }
+
+.cfg-tarjeta { border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
+.cfg-tarjeta > .card-header { background: #fff; border-bottom: 1px solid #eef1f4; }
+
+.cfg-tabla { margin-bottom: 0 !important; }
+.cfg-tabla thead th { font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: #6b7280; background: #f8fafc; border-bottom: 1px solid #e5e7eb !important; white-space: nowrap; }
+.cfg-tabla tbody td { font-size: .84rem; color: #1f2937; vertical-align: middle; border-color: #f1f3f5; }
+.cfg-tabla tbody tr:hover td { background: #f8fbfd; }
+.cfg-tabla tbody tr:has([data-principal="1"]:not(:disabled)) { cursor: pointer; }
+
+.badge-codigo { font-family: monospace; font-size: .78rem; background: #e8f1f8; color: #1a659d; border-radius: 6px; padding: 3px 8px; }
+.cfg-estado { display: inline-flex; align-items: center; gap: 5px; font-size: .72rem; font-weight: 600; border-radius: 999px; padding: 2px 10px; border: 1px solid; }
+.cfg-estado.activo { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.cfg-estado.inactivo { background: #f3f4f6; color: #6b7280; border-color: #d1d5db; }
+.cfg-estado i { font-size: .45rem; }
+
+.cfg-conteo { display: inline-flex; align-items: center; gap: 5px; font-size: .75rem; background: #e8f6f0; color: #0f7a63; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.cfg-conteo i { font-size: .7rem; }
+.cfg-categoria { display: inline-block; font-size: .72rem; font-weight: 600; background: #eef2ff; color: #3730a3; border-radius: 6px; padding: 2px 8px; }
+.cfg-tag { font-family: monospace; font-size: .8rem; color: #3730a3; }
+.cfg-secundario { font-size: .74rem; color: #6b7280; }
+
+.cfg-auditoria { line-height: 1.2; }
+.cfg-auditoria .usuario { font-weight: 600; color: #374151; font-size: .8rem; }
+.cfg-auditoria .fecha { color: #9ca3af; font-size: .72rem; }
+
+.cfg-acciones .btn { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; }
+.cfg-acciones .btn-editar { color: #1a659d; background: #e8f1f8; border: 0; }
+.cfg-acciones .btn-editar:hover { background: #1a659d; color: #fff; }
+.cfg-acciones .btn-estado { background: transparent; border: 0; }
+
+.cfg-pie { margin-top: .4rem; }
+.cfg-pie .dataTables_info, .cfg-pie .dt-info { font-size: .78rem; color: #6b7280; padding-top: 0 !important; }
+.cfg-pie .dataTables_length, .cfg-pie .dt-length { font-size: .78rem; color: #6b7280; }
+.cfg-pie .dataTables_length select, .cfg-pie .dt-length select { width: auto; display: inline-block; font-size: .78rem; padding: 2px 26px 2px 8px; margin: 0 4px; border-radius: 6px; }
+.cfg-pie .pagination { margin: 0; }
+.cfg-pie .page-link { color: #1a659d; }
+.cfg-pie .page-link:hover { background-color: #e8f1f8; color: #1a659d; }
+.cfg-pie .page-item.active .page-link { background-color: #1a659d; border-color: #1a659d; color: #fff; }
+.cfg-pie .page-item.disabled .page-link { color: #9ca3af; background-color: #f3f4f6; }
+.cfg-pie .dt-length .select2-container, .cfg-pie .dataTables_length .select2-container { display: inline-block; margin: 0 4px; vertical-align: middle; }
+
+.cfg-modal .modal-header { background: #1a659d; color: #fff; }
+.cfg-modal .form-label { font-size: .8rem; font-weight: 600; color: #374151; }
+
+.swal2-html-container { white-space: pre-line; }
+.btn-outline-sofia { border-color: #1a659d; color: #1a659d; }
+.btn-outline-sofia:hover { background: #1a659d; color: #fff; }
+.zona-carga { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; border: 2px dashed #9ec5e0; border-radius: 10px; padding: 32px 12px; color: #1a659d; background: #f5f9fc; cursor: pointer; margin: 0; width: 100%; }
+.zona-carga:hover, .zona-carga.arrastrando { background: #e8f1f8; border-color: #1a659d; }
+.btn-accion { padding: 1px 7px; font-size: .72rem; line-height: 1.5; border-radius: 6px; }
+.cfg-filtros .d-flex > label { flex: 0 0 auto; white-space: nowrap; }
+.cfg-filtros .d-flex > .select2-container { flex: 1 1 0; min-width: 0; width: auto !important; }
+.cfg-filtros .d-flex > .form-select, .cfg-filtros .d-flex > .input-group { flex: 1 1 0; min-width: 0; }
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    .cfg-filtros .row > [class*="col-lg-"] { flex: 1 1 220px; width: auto; max-width: 100%; }
+}

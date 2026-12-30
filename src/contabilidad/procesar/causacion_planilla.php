@@ -382,11 +382,13 @@ if ($_SESSION['pto'] == 1 && !empty($crp)) {
                     `pto_crp_detalle`.`id_pto_crp_det`
                     , `pto_cdp_detalle`.`id_rubro`
                     , `pto_crp_detalle`.`id_tercero_api`
+                    , (IFNULL(`pto_crp_detalle`.`valor`, 0) - IFNULL(`pto_crp_detalle`.`valor_liberado`, 0)) AS `valor`
                 FROM
                     `pto_crp_detalle`
                     INNER JOIN `pto_cdp_detalle` 
                         ON (`pto_crp_detalle`.`id_pto_cdp_det` = `pto_cdp_detalle`.`id_pto_cdp_det`)
-                WHERE (`pto_crp_detalle`.`id_pto_crp` = $crp)";
+                WHERE (`pto_crp_detalle`.`id_pto_crp` = $crp)
+                ORDER BY `pto_crp_detalle`.`id_pto_crp_det` ASC";
         $rs = $cmd->query($sql);
         if ($rs) {
             $ids_detalle = $rs->fetchAll();
@@ -401,16 +403,29 @@ if ($_SESSION['pto'] == 1 && !empty($crp)) {
 }
 
 // Función para obtener ID de detalle
-function IdDetalle($ids_detalle, $rubro, $id_ter_api)
+function IdDetalle(&$ids_detalle, $rubro, $id_ter_api, $valor = null)
 {
-    $id_det = NULL;
-    foreach ($ids_detalle as $detalle) {
+    $fallback = NULL;
+    foreach ($ids_detalle as &$detalle) {
         if ($detalle['id_rubro'] == $rubro && $detalle['id_tercero_api'] == $id_ter_api) {
-            $id_det = $detalle['id_pto_crp_det'];
-            break;
+            if ($fallback === NULL) {
+                $fallback = $detalle['id_pto_crp_det'];
+            }
+            if (empty($detalle['usado']) && ($valor === null || abs((float)($detalle['valor'] ?? 0) - (float)$valor) < 0.01)) {
+                $detalle['usado'] = true;
+                return $detalle['id_pto_crp_det'];
+            }
         }
     }
-    return $id_det;
+    unset($detalle);
+    foreach ($ids_detalle as &$detalle) {
+        if ($detalle['id_rubro'] == $rubro && $detalle['id_tercero_api'] == $id_ter_api && empty($detalle['usado'])) {
+            $detalle['usado'] = true;
+            return $detalle['id_pto_crp_det'];
+        }
+    }
+    unset($detalle);
+    return $fallback;
 }
 
 // Iniciar transacción
@@ -472,7 +487,7 @@ try {
                 if ($key === 'caja') {
                     if (!empty($cajas_admin)) {
                         foreach ($cajas_admin as $id_tercero_caja => $valor_caja) {
-                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero_caja);
+                            $id_det = $valor_caja > 0 ? IdDetalle($ids_detalle, $rubro, $id_tercero_caja, $valor_caja) : NULL;
                             if ($id_det && $valor_caja > 0) {
                                 $valor = $valor_caja;
                                 $id_tercero = $id_tercero_caja;
@@ -489,7 +504,7 @@ try {
                         foreach ($admin[$key] as $id_entidad => $valor_seg) {
                             $id_tercero_seg = $idsTercero[$key][$id_entidad] ?? null;
                             if ($id_tercero_seg && $valor_seg > 0) {
-                                $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero_seg);
+                                $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero_seg, $valor_seg);
                                 if ($id_det) {
                                     $valor = $valor_seg;
                                     $id_tercero = $id_tercero_seg; // ← asignar el tercero correcto
@@ -505,7 +520,7 @@ try {
                     // Para parafiscales (icbf, sena) usar el tercero configurado
                     $valor = $valAdmin;
                     $id_tercero = $terceros_map[$key];
-                    $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero);
+                    $id_det = $valor > 0 ? IdDetalle($ids_detalle, $rubro, $id_tercero, $valor) : NULL;
                     if ($id_det && $valor > 0) {
                         $query->execute();
                         if (!($cmd->lastInsertId() > 0)) {
@@ -523,7 +538,7 @@ try {
                 if ($key === 'caja') {
                     if (!empty($cajas_oper)) {
                         foreach ($cajas_oper as $id_tercero_caja => $valor_caja) {
-                            $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero_caja);
+                            $id_det = $valor_caja > 0 ? IdDetalle($ids_detalle, $rubro, $id_tercero_caja, $valor_caja) : NULL;
                             if ($id_det && $valor_caja > 0) {
                                 $valor = $valor_caja;
                                 $id_tercero = $id_tercero_caja;
@@ -540,7 +555,7 @@ try {
                         foreach ($oper[$key] as $id_entidad => $valor_seg) {
                             $id_tercero_seg = $idsTercero[$key][$id_entidad] ?? null;
                             if ($id_tercero_seg && $valor_seg > 0) {
-                                $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero_seg);
+                                $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero_seg, $valor_seg);
                                 if ($id_det) {
                                     $valor = $valor_seg;
                                     $id_tercero = $id_tercero_seg; // ← asignar el tercero correcto
@@ -556,7 +571,7 @@ try {
                     // Para parafiscales (icbf, sena) usar el tercero configurado
                     $valor = $valOper;
                     $id_tercero = $terceros_map[$key];
-                    $id_det = IdDetalle($ids_detalle, $rubro, $id_tercero);
+                    $id_det = $valor > 0 ? IdDetalle($ids_detalle, $rubro, $id_tercero, $valor) : NULL;
                     if ($id_det && $valor > 0) {
                         $query->execute();
                         if (!($cmd->lastInsertId() > 0)) {
@@ -711,18 +726,25 @@ try {
     }
 
     // Actualizar relación nómina-CDP-CRP
-    $query = "UPDATE `nom_nomina_pto_ctb_tes` SET `cnom` = ? WHERE `id_nomina` = ? AND `tipo` = ? AND `crp` = ?";
-    $query = $cmd->prepare($query);
+    $queryStr = "UPDATE `nom_nomina_pto_ctb_tes` SET `cnom` = ? WHERE `id_nomina` = ? AND `tipo` = ?";
+    if ($_SESSION['pto'] == 1 && !empty($crp)) {
+        $queryStr .= " AND `crp` = ?";
+    }
+    $query = $cmd->prepare($queryStr);
     $query->bindParam(1, $id_doc_nom, PDO::PARAM_INT);
     $query->bindParam(2, $id_nomina, PDO::PARAM_INT);
     $query->bindParam(3, $tipo_nomina, PDO::PARAM_STR);
-    $query->bindParam(4, $crp, PDO::PARAM_INT);
-    $query->execute();
+    if ($_SESSION['pto'] == 1 && !empty($crp)) {
+        $query->bindParam(4, $crp, PDO::PARAM_INT);
+    }
+    if (!($query->execute())) {
+        throw new Exception($query->errorInfo()[2] ?: 'Error al actualizar nom_nomina_pto_ctb_tes');
+    }
 
     $cmd->commit();
     Logs::guardaLog("INSERT INTO `ctb_doc`(`id_vigencia`,`id_tipo_doc`,`id_manu`,`id_tercero`,`fecha`,`estado`) VALUES($id_vigencia,$cnom,$id_manu,$id_ter_api,'$fecha',2)");
     Logs::guardaLog("UPDATE `nom_nominas` SET `planilla` = 4 WHERE `id_nomina` = $id_nomina");
-    Logs::guardaLog("UPDATE `nom_nomina_pto_ctb_tes` SET `cnom` = $id_doc_nom WHERE `id_nomina` = $id_nomina AND `tipo` = '$tipo_nomina' AND `crp` = $crp");
+    Logs::guardaLog("UPDATE `nom_nomina_pto_ctb_tes` SET `cnom` = $id_doc_nom WHERE `id_nomina` = $id_nomina AND `tipo` = '$tipo_nomina'" . ($_SESSION['pto'] == 1 && !empty($crp) ? " AND `crp` = $crp" : ""));
     $cmd = null;
     echo 'ok';
 } catch (Exception $e) {

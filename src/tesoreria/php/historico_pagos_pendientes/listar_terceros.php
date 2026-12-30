@@ -137,18 +137,19 @@ try {
                     ctb_libaux.id_ctb_doc, tb_terceros.id_tercero_api
                 ) c
             LEFT JOIN 
-                (-- Consulta de Débito (tipo_doc = 4)
+                (-- Consulta de Débito (tipo_doc = 4 Pagos y tipo_doc = 1 NCON de reversión)
                 SELECT 
                     ctb_doc.id_ctb_doc_tipo3 AS id_ctb_doc_credito,
                     ctb_libaux.id_ctb_doc AS id_ctb_doc_debito,
                     tb_terceros.id_tercero_api,
                     DATE_FORMAT(ctb_doc.fecha, '%Y-%m-%d') AS fecha,
-                    SUM(ctb_libaux.debito) AS sumadebito
+                    SUM(CASE WHEN ctb_doc.id_tipo_doc = 4 OR ctb_libaux.ref = 1 THEN ctb_libaux.debito ELSE 0 END) AS sumadebito
                 FROM 
                     ctb_libaux
                     LEFT JOIN ctb_doc ON (ctb_libaux.id_ctb_doc = ctb_doc.id_ctb_doc)
                     INNER JOIN tb_terceros ON (ctb_libaux.id_tercero_api = tb_terceros.id_tercero_api)
-                WHERE ctb_doc.id_tipo_doc = 4
+                WHERE ctb_doc.id_tipo_doc IN (1, 4)
+                    AND ctb_doc.estado > 0
                     AND ctb_doc.id_ctb_doc_tipo3 IS NOT NULL
                     AND DATE_FORMAT(ctb_doc.fecha, '%Y-%m-%d') <= '$fecha'
                 GROUP BY 

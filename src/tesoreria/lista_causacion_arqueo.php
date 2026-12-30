@@ -196,9 +196,22 @@ $valor_pagar = 0;
         language: dataTable_es,
         "order": [
             [0, "desc"]
+        ],
+        columnDefs: [
+            { orderable: false, targets: 6 }
         ]
     });
     $('#tableArqueos').wrap('<div class="overflow" />');
+    if ($('#tableArqueos').length) {
+        $('#tableArqueos').on('draw.dt', function () {
+            if (typeof SincronizarCheckAllArqueos === 'function') {
+                SincronizarCheckAllArqueos();
+            }
+        });
+        if (typeof SincronizarCheckAllArqueos === 'function') {
+            SincronizarCheckAllArqueos();
+        }
+    }
 </script>
 <div class="px-0">
 
@@ -259,7 +272,15 @@ $valor_pagar = 0;
                                             <th class="bg-sofia">Descuento</th>
                                             <th class="bg-sofia">Anulado</th>
                                             <th class="bg-sofia">Neto</th>
-                                            <th class="bg-sofia">Acción</th>
+                                            <th class="bg-sofia text-center">
+                                                <div class="d-flex justify-content-center align-items-center gap-1">
+                                                    <input type="checkbox" id="chkAllArqueos"
+                                                        onchange="ToggleCheckAllArqueos(this)"
+                                                        title="Seleccionar o deseleccionar todos los registros filtrados (incluye páginas ocultas)"
+                                                        checked>
+                                                    <label for="chkAllArqueos" class="mb-0" style="cursor: pointer;">Todos</label>
+                                                </div>
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody>

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 session_start();
 if (!isset($_SESSION['user'])) {
     header('Location: ../../index.php');
@@ -135,7 +135,7 @@ try {
                             $fecha = $ce['fecha'];
 
                             if ($permisos->PermisosUsuario($opciones, 5601, 3) || $id_rol == 1) {
-                                $editar = '<button value="' . $id_doc . '" onclick="cargaRubrosPago(' . $id . ',this)" class="btn btn-outline-info btn-xs rounded-circle me-1 shadow" title="Causar"><span class="fas fa-chevron-circle-down"></span></a>';
+                                $editar = '<button value="' . $id_doc . '" onclick="cargaRubrosPago(' . $id . ',this)" class="btn btn-outline-info btn-xs rounded-circle me-1 shadow" title="Causar"><span class="fas fa-chevron-circle-down"></span></button>';
                                 $borrar = '<a value="' . $id_doc . '" onclick="eliminarFormaPago(' . $id_doc . ')" class="btn btn-outline-danger btn-xs rounded-circle me-1 shadow editar" title="Causar"><span class="fas fa-trash-alt"></span></a>';
                                 $acciones = '<button  class="btn btn-outline-pry btn-sm" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-haspopup="false" aria-expanded="false">
                             ...

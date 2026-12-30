@@ -58,6 +58,7 @@ try {
                     ON (`ctb_libaux`.`id_tercero_api` = `tb_terceros`.`id_tercero_api`)
             {$where}
             GROUP BY `ctb_doc`.`id_ctb_doc`
+            HAVING SUM(`ctb_libaux`.`debito`) > 0
             ORDER BY `ctb_doc`.`fecha` DESC";
 
     $rs = $cmd->prepare($sql);
@@ -374,7 +375,8 @@ try {
                         <th class="bg-sofia text-end">Valor</th>
                         <th class="bg-sofia text-center">
                             <div class="d-flex justify-content-center align-items-center gap-1">
-                                <input type="checkbox" id="chkAllArqueo" title="Seleccionar todos los registros filtrados">
+                                <input type="checkbox" id="chkAllArqueo"
+                                    title="Seleccionar todos los registros filtrados">
                                 <label for="chkAllArqueo" class="mb-0" style="cursor: pointer;">Todos</label>
                             </div>
                         </th>

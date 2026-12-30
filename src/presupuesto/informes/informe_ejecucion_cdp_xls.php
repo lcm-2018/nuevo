@@ -7,6 +7,9 @@ if (!isset($_SESSION['user'])) {
 }
 
 include '../../../config/autoloader.php';
+require_once dirname(__DIR__, 2) . '/common/php/clases/XlsxStreamWriter.php';
+
+use Src\Common\Php\Clases\XlsxStreamWriter;
 
 $cmd = \Config\Clases\Conexion::getConexion();
 $vigencia = $_SESSION['vigencia'] ?? date('Y');
@@ -155,158 +158,92 @@ try {
 }
 
 $date = new DateTime('now', new DateTimeZone('America/Bogota'));
-$filename = "EJECUCION_CDP_" . $date->format('Ymd_His') . ".xls";
+$filename = "EJECUCION_CDP_" . $date->format('Ymd_His') . ".xlsx";
+$cmd = null;
 
-header("Content-type: application/vnd.ms-excel; charset=utf-8");
-header("Content-Disposition: attachment; filename=\"$filename\"");
-header("Pragma: no-cache");
-header("Expires: 0");
+$xlsx = new XlsxStreamWriter('Ejecucion CDP');
+$xlsx->setColumnWidths([
+    0 => 14, // Número
+    1 => 13, // Fecha
+    2 => 55, // Objeto
+    3 => 18, // Valor CDP
+    4 => 18, // Valor Liberado
+    5 => 18, // Valor Registrado
+    6 => 18, // X Registrar
+    7 => 12, // Estado
+]);
 
-echo "\xEF\xBB\xBF";
-?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <title>Ejecución CDP</title>
-    <style>
-        .texto {
-            mso-number-format: "\@";
-            text-align: left;
-        }
-        .texto-center {
-            mso-number-format: "\@";
-            text-align: center;
-        }
-        .numero {
-            mso-number-format: "#,##0.00";
-            text-align: right;
-        }
-        .resaltar:nth-child(even) {
-            background-color: #F8F9FA;
-        }
-        .resaltar:nth-child(odd) {
-            background-color: #FFFFFF;
-        }
-        th {
-            background-color: #2E5B88;
-            color: #FFFFFF;
-            border: 1px solid #1C3B5E;
-            padding: 6px;
-            text-align: center;
-        }
-        td {
-            border: 1px solid #D9D9D9;
-            padding: 5px;
-        }
-    </style>
-</head>
-<body>
-    <table style="border-collapse: collapse; width: 100%;">
-        <thead>
-            <tr>
-                <th colspan="8" style="background-color: #FFFFFF; color: #000000; border: none; font-size: 13pt; text-align: center;">
-                    <?= mb_strtoupper($empresa['nombre']) ?>
-                </th>
-            </tr>
-            <tr>
-                <th colspan="8" style="background-color: #FFFFFF; color: #333333; border: none; font-size: 10pt; text-align: center;">
-                    NIT: <?= $empresa['nit'] . ($empresa['dig_ver'] !== '' ? '-' . $empresa['dig_ver'] : '') ?>
-                </th>
-            </tr>
-            <tr>
-                <th colspan="8" style="background-color: #FFFFFF; color: #000000; border: none; font-size: 11pt; font-weight: bold; text-align: center;">
-                    EJECUCIÓN <?= mb_strtoupper($nombrePto) ?> - DISPONIBILIDADES (CDP)
-                </th>
-            </tr>
-            <tr>
-                <th colspan="8" style="background-color: #FFFFFF; color: #555555; border: none; font-size: 9pt; text-align: center;">
-                    Vigencia: <?= $vigencia ?> | Fecha de reporte: <?= $date->format('Y-m-d H:i:s') ?>
-                </th>
-            </tr>
-            <?php if (!empty($filtros_aplicados)): ?>
-            <tr>
-                <th colspan="8" style="background-color: #FFFFFF; color: #198754; border: none; font-size: 9pt; text-align: center;">
-                    Filtros: <?= implode(' | ', $filtros_aplicados) ?>
-                </th>
-            </tr>
-            <?php endif; ?>
-            <tr>
-                <th colspan="8" style="background-color: #FFFFFF; border: none; height: 10px;"></th>
-            </tr>
-            <tr>
-                <th>Número</th>
-                <th>Fecha</th>
-                <th>Objeto</th>
-                <th>Valor CDP</th>
-                <th>Valor Liberado</th>
-                <th>Valor Registrado</th>
-                <th>X Registrar</th>
-                <th>Estado</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php
-            $total_cdp = 0;
-            $total_lib = 0;
-            $total_crp = 0;
-            $total_xreg = 0;
+$nitEmpresa = ($empresa['nit'] ?? '') . ($empresa['dig_ver'] !== '' ? '-' . $empresa['dig_ver'] : '');
+$tituloReporte = 'EJECUCIÓN ' . mb_strtoupper((string) $nombrePto) . ' - DISPONIBILIDADES (CDP)';
+$xlsx->addRow(['ENTIDAD', mb_strtoupper((string) ($empresa['nombre'] ?? ''))], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+$xlsx->addRow(['NIT', $nitEmpresa], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+$xlsx->addRow(['REPORTE', $tituloReporte], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+$xlsx->addRow(['VIGENCIA', (string) $vigencia], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+$xlsx->addRow(['FECHA REPORTE', $date->format('Y-m-d H:i:s')], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+if (!empty($filtros_aplicados)) {
+    $xlsx->addRow(['FILTROS', implode(' | ', array_map('html_entity_decode', $filtros_aplicados))], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+}
+$xlsx->addRow([]);
 
-            if (!empty($listappto)) {
-                foreach ($listappto as $lp) {
-                    $fecha = date('Y-m-d', strtotime($lp['fecha']));
-                    $val_cdp = floatval($lp['val_cdp']);
-                    $val_lib = floatval($lp['val_lib_cdp']);
-                    $val_crp = floatval($lp['val_crp']) - floatval($lp['val_lib_crp']);
-                    $val_cdp_neto = $val_cdp - $val_lib;
-                    $cxregistrar = $val_cdp_neto - $val_crp;
+$xlsx->addRow(['Número', 'Fecha', 'Objeto', 'Valor CDP', 'Valor Liberado', 'Valor Registrado', 'X Registrar', 'Estado'], XlsxStreamWriter::STYLE_HEADER);
 
-                    if ($lp['estado'] == 0) {
-                        $estado_nombre = 'Anulado';
-                        $cxregistrar = 0;
-                    } elseif ($lp['estado'] == 1) {
-                        $estado_nombre = 'Abierto';
-                    } elseif ($lp['estado'] == 2) {
-                        $estado_nombre = 'Cerrado';
-                    } else {
-                        $estado_nombre = '';
-                    }
+$total_cdp = 0.0;
+$total_lib = 0.0;
+$total_crp = 0.0;
+$total_xreg = 0.0;
 
-                    // Acumular totales de los que no están anulados
-                    if ($lp['estado'] != 0) {
-                        $total_cdp += $val_cdp;
-                        $total_lib += $val_lib;
-                        $total_crp += $val_crp;
-                        $total_xreg += $cxregistrar;
-                    }
-                    ?>
-                    <tr class="resaltar">
-                        <td class="texto-center"><?= $lp['id_manu'] ?></td>
-                        <td class="texto-center" style="white-space: nowrap;"><?= $fecha ?></td>
-                        <td class="texto"><?= htmlspecialchars($lp['objeto'] ?? '') ?></td>
-                        <td class="numero"><?= number_format($val_cdp, 2, '.', '') ?></td>
-                        <td class="numero"><?= number_format($val_lib, 2, '.', '') ?></td>
-                        <td class="numero"><?= number_format($val_crp, 2, '.', '') ?></td>
-                        <td class="numero"><?= number_format($cxregistrar, 2, '.', '') ?></td>
-                        <td class="texto-center"><?= $estado_nombre ?></td>
-                    </tr>
-                    <?php
-                }
-            } else {
-                echo '<tr><td colspan="8" style="text-align: center; padding: 15px;">No se encontraron registros con los filtros aplicados.</td></tr>';
-            }
-            ?>
-        </tbody>
-        <tfoot>
-            <tr style="background-color: #E2E3E5; font-weight: bold;">
-                <td colspan="3" style="text-align: right; padding: 6px;">TOTALES:</td>
-                <td class="numero"><?= number_format($total_cdp, 2, '.', '') ?></td>
-                <td class="numero"><?= number_format($total_lib, 2, '.', '') ?></td>
-                <td class="numero"><?= number_format($total_crp, 2, '.', '') ?></td>
-                <td class="numero"><?= number_format($total_xreg, 2, '.', '') ?></td>
-                <td></td>
-            </tr>
-        </tfoot>
-    </table>
-</body>
-</html>
+if (!empty($listappto)) {
+    foreach ($listappto as $lp) {
+        $fecha = date('Y-m-d', strtotime($lp['fecha']));
+        $val_cdp = floatval($lp['val_cdp']);
+        $val_lib = floatval($lp['val_lib_cdp']);
+        $val_crp = floatval($lp['val_crp']) - floatval($lp['val_lib_crp']);
+        $val_cdp_neto = $val_cdp - $val_lib;
+        $cxregistrar = $val_cdp_neto - $val_crp;
+
+        if ($lp['estado'] == 0) {
+            $estado_nombre = 'Anulado';
+            $cxregistrar = 0.0;
+        } elseif ($lp['estado'] == 1) {
+            $estado_nombre = 'Abierto';
+        } elseif ($lp['estado'] == 2) {
+            $estado_nombre = 'Cerrado';
+        } else {
+            $estado_nombre = '';
+        }
+
+        if ($lp['estado'] != 0) {
+            $total_cdp += $val_cdp;
+            $total_lib += $val_lib;
+            $total_crp += $val_crp;
+            $total_xreg += $cxregistrar;
+        }
+
+        $xlsx->addRow([
+            (string) ($lp['id_manu'] ?? ''),
+            (string) $fecha,
+            (string) ($lp['objeto'] ?? ''),
+            round($val_cdp, 2),
+            round($val_lib, 2),
+            round($val_crp, 2),
+            round($cxregistrar, 2),
+            (string) $estado_nombre,
+        ]);
+    }
+} else {
+    $xlsx->addRow(['No se encontraron registros con los filtros aplicados.']);
+}
+
+$xlsx->addRow([
+    '',
+    '',
+    'TOTALES:',
+    round($total_cdp, 2),
+    round($total_lib, 2),
+    round($total_crp, 2),
+    round($total_xreg, 2),
+    '',
+], XlsxStreamWriter::STYLE_BOLD);
+
+$xlsx->download($filename);
+exit();

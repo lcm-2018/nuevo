@@ -60,7 +60,19 @@ spl_autoload_register(function ($class) {
     $path = str_replace('\\', DIRECTORY_SEPARATOR, $class);
     $baseDir = dirname(__DIR__);
 
-    $file = $baseDir . DIRECTORY_SEPARATOR . $path . '.php';
+    $directorio = dirname($path);
+    $candidatos = [$baseDir . DIRECTORY_SEPARATOR . $path . '.php'];
+    if ($directorio !== '.') {
+        $candidatos[] = $baseDir . DIRECTORY_SEPARATOR . strtolower($directorio) . DIRECTORY_SEPARATOR . basename($path) . '.php';
+    }
+
+    $file = $candidatos[0];
+    foreach ($candidatos as $candidato) {
+        if (file_exists($candidato)) {
+            $file = $candidato;
+            break;
+        }
+    }
 
     if (file_exists($file)) {
         require_once $file;

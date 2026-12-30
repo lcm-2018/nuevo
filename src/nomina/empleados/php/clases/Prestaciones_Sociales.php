@@ -303,7 +303,7 @@ class Prestaciones_Sociales
                         if (isset($uSalarioRA[$id_empleado]) && $uSalarioRA[$id_empleado] > ($uSalario[$id_empleado] ?? 0)) {
                             $param = (new Valores_Liquidacion())->getRegistro($uSalarioRA[$id_empleado], $id_empleado);
                         } else {
-                            $param = (new Valores_Liquidacion())->getRegistro($uSalario[$id_empleado], $id_empleado);
+                            $param = (new Valores_Liquidacion())->getRegistro($uSalario[$id_empleado] ?? 0, $id_empleado);
                         }
 
                         // Fallback: si no se encontró por id_nomina (rangos distintos entre
@@ -317,6 +317,10 @@ class Prestaciones_Sociales
                         }
                         $param['id_nomina'] = $id_nomina;
 
+                        $param['bsp_ant'] = $cortes_empleado['val_bsp'] ?? 0;
+                        $param['pri_ser_ant'] = $cortes_empleado['val_liq_ps'] ?? 0;
+                        $param['pri_vac_ant'] = $cortes_empleado['val_prima_vac'] ?? 0;
+                        $param['pri_nav_ant'] = $cortes_empleado['val_liq_pv'] ?? 0;
                         $param['prom_horas'] = $cortes_empleado['prom'] ?? 0;
 
                         $tipo_emp = $empleados[$id_empleado]['tipo_empleado'];
@@ -483,6 +487,7 @@ class Prestaciones_Sociales
 
                     //Prima de Navidad
                     $dPriNav = $Cesantias->calcularDias($cortes_empleado['corte_prim_nav'] != '' ? $cortes_empleado['corte_prim_nav'] : $cortes_empleado['inicia_ctt'], $cortes_empleado['fin_ctt'], $id_empleado);
+                    $param['corte_psv'] = $cortes_empleado['fin_ctt'];
                     $response = (new Liquidacion())->LiquidaPrimaNavidad($param, $cortes_empleado, $dPriNav, 1);
                     $valPriNav = $response['valor'];
                     if (!$response['insert']) {

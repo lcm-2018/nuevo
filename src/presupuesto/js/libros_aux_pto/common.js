@@ -164,13 +164,14 @@ $(function () {
     });
 
     //Boton de Imprimir de formulario Impresión
-    $('#divModalImp').on('click', '#btnImprimir', function () {
+    $('#divModalImp').off('click.librosAuxPtoCommon', '#btnImprimir').on('click.librosAuxPtoCommon', '#btnImprimir', function () {
         function imprSelec() {
             var div = $('#areaImprimir').html();
             var ventimp = window.open(' ', '');
             ventimp.document.write('<!DOCTYPE html><html><head><title>Imprimir</title></head><body>');
             ventimp.document.write('<div>' + div + '</div>');
             ventimp.document.write('</body></html>');
+            ventimp.document.close();
             ventimp.print();
             ventimp.close();
         }
@@ -179,31 +180,8 @@ $(function () {
     });
 
     //Boton de Excel de formulario Impresión
-    $('#divModalImp').on('click', '#btnExcelEntrada', function () {
-        let contenido = $('#areaImprimir').html();
-        if (!contenido || !contenido.trim().length) {
-            mjeError('No hay datos para exportar. Consulte primero el informe.');
-            return;
-        }
-
-        // Clonar en un contenedor temporal para limpiar elementos no deseados
-        let $temp = $('<div>').html(contenido);
-        $temp.find('.no-exportar').remove();
-        $temp.find('button, a, input, select').remove();
-
-        let contenidoLimpio = $temp.html();
-
-        // Generar el archivo Excel directamente en el navegador usando Blob
-        let htmlCompleto = '\uFEFF<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>' + contenidoLimpio + '</body></html>';
-        let blob = new Blob([htmlCompleto], { type: 'application/vnd.ms-excel;charset=utf-8' });
-        let url = URL.createObjectURL(blob);
-        let a = document.createElement('a');
-        a.href = url;
-        a.download = 'reporte_excel.xls';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+    $('#divModalImp').off('click.librosAuxPtoCommon', '#btnExcelEntrada').on('click.librosAuxPtoCommon', '#btnExcelEntrada', function () {
+        exportarHtmlAXlsx($('#areaImprimir').html(), 'libros_auxiliares_presupuesto.xlsx', 'Libros Auxiliares');
     });
 });
 

@@ -37,6 +37,7 @@ try {
                 , `seg_usuarios_sistema_1`.`apellido1`
                 , `seg_usuarios_sistema_1`.`apellido2`) AS `usuario_act`
                 , `seg_usuarios_sistema`.`descripcion` AS `cargo`
+                , `seg_usuarios_sistema_1`.`descripcion` AS `cargo_act`
             FROM
                 `pto_cdp`
                 LEFT JOIN `seg_usuarios_sistema` 
@@ -108,11 +109,14 @@ try {
 $html = $reportes->getEncabezado($empresa);
 $config = $reportes->getConfigDoc($id_modulo, $fecha, $doc_fte);
 extract($config);
+$usar_act = isset($cdp['usuario_act']) && trim($cdp['usuario_act']) != '';
 $elabora = [
-    'nom_tercero' => isset($cdp['usuario_act']) && trim($cdp['usuario_act']) != ''
+    'nom_tercero' => $usar_act
         ? $cdp['usuario_act']
         : (isset($cdp['usuario']) ? $cdp['usuario'] : ''),
-    'cargo' => isset($cdp['cargo']) ? $cdp['cargo'] : ''
+    'cargo' => $usar_act && isset($cdp['cargo_act']) && trim($cdp['cargo_act']) != ''
+        ? $cdp['cargo_act']
+        : (isset($cdp['cargo']) ? $cdp['cargo'] : '')
 ];
 $tercero_nombre = isset($tercero) ? $tercero : '';
 $firmas = $reportes->getFormFirmas($elabora, $id_modulo, $fecha, $doc_fte, $tercero_nombre);

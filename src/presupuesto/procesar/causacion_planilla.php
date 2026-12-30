@@ -327,6 +327,14 @@ try {
     $cmd = \Config\Clases\Conexion::getConexion();
     $cmd->beginTransaction();
 
+    $stmtEst = $cmd->prepare("SELECT `planilla` FROM `nom_nominas` WHERE `id_nomina` = ? FOR UPDATE");
+    $stmtEst->execute([$id_nomina]);
+    $estPla = $stmtEst->fetchColumn();
+    $stmtEst->closeCursor();
+    if ((int)$estPla !== 2) {
+        throw new Exception('La planilla patronal ya fue procesada en presupuesto o no se encuentra en estado definitivo (estado 2).');
+    }
+
     // CDP - Consecutivo
     $sql = "SELECT MAX(`id_manu`) AS `id_manu` FROM `pto_cdp` WHERE (`id_pto` = $id_pto)";
     $rs = $cmd->query($sql);

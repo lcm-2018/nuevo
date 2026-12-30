@@ -25,8 +25,13 @@ $id_rol = $_SESSION['rol'];
 $id_user = $_SESSION['id_user'];
 
 
+use Config\Clases\Conexion;
+use Src\Common\Php\Clases\NominaFlujo;
 use Src\Nomina\Liquidado\Php\Clases\Liquidado;
 use Src\Common\Php\Clases\Permisos;
+
+$ptoActivo = isset($_SESSION['pto']) && $_SESSION['pto'] == 1;
+$cnxFlujo = Conexion::getConexion();
 
 
 $sql = new Liquidado();
@@ -66,6 +71,18 @@ if (!empty($obj)) {
         if (($permisos->PermisosUsuario($opciones, 5101, 4) || $id_rol == 1) && $o['estado'] == 1) {
             $opciones_dropdown .= '<li><a data-id="' . $id . '" class="dropdown-item borrar sombra" href="javascript:void(0);"><span class="fas fa-trash-alt fa-sm text-danger"></span> Borrar Registro</a></li>';
         }
+        $planillaEstado = intval($o['planilla'] ?? $o['estado']);
+        $estadoNum = intval($o['estado']);
+        $esAdmin = intval($id_rol) === 1;
+        $candidataReabrir = $esAdmin
+            ? ($estadoNum > 1 || ($estadoNum > 0 && $planillaEstado > 1))
+            : (($ptoActivo && $estadoNum === 2 && $planillaEstado === 2) || (!$ptoActivo && $estadoNum === 3 && $planillaEstado === 3));
+        if ($candidataReabrir && ($permisos->PermisosUsuario($opciones, 5101, 5) || $permisos->PermisosUsuario($opciones, 5101, 3) || $esAdmin)) {
+            $puedeReabrir = $esAdmin ? true : NominaFlujo::puedeReabrirNomina($cnxFlujo, intval($id), $ptoActivo)['ok'];
+            if ($puedeReabrir) {
+                $opciones_dropdown .= '<li><a data-id="' . $id . '" class="dropdown-item abrir_nomina sombra" href="javascript:void(0);"><span class="fas fa-unlock fa-sm text-warning"></span> Abrir Nómina</a></li>';
+            }
+        }
 
         if ($opciones_dropdown != '') {
             $dropdown_acciones = '
@@ -88,7 +105,7 @@ if (!empty($obj)) {
             $imprimir3 = '<button data-id="' . $id . '" text="N" class="btn btn-outline-primary btn-xs rounded-circle shadow me-1 imprimir" title="Imprimir Nómina"><span class="fas fa-print fa-sm"></span></button>';
         }
 
-        if (($permisos->PermisosUsuario($opciones, 5115, 1) || $id_rol == 1)) {
+        if (($permisos->PermisosUsuario($opciones, 5105, 1) || $id_rol == 1)) {
             $reportes = '<button data-id="' . $id . '" class="btn btn-outline-dark btn-xs rounded-circle shadow me-1 reportes" title="Reportes"><span class="fas fa-chart-bar fa-sm"></span></button>';
         }
 

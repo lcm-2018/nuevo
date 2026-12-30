@@ -7,7 +7,8 @@ if (!isset($_SESSION['user'])) {
 }
 include '../../../../config/autoloader.php';
 use Config\Clases\Logs;
-$id_crp = isset($_POST['id']) ? $_POST['id'] : exit('Acceso no disponible');
+use Src\Common\Php\Clases\NominaFlujo;
+$id_crp = isset($_POST['id']) ? intval($_POST['id']) : exit('Acceso no disponible');
 $id_user = $_SESSION['id_user'];
 $date = new DateTime('now', new DateTimeZone('America/Bogota'));
 $estado = 1;
@@ -16,6 +17,7 @@ $cmd = \Config\Clases\Conexion::getConexion();
 
 
 try {
+    NominaFlujo::validarAnularOeliminarCrp($cmd, $id_crp);
     $sql = "UPDATE `pto_crp` SET `estado` = ? WHERE `id_pto_crp` = ?";
     $sql = $cmd->prepare($sql);
     $sql->bindParam(1, $estado, PDO::PARAM_INT);
@@ -42,6 +44,6 @@ try {
         }
     }
     $cmd = null;
-} catch (PDOException $e) {
-    echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getCode();
+} catch (Throwable $e) {
+    echo ($e instanceof PDOException && $e->getCode() == 2002) ? 'Sin Conexión a Mysql (Error: 2002)' : $e->getMessage();
 }

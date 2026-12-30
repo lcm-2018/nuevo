@@ -168,6 +168,7 @@ class Primas
                         $cortes_empleado['corte_prim_nav'] = $cortes_empleado['corte_prim_nav'] == NULL || $cortes_empleado['corte_prim_nav'] == '' ? $cortes_empleado['inicia_ctt'] : $cortes_empleado['corte_prim_nav'];
                         $dias = (new Cesantias($this->conexion))->calcularDias($cortes_empleado['corte_prim_nav'], $fin, $id_empleado);
                         $dias = $dias > 360 ? 360 : $dias;
+                        $param['corte_psv'] = $fin;
                         $response = (new Liquidacion($this->conexion))->LiquidaPrimaNavidad($param, $cortes_empleado, $dias, 1);
                         if (!$response['insert']) {
                             throw new Exception("Prima de Navidad: {$response['msg']}");

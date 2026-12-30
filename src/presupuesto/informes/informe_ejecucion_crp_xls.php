@@ -7,6 +7,9 @@ if (!isset($_SESSION['user'])) {
 }
 
 include '../../../config/autoloader.php';
+require_once dirname(__DIR__, 2) . '/common/php/clases/XlsxStreamWriter.php';
+
+use Src\Common\Php\Clases\XlsxStreamWriter;
 
 $cmd = \Config\Clases\Conexion::getConexion();
 $vigencia = $_SESSION['vigencia'] ?? date('Y');
@@ -190,164 +193,102 @@ try {
 }
 
 $date = new DateTime('now', new DateTimeZone('America/Bogota'));
-$filename = "EJECUCION_CRP_" . $date->format('Ymd_His') . ".xls";
+$filename = "EJECUCION_CRP_" . $date->format('Ymd_His') . ".xlsx";
+$cmd = null;
 
-header("Content-type: application/vnd.ms-excel; charset=utf-8");
-header("Content-Disposition: attachment; filename=\"$filename\"");
-header("Pragma: no-cache");
-header("Expires: 0");
+$xlsx = new XlsxStreamWriter('Ejecucion CRP');
+$xlsx->setColumnWidths([
+    0 => 14, // Número
+    1 => 14, // CDP
+    2 => 13, // Fecha
+    3 => 16, // Contrato
+    4 => 16, // CC / Nit
+    5 => 36, // Tercero
+    6 => 55, // Objeto
+    7 => 18, // Valor CRP
+    8 => 18, // Valor Liberado
+    9 => 18, // Valor Neto
+    10 => 12, // Estado
+]);
 
-echo "\xEF\xBB\xBF";
-?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <title>Ejecución CRP</title>
-    <style>
-        .texto {
-            mso-number-format: "\@";
-            text-align: left;
-        }
-        .texto-center {
-            mso-number-format: "\@";
-            text-align: center;
-        }
-        .numero {
-            mso-number-format: "#,##0.00";
-            text-align: right;
-        }
-        .resaltar:nth-child(even) {
-            background-color: #F8F9FA;
-        }
-        .resaltar:nth-child(odd) {
-            background-color: #FFFFFF;
-        }
-        th {
-            background-color: #2E5B88;
-            color: #FFFFFF;
-            border: 1px solid #1C3B5E;
-            padding: 6px;
-            text-align: center;
-        }
-        td {
-            border: 1px solid #D9D9D9;
-            padding: 5px;
-        }
-    </style>
-</head>
-<body>
-    <table style="border-collapse: collapse; width: 100%;">
-        <thead>
-            <tr>
-                <th colspan="11" style="background-color: #FFFFFF; color: #000000; border: none; font-size: 13pt; text-align: center;">
-                    <?= mb_strtoupper($empresa['nombre']) ?>
-                </th>
-            </tr>
-            <tr>
-                <th colspan="11" style="background-color: #FFFFFF; color: #333333; border: none; font-size: 10pt; text-align: center;">
-                    NIT: <?= $empresa['nit'] . ($empresa['dig_ver'] !== '' ? '-' . $empresa['dig_ver'] : '') ?>
-                </th>
-            </tr>
-            <tr>
-                <th colspan="11" style="background-color: #FFFFFF; color: #000000; border: none; font-size: 11pt; font-weight: bold; text-align: center;">
-                    EJECUCIÓN <?= mb_strtoupper($nombrePto) ?> - REGISTROS PRESUPUESTALES (CRP)
-                </th>
-            </tr>
-            <tr>
-                <th colspan="11" style="background-color: #FFFFFF; color: #555555; border: none; font-size: 9pt; text-align: center;">
-                    Vigencia: <?= $vigencia ?> | Fecha de reporte: <?= $date->format('Y-m-d H:i:s') ?>
-                </th>
-            </tr>
-            <?php if (!empty($filtros_aplicados)): ?>
-            <tr>
-                <th colspan="11" style="background-color: #FFFFFF; color: #198754; border: none; font-size: 9pt; text-align: center;">
-                    Filtros: <?= implode(' | ', $filtros_aplicados) ?>
-                </th>
-            </tr>
-            <?php endif; ?>
-            <tr>
-                <th colspan="11" style="background-color: #FFFFFF; border: none; height: 10px;"></th>
-            </tr>
-            <tr>
-                <th>Número</th>
-                <th>CDP</th>
-                <th>Fecha</th>
-                <th>Contrato</th>
-                <th>CC / Nit</th>
-                <th>Tercero</th>
-                <th>Objeto</th>
-                <th>Valor CRP</th>
-                <th>Valor Liberado</th>
-                <th>Valor Neto</th>
-                <th>Estado</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php
-            $total_debito = 0;
-            $total_credito = 0;
-            $total_neto = 0;
+$nitEmpresa = ($empresa['nit'] ?? '') . ($empresa['dig_ver'] !== '' ? '-' . $empresa['dig_ver'] : '');
+$tituloReporte = 'EJECUCIÓN ' . mb_strtoupper((string) $nombrePto) . ' - REGISTROS PRESUPUESTALES (CRP)';
+$xlsx->addRow(['ENTIDAD', mb_strtoupper((string) ($empresa['nombre'] ?? ''))], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+$xlsx->addRow(['NIT', $nitEmpresa], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+$xlsx->addRow(['REPORTE', $tituloReporte], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+$xlsx->addRow(['VIGENCIA', (string) $vigencia], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+$xlsx->addRow(['FECHA REPORTE', $date->format('Y-m-d H:i:s')], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+if (!empty($filtros_aplicados)) {
+    $xlsx->addRow(['FILTROS', implode(' | ', array_map('html_entity_decode', $filtros_aplicados))], XlsxStreamWriter::STYLE_NORMAL, [0 => XlsxStreamWriter::STYLE_BOLD]);
+}
+$xlsx->addRow([]);
 
-            if (!empty($listappto)) {
-                foreach ($listappto as $lp) {
-                    $fecha = date('Y-m-d', strtotime($lp['fecha']));
-                    $val_debito = floatval($lp['debito']);
-                    $val_credito = floatval($lp['credito']);
-                    $val_neto = $val_debito - $val_credito;
+$xlsx->addRow(['Número', 'CDP', 'Fecha', 'Contrato', 'CC / Nit', 'Tercero', 'Objeto', 'Valor CRP', 'Valor Liberado', 'Valor Neto', 'Estado'], XlsxStreamWriter::STYLE_HEADER);
 
-                    $tercero_nombre = $lp['nom_tercero'];
-                    $ccnit_val = $lp['nit_tercero'];
-                    if ($lp['id_tercero_api'] == 0) {
-                        $tercero_nombre = 'NOMINA DE EMPLEADOS';
-                    }
+$total_debito = 0.0;
+$total_credito = 0.0;
+$total_neto = 0.0;
 
-                    if ($lp['estado'] == 0) {
-                        $estado_nombre = 'Anulado';
-                    } elseif ($lp['estado'] == 1) {
-                        $estado_nombre = 'Abierto';
-                    } elseif ($lp['estado'] == 2) {
-                        $estado_nombre = 'Cerrado';
-                    } else {
-                        $estado_nombre = '';
-                    }
+if (!empty($listappto)) {
+    foreach ($listappto as $lp) {
+        $fecha = date('Y-m-d', strtotime($lp['fecha']));
+        $val_debito = floatval($lp['debito']);
+        $val_credito = floatval($lp['credito']);
+        $val_neto = $val_debito - $val_credito;
 
-                    // Acumular totales de los que no están anulados
-                    if ($lp['estado'] != 0) {
-                        $total_debito += $val_debito;
-                        $total_credito += $val_credito;
-                        $total_neto += $val_neto;
-                    }
-                    ?>
-                    <tr class="resaltar">
-                        <td class="texto-center"><?= $lp['id_manu'] ?></td>
-                        <td class="texto-center"><?= $lp['id_cdp'] ?></td>
-                        <td class="texto-center" style="white-space: nowrap;"><?= $fecha ?></td>
-                        <td class="texto"><?= htmlspecialchars($lp['num_contrato'] ?? '') ?></td>
-                        <td class="texto-center"><?= $ccnit_val ?></td>
-                        <td class="texto"><?= htmlspecialchars($tercero_nombre ?? '') ?></td>
-                        <td class="texto"><?= htmlspecialchars($lp['objeto'] ?? '') ?></td>
-                        <td class="numero"><?= number_format($val_debito, 2, '.', '') ?></td>
-                        <td class="numero"><?= number_format($val_credito, 2, '.', '') ?></td>
-                        <td class="numero"><?= number_format($val_neto, 2, '.', '') ?></td>
-                        <td class="texto-center"><?= $estado_nombre ?></td>
-                    </tr>
-                    <?php
-                }
-            } else {
-                echo '<tr><td colspan="11" style="text-align: center; padding: 15px;">No se encontraron registros con los filtros aplicados.</td></tr>';
-            }
-            ?>
-        </tbody>
-        <tfoot>
-            <tr style="background-color: #E2E3E5; font-weight: bold;">
-                <td colspan="7" style="text-align: right; padding: 6px;">TOTALES:</td>
-                <td class="numero"><?= number_format($total_debito, 2, '.', '') ?></td>
-                <td class="numero"><?= number_format($total_credito, 2, '.', '') ?></td>
-                <td class="numero"><?= number_format($total_neto, 2, '.', '') ?></td>
-                <td></td>
-            </tr>
-        </tfoot>
-    </table>
-</body>
-</html>
+        $tercero_nombre = $lp['nom_tercero'];
+        $ccnit_val = $lp['nit_tercero'];
+        if ($lp['id_tercero_api'] == 0) {
+            $tercero_nombre = 'NOMINA DE EMPLEADOS';
+        }
+
+        if ($lp['estado'] == 0) {
+            $estado_nombre = 'Anulado';
+        } elseif ($lp['estado'] == 1) {
+            $estado_nombre = 'Abierto';
+        } elseif ($lp['estado'] == 2) {
+            $estado_nombre = 'Cerrado';
+        } else {
+            $estado_nombre = '';
+        }
+
+        if ($lp['estado'] != 0) {
+            $total_debito += $val_debito;
+            $total_credito += $val_credito;
+            $total_neto += $val_neto;
+        }
+
+        $xlsx->addRow([
+            (string) ($lp['id_manu'] ?? ''),
+            (string) ($lp['id_cdp'] ?? ''),
+            (string) $fecha,
+            (string) ($lp['num_contrato'] ?? ''),
+            (string) ($ccnit_val ?? ''),
+            (string) ($tercero_nombre ?? ''),
+            (string) ($lp['objeto'] ?? ''),
+            round($val_debito, 2),
+            round($val_credito, 2),
+            round($val_neto, 2),
+            (string) $estado_nombre,
+        ]);
+    }
+} else {
+    $xlsx->addRow(['No se encontraron registros con los filtros aplicados.']);
+}
+
+$xlsx->addRow([
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    'TOTALES:',
+    round($total_debito, 2),
+    round($total_credito, 2),
+    round($total_neto, 2),
+    '',
+], XlsxStreamWriter::STYLE_BOLD);
+
+$xlsx->download($filename);
+exit();

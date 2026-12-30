@@ -55,6 +55,7 @@ document.querySelector('#tablenNominasEmpleados').addEventListener('click', func
     const btnReportes = event.target.closest('.reportes');
     const btnEditar = event.target.closest('.editar');
     const btnCargarPlanilla = event.target.closest('.cargar_planilla');
+    const btnAbrirNomina = event.target.closest('.abrir_nomina');
 
     if (btnDetalles) {
         event.preventDefault();
@@ -115,6 +116,38 @@ document.querySelector('#tablenNominasEmpleados').addEventListener('click', func
         const id = btnCargarPlanilla.dataset.id;
         mostrarOverlay();
         VerFormulario('../php/controladores/liquidado.php', 'form2', id, 'modalForms', 'bodyModal', 'tamModalForms', '');
+    }
+    if (btnAbrirNomina) {
+        event.preventDefault();
+        const id = btnAbrirNomina.dataset.id;
+        Swal.fire({
+            title: '¿Está seguro de abrir la nómina?',
+            text: 'La nómina volverá a estado PENDIENTE para permitir modificaciones.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Sí, abrir',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                mostrarOverlay();
+                var data = new FormData();
+                data.append('action', 'estado');
+                data.append('id', id);
+                data.append('estado', '1');
+                SendPost('../php/controladores/liquidado.php', data).then((response) => {
+                    if (response.status === 'ok') {
+                        mje('Nómina abierta correctamente!');
+                        tablenNominasEmpleados.ajax.reload(null, false);
+                    } else {
+                        mjeError('Error!', response.msg);
+                    }
+                }).finally(() => {
+                    ocultarOverlay();
+                });
+            }
+        });
     }
 });
 

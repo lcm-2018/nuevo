@@ -265,3 +265,39 @@ if (btnCerrarDefinitiva) {
         });
     });
 }
+
+var btnAbrirNomina = document.getElementById('btnAbrirNomina');
+if (btnAbrirNomina) {
+    btnAbrirNomina.addEventListener('click', function () {
+        Swal.fire({
+            title: '¿Está seguro de abrir la nómina?',
+            text: 'La nómina volverá a estado PENDIENTE para permitir modificaciones.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Sí, abrir',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                mostrarOverlay();
+                var data = new FormData();
+                data.append('action', 'estado');
+                data.append('id', ValueInput('id_nomina'));
+                data.append('estado', '1');
+                SendPost('../php/controladores/liquidado.php', data).then((response) => {
+                    if (response.status === 'ok') {
+                        mje('Nómina abierta correctamente!');
+                        setTimeout(() => {
+                            location.reload();
+                        }, 500);
+                    } else {
+                        mjeError('Error!', response.msg);
+                    }
+                }).finally(() => {
+                    ocultarOverlay();
+                });
+            }
+        });
+    });
+}

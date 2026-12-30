@@ -711,3 +711,255 @@ const DownloadFile = (name) => {
     document.body.appendChild(form);
     form.submit();
 }
+
+if (typeof window.descargarExcelPost !== 'function') {
+    window.descargarExcelPost = function (url, params) {
+        if (typeof mostrarOverlay === 'function') {
+            mostrarOverlay();
+        }
+        const iframeName = 'iframe_download_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+        const iframe = document.createElement('iframe');
+        iframe.name = iframeName;
+        iframe.id = iframeName;
+        iframe.style.display = 'none';
+        document.body.appendChild(iframe);
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = url;
+        form.target = iframeName;
+        form.style.display = 'none';
+
+        if (params && typeof params === 'object') {
+            Object.keys(params).forEach(function (key) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = params[key] !== undefined && params[key] !== null ? params[key] : '';
+                form.appendChild(input);
+            });
+        }
+
+        document.body.appendChild(form);
+        form.submit();
+        form.remove();
+
+        setTimeout(function () {
+            if (typeof ocultarOverlay === 'function') {
+                ocultarOverlay();
+            }
+        }, 3000);
+    };
+}
+
+if (typeof window.exportarHtmlAXlsx !== 'function') {
+    window.exportarHtmlAXlsx = function (htmlContent, filename, sheetName) {
+        if (!htmlContent || !String(htmlContent).trim().length) {
+            if (typeof mjeError === 'function') {
+                mjeError('No hay datos para exportar. Consulte primero el informe.');
+            }
+            return;
+        }
+
+        // Limpiar elementos no exportables y estilos redundantes para reducir el payload POST
+        const temp = document.createElement('div');
+        temp.innerHTML = htmlContent;
+        temp.querySelectorAll('style, script, img, button, a, input, select, .no-exportar').forEach(function (el) {
+            el.remove();
+        });
+        temp.querySelectorAll('*').forEach(function (el) {
+            const cls = el.getAttribute('class') || '';
+            const keptClasses = cls.split(/\s+/).filter(function (c) {
+                return c === 'text' || c === 'texto' || c === 'texto-center' || c === 'numero';
+            });
+            if (keptClasses.length > 0) {
+                el.setAttribute('class', keptClasses.join(' '));
+            } else {
+                el.removeAttribute('class');
+            }
+
+            const style = el.getAttribute('style') || '';
+            if (!/mso-number-format\s*:/i.test(style)) {
+                el.removeAttribute('style');
+            }
+            el.removeAttribute('width');
+            el.removeAttribute('height');
+            el.removeAttribute('border');
+            el.removeAttribute('cellpadding');
+            el.removeAttribute('cellspacing');
+            el.removeAttribute('align');
+        });
+
+        const hostEl = document.getElementById('host');
+        const host = hostEl ? hostEl.value : '';
+        window.descargarExcelPost(host + '/src/common/php/reporte_xlsx.php', {
+            html: temp.innerHTML,
+            filename: filename || 'reporte.xlsx',
+            sheet: sheetName || 'Reporte'
+        });
+    };
+}
+
+(function () {
+    function obtenerFilasEncabezadoTabla(table) {
+        if (!table || table.closest('td, th') !== null) {
+            return [];
+        }
+        const allRows = Array.from(table.rows || []);
+        if (allRows.length < 2 || table.querySelector('img')) {
+            // Si tiene <img> puede ser tabla mixta (ej. ejecucion_gas/ing_xls con banner + headers en thead)
+            if (!table.tHead || allRows.length < 6) {
+                return [];
+            }
+        }
+
+        const theadRows = table.tHead ? Array.from(table.tHead.rows || []) : [];
+        if (theadRows.length > 0) {
+            let skipUntil = 0;
+            for (let i = 0; i < theadRows.length; i++) {
+                const row = theadRows[i];
+                const cells = Array.from(row.cells || []);
+                const hasImg = !!row.querySelector('img');
+                const hasTh = cells.some(function (c) { return c.tagName === 'TH'; });
+                let maxRowSpan = 1;
+                let maxColSpan = 1;
+                cells.forEach(function (c) {
+                    if ((c.rowSpan || 1) > maxRowSpan) maxRowSpan = c.rowSpan || 1;
+                    if ((c.colSpan || 1) > maxColSpan) maxColSpan = c.colSpan || 1;
+                });
+
+                if (hasImg) {
+                    skipUntil = Math.max(skipUntil, i + maxRowSpan);
+                    continue;
+                }
+                if (i < skipUntil) {
+                    continue;
+                }
+                if (i === 0 && !hasTh && cells.length <= 2 && maxColSpan >= 6 && theadRows.length > 1) {
+                    skipUntil = Math.max(skipUntil, i + maxRowSpan);
+                    continue;
+                }
+                break;
+            }
+            const sticky = theadRows.slice(skipUntil);
+            if (sticky.length === 0) {
+                return [];
+            }
+            // Verificar que la tabla tenga al menos filas de datos o columnas reales
+            const hasMultiCols = sticky.some(function (r) { return (r.cells || []).length >= 3; });
+            return hasMultiCols ? sticky : [];
+        }
+
+        // Tablas sin <thead>: usar primera fila (y rowspan si aplica) cuando parece tabla de datos
+        if (allRows.length < 2) {
+            return [];
+        }
+        const firstRow = allRows[0];
+        const firstCells = Array.from(firstRow.cells || []);
+        if (firstCells.length < 3) {
+            return [];
+        }
+        let maxRowSpan = 1;
+        firstCells.forEach(function (c) {
+            if ((c.rowSpan || 1) > maxRowSpan) maxRowSpan = c.rowSpan || 1;
+        });
+        return allRows.slice(0, Math.min(maxRowSpan, allRows.length - 1));
+    }
+
+    window.aplicarEncabezadoFijoInformes = function (root) {
+        const container = root || document;
+        const targets = [];
+
+        const areaReporte = container.querySelector ? container.querySelector('#areaReporte') : null;
+        if (areaReporte) {
+            const inner = areaReporte.querySelector('#areaImprimir');
+            if (inner) targets.push(inner);
+        } else if (container.id === 'areaReporte') {
+            const inner = container.querySelector('#areaImprimir');
+            if (inner) targets.push(inner);
+        }
+
+        const divImp = container.querySelector ? container.querySelector('#divImp') : null;
+        if (divImp) {
+            const innerModal = divImp.querySelector('#areaImprimir');
+            targets.push(innerModal || divImp);
+        } else if (container.id === 'divImp') {
+            const innerModal = container.querySelector('#areaImprimir');
+            targets.push(innerModal || container);
+        }
+
+        targets.forEach(function (scrollBox) {
+            if (!scrollBox) return;
+            const tables = Array.from(scrollBox.querySelectorAll('table'));
+            let appliedAny = false;
+
+            tables.forEach(function (table) {
+                table.querySelectorAll('.informe-sticky-cell').forEach(function (el) {
+                    el.classList.remove('informe-sticky-cell', 'informe-sticky-bg');
+                    el.style.removeProperty('--informe-sticky-top');
+                    el.style.removeProperty('z-index');
+                });
+
+                const stickyRows = obtenerFilasEncabezadoTabla(table);
+                if (!stickyRows.length) return;
+
+                const heights = stickyRows.map(function (r) {
+                    return r.getBoundingClientRect().height;
+                });
+
+                let offsetTop = 0;
+                stickyRows.forEach(function (row, idx) {
+                    const zIndex = 20 - idx;
+                    Array.from(row.cells || []).forEach(function (cell) {
+                        const bg = window.getComputedStyle(cell).backgroundColor;
+                        if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') {
+                            cell.classList.add('informe-sticky-bg');
+                        }
+                        cell.classList.add('informe-sticky-cell');
+                        cell.style.setProperty('--informe-sticky-top', offsetTop.toFixed(2) + 'px');
+                        cell.style.zIndex = String(zIndex);
+                    });
+                    offsetTop += heights[idx];
+                });
+
+                appliedAny = true;
+            });
+
+            if (appliedAny) {
+                scrollBox.classList.add('informe-scroll-activo');
+            } else {
+                scrollBox.classList.remove('informe-scroll-activo');
+            }
+        });
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        let rafPending = false;
+        const scheduleSticky = function () {
+            if (rafPending) return;
+            rafPending = true;
+            requestAnimationFrame(function () {
+                rafPending = false;
+                window.aplicarEncabezadoFijoInformes(document);
+            });
+        };
+
+        ['areaReporte', 'divImp'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (!el || typeof MutationObserver !== 'function') return;
+            const observer = new MutationObserver(function () {
+                scheduleSticky();
+            });
+            observer.observe(el, { childList: true, subtree: true });
+        });
+
+        const modalImp = document.getElementById('divModalImp');
+        if (modalImp) {
+            modalImp.addEventListener('shown.bs.modal', function () {
+                scheduleSticky();
+            });
+        }
+
+        window.addEventListener('resize', scheduleSticky);
+    });
+})();

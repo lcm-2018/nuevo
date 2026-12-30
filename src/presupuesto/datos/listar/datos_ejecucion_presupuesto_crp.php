@@ -86,6 +86,7 @@ try {
                 , `detalle`.`credito`
                 , `detalle`.`id_cdp`
                 , `cop`.`saldo`
+                , `nom_rel`.`cnom_activo`
             FROM
                 `pto_crp`
             LEFT JOIN 
@@ -119,6 +120,14 @@ try {
                 ON (`pto_crp`.`id_pto_crp` = `cop`.`id_pto_crp`)
             LEFT JOIN `tb_terceros`
                 ON (`pto_crp`.`id_tercero_api` = `tb_terceros`.`id_tercero_api`)
+            LEFT JOIN (
+                SELECT `t`.`crp`, 1 AS `cnom_activo`
+                FROM `nom_nomina_pto_ctb_tes` `t`
+                INNER JOIN `ctb_doc` `d` ON (`t`.`cnom` = `d`.`id_ctb_doc`)
+                WHERE `t`.`crp` IS NOT NULL AND `d`.`estado` > 0
+                GROUP BY `t`.`crp`
+            ) AS `nom_rel`
+                ON (`pto_crp`.`id_pto_crp` = `nom_rel`.`crp`)
             WHERE (`id_pto` = $id_pto_presupuestos) $buscar $andwhere
             ORDER BY `id_manu` DESC 
             LIMIT $start, $length";
@@ -148,6 +157,14 @@ try {
                 ON (`pto_crp`.`id_pto_crp` = `detalle`.`id_pto_crp`)
             LEFT JOIN `tb_terceros`
                 ON (`pto_crp`.`id_tercero_api` = `tb_terceros`.`id_tercero_api`)
+            LEFT JOIN (
+                SELECT `t`.`crp`, 1 AS `cnom_activo`
+                FROM `nom_nomina_pto_ctb_tes` `t`
+                INNER JOIN `ctb_doc` `d` ON (`t`.`cnom` = `d`.`id_ctb_doc`)
+                WHERE `t`.`crp` IS NOT NULL AND `d`.`estado` > 0
+                GROUP BY `t`.`crp`
+            ) AS `nom_rel`
+                ON (`pto_crp`.`id_pto_crp` = `nom_rel`.`crp`)
             WHERE (`id_pto` = $id_pto_presupuestos) $buscar $andwhere";
     $rs = $cmd->query($sql);
     $total = $rs ? $rs->fetch() : null;
@@ -203,7 +220,7 @@ if (!empty($listappto)) {
                 $abrir = '<a onclick="CierraCrp(' . $id_pto . ')" class="btn btn-outline-info btn-xs rounded-circle me-1 shadow " title="Cerrar Registro Presupuestal"><span class="fas fa-unlock "></span></a>';
             }
         }
-        if ($lp['saldo'] > 0) {
+        if ($lp['saldo'] > 0 || !empty($lp['cnom_activo'])) {
             $anular = null;
             $abrir = null;
         }

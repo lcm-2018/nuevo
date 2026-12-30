@@ -41,6 +41,7 @@ $pass = $_POST['passT'];
 $planilla = $_POST['rdo_planilla'];
 $riesgo = isset($_POST['slcRiesgoLab']) ? $_POST['slcRiesgoLab'] : 0;
 $riesgo = $planilla == 0 ? NULL : $riesgo;
+$rol_tercero = isset($_POST['slcRolTercero']) ? (int)$_POST['slcRolTercero'] : 0;
 $date = new DateTime('now', new DateTimeZone('America/Bogota'));
 //API URL
 $api = \Config\Clases\Conexion::Api();
@@ -52,7 +53,10 @@ curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
 $result = curl_exec($ch);
-curl_close($ch);
+if (PHP_VERSION_ID < 80000) {
+    curl_close($ch);
+}
+unset($ch);
 $terceros = is_string($result) && $result !== '' ? json_decode($result, true) : [];
 $regAtTerc = 'NO';
 $res = '';
@@ -93,7 +97,10 @@ if ($terceros != '0') {
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
     curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
     $result = curl_exec($ch);
-    curl_close($ch);
+    if (PHP_VERSION_ID < 80000) {
+        curl_close($ch);
+    }
+    unset($ch);
     $res = is_string($result) && $result !== '' ? json_decode($result, true) : null;
     $id_ter_api = $res;
     if ($id_ter_api > 0 && !empty($data['mailEmp'])) {
@@ -134,8 +141,8 @@ if ($res > 1 || $regAtTerc == 'SI') {
         $cmd = \Config\Clases\Conexion::getConexion();
 
         $sql = "INSERT INTO `tb_terceros`
-                    (`tipo_doc`,`nom_tercero`,`nit_tercero`,`dir_tercero`,`tel_tercero`,`id_municipio`,`email`,`id_usr_crea`,`id_tercero_api`,`estado`,`fec_inicio`,`es_clinico`,`planilla`, `id_riesgo`, `genero`)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    (`tipo_doc`,`nom_tercero`,`nit_tercero`,`dir_tercero`,`tel_tercero`,`id_municipio`,`email`,`id_usr_crea`,`id_tercero_api`,`estado`,`fec_inicio`,`es_clinico`,`planilla`, `id_riesgo`, `genero`, `rol_tercero`)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         $sql = $cmd->prepare($sql);
         $sql->bindParam(1, $tipodoc, PDO::PARAM_STR);
         $sql->bindParam(2, $nombre, PDO::PARAM_STR);
@@ -152,9 +159,10 @@ if ($res > 1 || $regAtTerc == 'SI') {
         $sql->bindParam(13, $planilla, PDO::PARAM_INT);
         $sql->bindParam(14, $riesgo, PDO::PARAM_INT);
         $sql->bindParam(15, $genero, PDO::PARAM_STR);
+        $sql->bindParam(16, $rol_tercero, PDO::PARAM_INT);
         $sql->execute();
         if ($cmd->lastInsertId() > 0) {
-            Logs::guardaLog("INSERT INTO `tb_terceros` (`tipo_doc`,`nom_tercero`,`nit_tercero`,`dir_tercero`,`tel_tercero`,`id_municipio`,`email`,`id_usr_crea`,`id_tercero_api`,`estado`,`fec_inicio`,`es_clinico`,`planilla`, `id_riesgo`, `genero`) VALUES ('$tipodoc', '$nombre', '$cc_nit', '$dir', '$tel', $municip, '$mail_persona', $iduser, " . ($id_ter_api ?? 'NULL') . ", $estado, '$fecInicio', $es_clinic, $planilla, " . ($riesgo ?? 'NULL') . ", '$genero')");
+            Logs::guardaLog("INSERT INTO `tb_terceros` (`tipo_doc`,`nom_tercero`,`nit_tercero`,`dir_tercero`,`tel_tercero`,`id_municipio`,`email`,`id_usr_crea`,`id_tercero_api`,`estado`,`fec_inicio`,`es_clinico`,`planilla`, `id_riesgo`, `genero`, `rol_tercero`) VALUES ('$tipodoc', '$nombre', '$cc_nit', '$dir', '$tel', $municip, '$mail_persona', $iduser, " . ($id_ter_api ?? 'NULL') . ", $estado, '$fecInicio', $es_clinic, $planilla, " . ($riesgo ?? 'NULL') . ", '$genero', $rol_tercero)");
             $cmd = NULL;
             $cmd = \Config\Clases\Conexion::getConexion();
 
@@ -193,7 +201,10 @@ if ($res > 1 || $regAtTerc == 'SI') {
                         curl_setopt($ch_actv, CURLOPT_SSL_VERIFYPEER, false);
                         curl_setopt($ch_actv, CURLOPT_SSL_VERIFYHOST, false);
                         curl_exec($ch_actv);
-                        curl_close($ch_actv);
+                        if (PHP_VERSION_ID < 80000) {
+                            curl_close($ch_actv);
+                        }
+                        unset($ch_actv);
                     }
                 }
                 

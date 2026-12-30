@@ -2,8 +2,6 @@
 
 namespace Config\Clases;
 
-use Config\Clases\Plantilla;
-
 use DateTime;
 use DateTimeZone;
 use Exception;
@@ -13,12 +11,14 @@ class Logs
 
     public function __construct() {}
 
+    public static function getLogsDir(): string
+    {
+        return dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'logs' . DIRECTORY_SEPARATOR;
+    }
+
     public static function  guardaLog($sql)
     {
-        //determinar la ruta en local o en el servidor
-
-        $root = $_SERVER['DOCUMENT_ROOT'];
-        $url = $root . Plantilla::getHost() . '/logs/';
+        $url = self::getLogsDir();
         if (session_status() == PHP_SESSION_NONE) {
             session_start();
         }

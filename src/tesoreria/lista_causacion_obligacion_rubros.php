@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 session_start();
 if (!isset($_SESSION['user'])) {
     header('Location: ../../index.php');
@@ -15,8 +15,8 @@ $id_user = $_SESSION['id_user'];
 $permisos = new Permisos();
 $opciones = $permisos->PermisoOpciones($id_user);
 
-$id_cop = $_POST['id_cop'] ?? '';
-$id_pag_doc = $_POST['id_doc'] ?? '';
+$id_cop = isset($_POST['id_cop']) ? intval($_POST['id_cop']) : 0;
+$id_pag_doc = isset($_POST['id_doc']) ? intval($_POST['id_doc']) : 0;
 // Consulta tipo de presupuesto
 try {
     $cmd = \Config\Clases\Conexion::getConexion();
@@ -75,7 +75,7 @@ try {
 }
 ?>
 <script>
-    $('#tableContrtacionRp').DataTable({
+    $('#tableContrtacionRpRubros').DataTable({
         dom: "<'row'<'col-md-2'l><'col-md-10'f>>" +
             "<'row'<'col-sm-12'tr>>" +
             "<'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
@@ -98,6 +98,11 @@ try {
             <input type="hidden" name="id_pag_doc" value="<?php echo $id_pag_doc; ?>">
             <input type="hidden" name="id_tercero" value="<?php echo $tercero; ?>">
             <div class="px-3">
+                <?php if (empty($rubros)) { ?>
+                    <div class="alert alert-warning py-2 small" role="alert">
+                        No se encontraron rubros presupuestales disponibles para esta causación. Verifique que el CDP y el CRP asociados estén cerrados (estado = 2) y correctamente vinculados.
+                    </div>
+                <?php } ?>
                 <table id="tableContrtacionRpRubros" class="table table-striped table-bordered table-sm table-hover shadow" style="width: 100%;">
                     <thead>
                         <tr>

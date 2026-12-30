@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Src\Contratos\Contratacion\Bandeja\Controller;
+
+include_once __DIR__ . '/../../../../../config/autoloader.php';
+
+use Src\Common\Comunes\ControladorBase;
+use Src\Common\Comunes\Respuesta;
+use Src\Contratos\Contratacion\Bandeja\Manager\BandejaManager;
+
+class BandejaController extends ControladorBase
+{
+    protected $acciones = [
+        'listar'        => [5305, 1],
+        'resumen'       => [5305, 1],
+        'descargarLote' => [5305, 1],
+    ];
+
+    /** @var BandejaManager */
+    private $manager;
+
+    public function __construct()
+    {
+        $this->manager = new BandejaManager();
+    }
+
+    protected function listar(array $datos): Respuesta
+    {
+        return $this->manager->listar();
+    }
+
+    protected function resumen(array $datos): Respuesta
+    {
+        return $this->manager->resumen();
+    }
+
+    protected function descargarLote(array $datos): Respuesta
+    {
+        return $this->manager->descargarLote($datos);
+    }
+}
+
+(new BandejaController())->manejarRequest();

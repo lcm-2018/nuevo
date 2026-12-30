@@ -52,12 +52,29 @@ $cmd = \Config\Clases\Conexion::getConexion();
                         <input type="hidden" id="id_txt_tercero" name="id_txt_tercero" class="form-control form-control-sm bg-input">
                     </div>
                 </div>
+                <div class="row mt-2">
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="chk_agrupar" name="chk_agrupar" value="1">
+                            <label class="form-check-label small" for="chk_agrupar">Agrupar por cuenta (tabulado)</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="chk_tercero" name="chk_tercero" value="1">
+                            <label class="form-check-label small" for="chk_tercero">Terceros (solo cuentas con valores)</label>
+                        </div>
+                    </div>
+                </div>
                 <div class="row py-3">
-                    <div class="col-md-12 d-flex justify-content-end">
-                        <a type="button" id="btn_csv" class="btn btn-outline-success btn-sm me-1" title="Exportar a Excel (.xlsx)">
+                    <div class="col-md-12 d-flex justify-content-end gap-1">
+                        <a type="button" id="btn_consultar" class="btn btn-outline-primary btn-sm" title="Consultar / Vista previa">
+                            <span class="fas fa-search fa-lg" aria-hidden="true"></span>
+                        </a>
+                        <a type="button" id="btn_csv" class="btn btn-outline-success btn-sm" title="Exportar a Excel (.xlsx)">
                             <span class="fas fa-file-excel fa-lg" aria-hidden="true"></span>
                         </a>
-                        <a type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-dismiss="modal">
+                        <a type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal" title="Cerrar">
                             <span class="fas fa-window-close fa-lg" aria-hidden="true"></span>
                         </a>
                     </div>
