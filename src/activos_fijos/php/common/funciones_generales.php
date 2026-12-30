@@ -62,27 +62,33 @@ function datos_activo_fijo($cmd, $id_acf)
 {
     try {
         $res = [];
-        $sql = "SELECT acf_hojavida.id_activo_fijo,acf_hojavida.placa,acf_hojavida.estado_general,acf_hojavida.id_area,
-                    far_medicamentos.cod_medicamento,
-                    far_medicamentos.nom_medicamento,
-                    acf_hojavida.des_activo
+        $sql = "SELECT acf_hojavida.id_activo_fijo,acf_hojavida.des_activo,
+                    acf_hojavida.placa,acf_hojavida.num_serial,acf_hojavida.modelo,
+                    acf_hojavida.estado,acf_hojavida.estado_general,acf_hojavida.id_area,
+                    far_medicamentos.cod_medicamento,far_medicamentos.nom_medicamento,                    
+                    acf_marca.descripcion AS nom_marca
                 FROM acf_hojavida
                 INNER JOIN far_medicamentos ON (far_medicamentos.id_med=acf_hojavida.id_articulo)
+                INNER JOIN acf_marca ON (acf_marca.id=acf_hojavida.id_marca)
                 WHERE acf_hojavida.id_activo_fijo=$id_acf";
         $rs = $cmd->query($sql);
         $obj = $rs ? $rs->fetch() : null;
         if (isset($obj['id_activo_fijo'])) {
             $res = array(
                 'id_activo_fijo' => $obj['id_activo_fijo'],
+                'des_activo' => $obj['des_activo'],                
                 'placa' => $obj['placa'],
+                'num_serial' => $obj['num_serial'],                
+                'modelo' => $obj['modelo'],
+                'estado' => $obj['estado'],
+                'estado_general' => $obj['estado_general'], 
+                'id_area' => $obj['id_area'],                
                 'cod_articulo' => $obj['cod_medicamento'],
                 'nom_articulo' => $obj['nom_medicamento'],
-                'des_activo' => $obj['des_activo'],
-                'estado_general' => $obj['estado_general'],
-                'id_area' => $obj['id_area']
+                'nom_marca' => $obj['nom_marca']                
             );
         } else {
-            $res = array('id_activo_fijo' => '', 'placa' => '', 'cod_articulo' => '', 'nom_articulo' => '');
+            $res = array('id_activo_fijo' => '', 'placa' => '', 'num_serial' => '',  'estado' => '', 'estado_general' => '', 'id_area' => '', 'des_activo' => '', 'cod_articulo' => '', 'nom_articulo' => '', 'nom_marca' => '', 'modelo' => '');
         }
         $cmd = null;
         return $res;
@@ -99,6 +105,14 @@ function edit_estados_activo_fijo($cmd, $id_acf)
         $edit_ubi = 1;
         $edit_art = 1;
         $edit_est = 1;
+        $sql = "SELECT COUNT(*) AS total FROM acf_hojavida_comp_acf
+                WHERE id_activo_fijo=$id_acf OR id_actfij_comp=$id_acf";
+        $rs = $cmd->query($sql);
+        $obj = $rs ? $rs->fetch() : null;
+        if (($obj['total'] ?? 0) > 0) {
+            $edit_ubi = 0;
+        }
+
         $sql = "SELECT COUNT(*) AS total FROM acf_traslado_detalle
                 INNER JOIN acf_traslado ON (acf_traslado.id_traslado=acf_traslado_detalle.id_traslado)
                 WHERE acf_traslado.estado IN (1,2) AND acf_traslado_detalle.id_activo_fijo=$id_acf";

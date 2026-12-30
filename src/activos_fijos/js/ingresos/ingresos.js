@@ -303,6 +303,7 @@
     $('#divModalBus').on('dblclick', '#tb_articulos_activos tr', function () {
         let idart = $(this).find('td:eq(0)').text();
         $.post("frm_reg_ingresos_detalle.php", { idart: idart }, function (he) {
+            $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
             $('#divTamModalReg').addClass('modal-lg');
             $('#divModalReg').modal('show');
             $("#divFormsReg").html(he);
@@ -312,6 +313,7 @@
     $('#divForms').on('click', '#tb_ingresos_detalles .btn_editar', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_ingresos_detalle.php", { id: id }, function (he) {
+            $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
             $('#divTamModalReg').addClass('modal-lg');
             $('#divModalReg').modal('show');
             $("#divFormsReg").html(he);
@@ -411,6 +413,7 @@
     $('#divForms').on('click', '#tb_ingresos_detalles .btn_activofijo', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_activofijo.php", { id: id }, function (he) {
+            $('#divTamModalBus').removeClass('modal-sm modal-lg modal-xxl');
             $('#divTamModalBus').addClass('modal-xl');
             $('#divModalBus').modal('show');
             $("#divFormsBus").html(he);
@@ -421,6 +424,7 @@
     $('#divFormsBus').on('click', '#tb_lista_activos_fijos .btn_editar', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_activofijo_detalle.php", { id: id }, function (he) {
+            $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
             $('#divTamModalReg').addClass('modal-lg');
             $('#divModalReg').modal('show');
             $("#divFormsReg").html(he);
@@ -533,6 +537,20 @@
     $('#divForms').on("click", "#btn_imprimir", function () {
         $.post("imp_ingreso.php", {
             id: $('#id_ingreso').val()
+        }, function (he) {
+            $('#divTamModalImp').removeClass('modal-sm');
+            $('#divTamModalImp').removeClass('modal-lg');
+            $('#divTamModalImp').addClass('modal-xl');
+            $('#divModalImp').modal('show');
+            $("#divImp").html(he);
+        });
+    });
+
+    //Imprimit una Orden de Ingreso desde el formulario principal
+    $('#tb_ingresos').on('click', '.btn_imprimir', function () {
+        let id = $(this).attr('value');
+        $.post("imp_ingreso.php", {
+            id: id
         }, function (he) {
             $('#divTamModalImp').removeClass('modal-sm');
             $('#divTamModalImp').removeClass('modal-lg');

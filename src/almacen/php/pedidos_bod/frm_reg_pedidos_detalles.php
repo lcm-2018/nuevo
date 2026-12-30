@@ -59,7 +59,7 @@ if (empty($obj)) {
                 <div class=" row">
                     <div class="col-md-12">
                         <label for="txt_nom_art" class="small">Articulo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_art" class="small" value="<?php echo $obj['nom_articulo'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_art" class="small" value="<?php echo $obj['nom_articulo'] ?>" readonly="readonly">
                         <input type="hidden" id="id_txt_nom_med" name="id_txt_nom_med" value="<?php echo $obj['id_medicamento'] ?>">
                     </div>
                     <div class="col-md-3">
@@ -68,11 +68,11 @@ if (empty($obj)) {
                     </div>
                     <div class="col-md-3">
                         <label for="txt_val_pro" class="small">Vr. Promedio</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_val_pro" name="txt_val_pro" value="<?php echo $obj['valor'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_val_pro" name="txt_val_pro" value="<?php echo $obj['valor'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-3">
                         <label for="txt_existencia" class="small">Existencia en Bodega Local</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_existencia" name="txt_existencia" value="<?php echo $existencia ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_existencia" name="txt_existencia" value="<?php echo $existencia ?>" readonly="readonly">
                     </div>
                 </div>
             </form>

@@ -56,22 +56,22 @@ if (empty($obj)) {
                 <div class="row mb-2">
                     <div class="col-md-3">
                         <label for="txt_placa" class="small">Placa</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_placa" class="small" value="<?php echo $obj['placa'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_placa" class="small" value="<?php echo $obj['placa'] ?>" readonly="readonly">
                         <input type="hidden" id="id_txt_actfij" name="id_txt_actfij" value="<?php echo $obj['id_activo_fijo'] ?>">
                         <input type="hidden" id="txt_est_general" name="txt_est_general" value="<?php echo $obj['estado_general'] ?>">
                         <input type="hidden" id="id_txt_area" name="id_txt_area" value="<?php echo $obj['id_area'] ?>">
                     </div>
                     <div class="col-md-9">
                         <label for="txt_nom_art" class="small">Articulo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_art" class="small" value="<?php echo $obj['nom_articulo'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_art" class="small" value="<?php echo $obj['nom_articulo'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-12">
                         <label for="txt_nom_art" class="small">Nombre del Activo Fijo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_art" class="small" value="<?php echo $obj['des_activo'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_art" class="small" value="<?php echo $obj['des_activo'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-12">
                         <label for="txt_observaciones" class="small">Observación del Mantenimiento</label>
-                        <textarea class="form-control" id="txt_observaciones" name="txt_observaciones" rows="4"><?php echo $obj['observacion_mant'] ?></textarea>
+                        <textarea class="form-control form-control-sm bg-input" id="txt_observaciones" name="txt_observaciones" rows="4"><?php echo $obj['observacion_mant'] ?></textarea>
                     </div>
                 </div>
             </form>

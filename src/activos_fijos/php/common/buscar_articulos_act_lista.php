@@ -16,10 +16,15 @@ if ($length != -1) {
 $col = $_POST['order'][0]['column'] + 1;
 $dir = $_POST['order'][0]['dir'];
 
+// proceso hovi=hoja de vida, ingr=ingresos, pedi=pedidos, comp=componente
+
 $where_gen = " WHERE far_medicamentos.estado=1 AND far_subgrupos.id_grupo IN (3,4,5)";
 
 if ($_POST['proceso'] == "hovi") {
-    $where_gen = " WHERE far_medicamentos.estado=1 AND (far_subgrupos.id_grupo IN (3,4,5) OR far_subgrupos.af_menor_cuantia=1)";
+    $where_gen = " WHERE far_medicamentos.estado=1 AND (far_subgrupos.id_grupo IN (3,4,5) OR far_subgrupos.consumo_controlado=1)";
+}
+if ($_POST['proceso'] == "comp") {
+    $where_gen = " WHERE far_medicamentos.estado=1 AND far_medicamentos.es_componente=1";
 }
 
 $where = $where_gen;
@@ -49,6 +54,7 @@ try {
 
     //Consulta los datos para listarlos en la tabla
     $sql = "SELECT far_medicamentos.id_med,far_medicamentos.cod_medicamento,far_medicamentos.nom_medicamento,
+                    far_medicamentos.vida_util,
                     acf_orden_ingreso_detalle.valor,IF(e.existencia IS NULL,0,e.existencia) AS existencia
             FROM far_medicamentos
             INNER JOIN far_subgrupos ON (far_subgrupos.id_subgrupo=far_medicamentos.id_subgrupo)
@@ -79,6 +85,7 @@ if (!empty($objs)) {
             "id_med" => $obj['id_med'],
             "cod_medicamento" => $obj['cod_medicamento'],
             "nom_medicamento" => $obj['nom_medicamento'],
+            "vida_util" => $obj['vida_util'],
             "existencia" => $obj['existencia'],
             "valor" => formato_valor($obj['valor'])
         ];

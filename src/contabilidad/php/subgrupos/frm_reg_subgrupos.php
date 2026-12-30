@@ -25,7 +25,7 @@ if (empty($obj)) {
         }
     endfor;
     //Inicializa variable por defecto
-    $obj['af_menor_cuantia'] = 0;
+    $obj['consumo_controlado'] = 0;
     $obj['es_clinico'] = 0;
     $obj['lote_xdef'] = 1;
     $obj['estado'] = 1;
@@ -50,15 +50,25 @@ if (empty($obj)) {
                         <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_subgrupo" name="txt_nom_subgrupo" required value="<?php echo $obj['nom_subgrupo'] ?>">
                     </div>
                     <div class="col-md-2">
+                        <label for="txt_vidautil" class="small">Vida Últil (Años)</label>
+                        <input type="text" class="form-control form-control-sm bg-input numberint" id="txt_vidautil" name="txt_vidautil" value="<?php echo $obj['vida_util'] ?>">
+                    </div>
+                    <div class="col-md-2">
                         <label for="sl_grp_subgrupo" class="small">Grupo</label>
                         <select class="form-select form-select-sm bg-input" id="sl_grp_subgrupo" name="sl_grp_subgrupo" required>
                             <?php grupo_articulo($cmd, '', $obj['id_grupo']) ?>
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <label for="sl_actfij_mencua" class="small">Activo Fijo Menor Cuantia</label>
-                        <select class="form-select form-select-sm bg-input" id="sl_actfij_mencua" name="sl_actfij_mencua">
-                            <?php estados_sino('', $obj['af_menor_cuantia']) ?>
+                        <label for="sl_consumo_controlado" class="small">Consumo Controlado</label>
+                        <select class="form-select form-select-sm bg-input" id="sl_consumo_controlado" name="sl_consumo_controlado">
+                            <?php estados_sino('', $obj['consumo_controlado']) ?>
+                        </select>
+                    </div>                    
+                    <div class="col-md-2">
+                        <label for="sl_lotexdef" class="small">Lote x Defecto</label>
+                        <select class="form-select form-select-sm bg-input" id="sl_lotexdef" name="sl_lotexdef">
+                            <?php estados_sino('', $obj['lote_xdef']) ?>
                         </select>
                     </div>
                     <div class="col-md-2">
@@ -73,12 +83,6 @@ if (empty($obj)) {
                                 <label class="form-check-label small" for="rdo_escli_subgrupo_no">NO</label>
                             </div>
                         </div>
-                    </div>
-                    <div class="col-md-2">
-                        <label for="sl_lotexdef" class="small">Lote x Defecto</label>
-                        <select class="form-select form-select-sm bg-input" id="sl_lotexdef" name="sl_lotexdef">
-                            <?php estados_sino('', $obj['lote_xdef']) ?>
-                        </select>
                     </div>
                     <div class="col-md-2">
                         <label for="sl_estado" class="small">Estado</label>

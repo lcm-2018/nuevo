@@ -30,7 +30,7 @@ try {
 ?>
 <div class="text-end py-3">
     <a type="button" id="btnExcelEntrada" class="btn btn-outline-success btn-sm" value="01" title="Exprotar a Excel">
-        <span class="fas fa-file-excel fa-lg" aria-hidden="true"></span>
+        <span class="fas fa-file-excel" aria-hidden="true"></span>
     </a>
     <a type="button" class="btn btn-primary btn-sm" id="btnImprimir">Imprimir</a>
     <a type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal"> Cerrar</a>
@@ -132,7 +132,7 @@ try {
                         <th colspan="4">' . str_repeat('&nbsp', 10) . 'Cuentas Contables - Consumo</th></tr>
                      <tr class="resaltar" style="text-align:left"> 
                         <td colspan="4">
-                            <table>';
+                            <table><tbody style="font-size: 60%;">';
                 
                 foreach ($objs_ctas_cn as $cta) {
                     $tabla .=
@@ -141,14 +141,14 @@ try {
                             <td>' . $cta['cuenta'] . '</td></tr>';
                 }                
                 $tabla .=
-                        '</table></td></tr>';
+                        '</tbody></table></td></tr>';
                 
                 $tabla .=
                         '<tr class="resaltar" style="text-align:left"> 
                         <th colspan="4">' . str_repeat('&nbsp', 10) . 'Cuentas Contables - Depreciación</th></tr>
                         <tr class="resaltar" style="text-align:left"> 
                             <td colspan="4">
-                                <table>';
+                                <table><tbody style="font-size: 60%;">';
 
                 foreach ($objs_ctas_dp as $cta) {
                     $tabla .=
@@ -157,7 +157,7 @@ try {
                             <td>' . $cta['cuenta'] . '</td></tr>';
                 }
                 $tabla .=
-                    '</table></td></tr>';
+                    '</tbody></table></td></tr>';
             }
             echo $tabla;
             ?>

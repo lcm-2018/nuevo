@@ -39,27 +39,27 @@ $editar = in_array($obj['estado'] ?? -1, [1, 2]) && $id_md != -1 && in_array($ob
                 <div class="row mb-2">
                     <div class="col-md-3">
                         <label for="txt_placa" class="small">Placa</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_placa" class="small" value="<?php echo $obj['placa'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_placa" class="small" value="<?php echo $obj['placa'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-9">
                         <label for="txt_nom_art" class="small">Articulo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_art" class="small" value="<?php echo $obj['nom_articulo'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_art" class="small" value="<?php echo $obj['nom_articulo'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-12">
                         <label for="txt_nom_art" class="small">Nombre del Activo Fijo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_art" class="small" value="<?php echo $obj['des_activo'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_art" class="small" value="<?php echo $obj['des_activo'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-3">
                         <label for="txt_nom_art" class="small">No. Serial</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_art" class="small" value="<?php echo $obj['num_serial'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_art" class="small" value="<?php echo $obj['num_serial'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-3">
                         <label for="txt_est_gen" class="small">Estado General</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_est_gen" class="small" value="<?php echo $obj['estado_general'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_est_gen" class="small" value="<?php echo $obj['estado_general'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-12">
                         <label for="txt_observacio_mant" class="small">Observación del Mantenimiento</label>
-                        <textarea class="form-control" id="txt_observacio_mant" name="txt_observacio_mant" rows="4"><?php echo $obj['observacion_mant'] ?></textarea>
+                        <textarea class="form-control form-control-sm bg-input" id="txt_observacio_mant" name="txt_observacio_mant" rows="4"><?php echo $obj['observacion_mant'] ?></textarea>
                     </div>
                     <div class="col-md-3">
                         <label for="sl_estado_general" class="small" required>Estado Fin Mantenimiento</label>
@@ -69,7 +69,7 @@ $editar = in_array($obj['estado'] ?? -1, [1, 2]) && $id_md != -1 && in_array($ob
                     </div>
                     <div class="col-md-12">
                         <label for="txt_observacio_fin_mant" class="small">Observación de la finalización del Mantenimiento</label>
-                        <textarea class="form-control" id="txt_observacio_fin_mant" name="txt_observacio_fin_mant" rows="4"><?php echo $obj['observacion_fin_mant'] ?></textarea>
+                        <textarea class="form-control form-control-sm bg-input" id="txt_observacio_fin_mant" name="txt_observacio_fin_mant" rows="4"><?php echo $obj['observacion_fin_mant'] ?></textarea>
                     </div>
                 </div>
             </form>

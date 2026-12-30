@@ -8,8 +8,7 @@
                 className: 'btn btn-success btn-sm shadow',
                 action: function (e, dt, node, config) {
                     $.post("frm_reg_nota_detalle.php", { id_md: $('#id_mant_detalle').val() }, function (he) {
-                        $('#divTamModalReg').removeClass('modal-xl');
-                        $('#divTamModalReg').removeClass('modal-sm');
+                        $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
                         $('#divTamModalReg').addClass('modal-lg');
                         $('#divModalReg').modal('show');
                         $("#divFormsReg").html(he);

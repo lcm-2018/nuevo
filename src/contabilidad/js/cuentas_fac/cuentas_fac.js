@@ -44,8 +44,6 @@
                 { 'data': 'nom_cobertura' },
                 { 'data': 'nom_modalidad' },
                 { 'data': 'fecha_vigencia' },
-                { 'data': 'cta_presupuesto' },
-                { 'data': 'cta_presupuesto_ant' },
                 { 'data': 'cta_debito' },
                 { 'data': 'cta_credito' },
                 { 'data': 'cta_copago' },
@@ -65,12 +63,8 @@
             ],
             columnDefs: [
                 { class: 'text-wrap', targets: [2, 3] },
-                { visible: false, targets: 20 },
-                { orderable: false, targets: 22 },
-                {
-                    width: '5%',
-                    targets: [0, 1, 2, 4]
-                }
+                { visible: false, targets: 18 },
+                { orderable: false, targets: 20 }
             ],
             rowCallback: function (row, data, index) {
                 if (data.vigente == 'X') {
@@ -159,32 +153,6 @@
         }
     });
 
-    // Autocompletar cuenta contable presupuesto
-    $('#divForms').on("input", ".cuenta_pre", function () {
-        $(this).autocomplete({
-            source: function (request, response) {
-                $.ajax({
-                    url: "../common/cargar_cta_presupuesto_ls.php",
-                    dataType: "json",
-                    type: 'POST',
-                    data: { term: request.term }
-                }).done(function (data) {
-                    response(data);
-                });
-            },
-            minLength: 2,
-            select: function (event, ui) {
-                var that = $(this);
-                if (ui.item.tipo == 1 || ui.item.id == '') {
-                    $('#' + that.attr('data-campoid')).val(ui.item.id);
-                } else {
-                    $('#' + that.attr('data-campoid')).val('-1');
-                    mjeError('Debe seleccionar una cuenta tipo detalle');
-                }
-            },
-        });
-    });
-
     // Autocompletar cuenta contable 
     $('#divForms').on("input", ".cuenta", function () {
         $(this).autocomplete({
@@ -217,8 +185,6 @@
         var error = verifica_vacio($('#sl_regimen'));
         error += verifica_vacio($('#sl_cobertura'));
         error += verifica_vacio($('#sl_modalidad'));
-        error += verifica_vacio_2($('#id_txt_cta_pre'), $('#txt_cta_pre'));
-        error += verifica_vacio_2($('#id_txt_cta_pre_ant'), $('#txt_cta_pre_ant'));
         error += verifica_vacio_2($('#id_txt_cta_deb'), $('#txt_cta_deb'));
         error += verifica_vacio_2($('#id_txt_cta_cre'), $('#txt_cta_cre'));
         error += verifica_vacio_2($('#id_txt_cta_cop'), $('#txt_cta_cop'));
@@ -235,9 +201,7 @@
         error += verifica_vacio($('#txt_fec_vig'));
         error += verifica_vacio($('#sl_estado'));
 
-        var error1 = verifica_valmin_2($('#id_txt_cta_pre'), $('#txt_cta_pre'), 0)
-        error1 += verifica_valmin_2($('#id_txt_cta_pre_ant'), $('#txt_cta_pre_ant'), 0);
-        error1 += verifica_valmin_2($('#id_txt_cta_deb'), $('#txt_cta_deb'), 0);
+        var error1 = verifica_valmin_2($('#id_txt_cta_deb'), $('#txt_cta_deb'), 0);
         error1 += verifica_valmin_2($('#id_txt_cta_cre'), $('#txt_cta_cre'), 0);
         error1 += verifica_valmin_2($('#id_txt_cta_cop'), $('#txt_cta_cop'), 0);
         error1 += verifica_valmin_2($('#id_txt_cta_cop_cap'), $('#txt_cta_cop_cap'), 0);

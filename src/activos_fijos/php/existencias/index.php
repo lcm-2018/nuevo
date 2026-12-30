@@ -31,6 +31,10 @@ subgrupo_articulo($cmd, '--Subgrupo--');
 $opcionesSubgrupo = ob_get_clean();
 
 ob_start();
+estados_sino('--Es Componente--');
+$opcionesEsComponente = ob_get_clean();
+
+ob_start();
 con_existencia('--Existencia--');
 $opcionesExistencia = ob_get_clean();
 
@@ -71,6 +75,11 @@ $content = <<<HTML
             <div class="col-md-2">
                 <select class="filtro form-select form-select-sm bg-input" id="sl_subgrupo_filtro">
                   {$opcionesSubgrupo}
+                </select>
+            </div>
+            <div class="col-md-1">
+                <select class="form-select form-select-sm bg-input" id="sl_es_componente_filtro">
+                    {$opcionesEsComponente}
                 </select>
             </div>
             <div class="col-md-1">

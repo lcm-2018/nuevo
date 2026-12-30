@@ -54,7 +54,7 @@ if (empty($obj)) {
                 <div class=" row">
                     <div class="col-md-5">
                         <label for="txt_nom_bod" class="small">Bodega</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_bod" class="small" value="<?php echo $obj['nom_bodega'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_bod" class="small" value="<?php echo $obj['nom_bodega'] ?>" readonly="readonly">
                         <input type="hidden" id="id_txt_nom_bod" name="id_txt_nom_bod" value="<?php echo $obj['id_bodega'] ?>">
                     </div>
                     <div class="col-md-4">
@@ -86,7 +86,7 @@ if (empty($obj)) {
                     </div>
                     <div class="col-md-3">
                         <label for="txt_can_lote" class="small">Cant.X U.Medida Pres. Lote</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_can_lote" value="<?php echo $obj['cantidad_umpl'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_can_lote" value="<?php echo $obj['cantidad_umpl'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-9">
                         <label for="sl_cum_lot" class="small">CUM</label>

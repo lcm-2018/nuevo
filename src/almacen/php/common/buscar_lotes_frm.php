@@ -38,7 +38,7 @@ $nom_bodega = isset($obj['nombre']) ? $obj['nombre'] : '';
                 <input type="hidden" id="id_bodega_fil" value="<?php echo $id_bodega ?>">
                 <div class="row mb-2">
                     <div class="col-md-3">
-                        <input type="text" class="form-control form-control-sm bg-input" class="small" value="<?php echo $nom_bodega ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" class="small" value="<?php echo $nom_bodega ?>" readonly="readonly">
                     </div>
                      <div class="col-md-2">
                         <select class="filtro_lot form-select form-select-sm bg-input" id="sl_clinico_fil" <?php echo $disabled ?>>

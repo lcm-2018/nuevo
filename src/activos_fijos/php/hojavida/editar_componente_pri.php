@@ -34,15 +34,13 @@ try {
                 $id = isset($_POST['id_componente']) ? $_POST['id_componente'] : -1;
                 if ($id == -1) {
 
-                    $sql = "INSERT INTO acf_hojavida_componentes (id_activo_fijo,id_articulo,num_serial,id_marca,modelo,id_usr_crea,fec_creacion) 
-                            VALUES (:id_activo_fijo,:id_articulo,:num_serial,:id_marca,:modelo,:id_usr_crea,:fec_creacion)";
+                    $sql = "INSERT INTO acf_hojavida_comp_acf (id_activo_fijo,id_actfij_comp,observaciones,id_usr_crea,fec_creacion) 
+                            VALUES (:id_activo_fijo,:id_actfij_comp,:observaciones,:id_usr_crea,:fec_creacion)";
                     $sql = $cmd->prepare($sql);
 
                     $sql->bindParam(':id_activo_fijo', $id_hv, PDO::PARAM_INT);
-                    $sql->bindParam(':id_articulo', $_POST['id_txt_nom_art'], PDO::PARAM_INT);
-                    $sql->bindParam(':num_serial', $_POST['txt_num_serial'], PDO::PARAM_STR);
-                    $sql->bindParam(':id_marca', $_POST['sl_marca'], PDO::PARAM_INT);
-                    $sql->bindParam(':modelo', $_POST['txt_modelo'], PDO::PARAM_STR);
+                    $sql->bindParam(':id_actfij_comp', $_POST['id_txt_actfij'], PDO::PARAM_INT);
+                    $sql->bindParam(':observaciones', $_POST['txt_observaciones'], PDO::PARAM_STR);
                     $sql->bindParam(':id_usr_crea', $id_usr_crea, PDO::PARAM_INT);
                     $sql->bindParam(':fec_creacion', $fecha_crea, PDO::PARAM_STR);
                     $inserted = $sql->execute();
@@ -56,15 +54,12 @@ try {
                     }
                 } else {
 
-                    $sql = "UPDATE acf_hojavida_componentes 
-                            SET id_articulo=:id_articulo,num_serial=:num_serial,id_marca=:id_marca,modelo=:modelo
+                    $sql = "UPDATE acf_hojavida_comp_acf 
+                            SET observaciones=:observaciones
                             WHERE id_componente=:id_componente";
                     $sql = $cmd->prepare($sql);
 
-                    $sql->bindParam(':id_articulo', $_POST['id_txt_nom_art'], PDO::PARAM_INT);
-                    $sql->bindParam(':num_serial', $_POST['txt_num_serial'], PDO::PARAM_STR);
-                    $sql->bindParam(':id_marca', $_POST['sl_marca'], PDO::PARAM_INT);
-                    $sql->bindParam(':modelo', $_POST['txt_modelo'], PDO::PARAM_STR);
+                    $sql->bindParam(':observaciones', $_POST['txt_observaciones'], PDO::PARAM_STR);
                     $sql->bindParam(':id_componente', $id, PDO::PARAM_INT);
 
                     $updated = $sql->execute();
@@ -80,7 +75,7 @@ try {
 
             if ($oper == 'del') {
                 $id = $_POST['id'];
-                $sql = "DELETE FROM acf_hojavida_componentes WHERE id_componente=" . $id;
+                $sql = "DELETE FROM acf_hojavida_comp_acf WHERE id_componente=" . $id;
                 $rs = $cmd->query($sql);
                 if ($rs) {
                     $res['mensaje'] = 'ok';

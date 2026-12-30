@@ -46,16 +46,17 @@
                 { 'data': 'cuenta_af' },
                 { 'data': 'cuenta_dep' },
                 { 'data': 'cuenta_gas' },
+                { 'data': 'vida_util' },
                 { 'data': 'nom_grupo' },
-                { 'data': 'af_menor_cuantia' },
-                { 'data': 'es_clinico' },
+                { 'data': 'consumo_controlado' },
                 { 'data': 'lote_xdef' },
+                { 'data': 'es_clinico' },
                 { 'data': 'estado' },
                 { 'data': 'botones' }
             ],
             columnDefs: [
-                { class: 'text-wrap', targets: [2, 7] },
-                { orderable: false, targets: 12 }
+                { class: 'text-wrap', targets: [2, 8] },
+                { orderable: false, targets: 13 }
             ],
             order: [
                 [0, "desc"]
@@ -80,6 +81,27 @@
         }
     });
 
+    function bloquearCampos(bloquear) {
+        if (bloquear){
+            $('#sl_consumo_controlado').prop('disabled', true).val(0);      
+            $('#sl_lotexdef').prop('disabled', true).val(0); 
+            $('input[name="rdo_escli_subgrupo"]').prop('disabled', true);
+            $('#rdo_escli_subgrupo_no').prop('checked', true);
+        }else{
+            $('#sl_consumo_controlado').prop('disabled', false);
+            $('#sl_lotexdef').prop('disabled', false);
+            $('input[name="rdo_escli_subgrupo"]').prop('disabled', false);
+        }
+    }
+
+    $('#divForms').on("change", "#sl_grp_subgrupo", function () {
+        if([1,2].includes(parseInt($(this).find('option:selected').val()))) {
+           bloquearCampos(false)
+        } else {
+           bloquearCampos(true)
+        }
+    });
+
     //Editar un registro    
     $('#tb_subgrupos').on('click', '.btn_editar', function () {
         let id = $(this).attr('value');
@@ -90,6 +112,7 @@
             $('#divTamModalForms').addClass('modal-xl');
             $('#divModalForms').modal('show');
             $("#divForms").html(he);
+            $('#sl_grp_subgrupo').trigger('change');
             ocultarOverlay();
         });
     });
@@ -99,8 +122,9 @@
         $('.is-invalid').removeClass('is-invalid');
         var error = verifica_vacio($('#txt_cod_subgrupo'));
         error += verifica_vacio($('#txt_nom_subgrupo'));
+        error += verifica_vacio($('#txt_vidautil'));
         error += verifica_vacio($('#sl_grp_subgrupo'));
-        error += verifica_vacio($('#sl_actfij_mencua'));
+        error += verifica_vacio($('#sl_consumo_controlado'));
         error += verifica_vacio($('#sl_lotexdef'));
         error += verifica_vacio($('#sl_estado'));
 

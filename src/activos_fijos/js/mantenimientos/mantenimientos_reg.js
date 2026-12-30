@@ -8,8 +8,7 @@
                 className: 'btn btn-success btn-sm shadow',
                 action: function (e, dt, node, config) {
                     $.post("../common/buscar_activo_fijo_frm.php", { proceso: 'mant' }, function (he) {
-                        $('#divTamModalBus').removeClass('modal-lg');
-                        $('#divTamModalBus').removeClass('modal-sm');
+                        $('#divTamModalBus').removeClass('modal-sm modal-lg modal-xxl');
                         $('#divTamModalBus').addClass('modal-xl');
                         $('#divModalBus').modal('show');
                         $("#divFormsBus").html(he);

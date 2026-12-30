@@ -17,8 +17,7 @@
                 className: 'btn btn-success btn-sm shadow',
                 action: function (e, dt, node, config) {
                     $.post("frm_reg_hojavida.php", function (he) {
-                        $('#divTamModalForms').removeClass('modal-sm');
-                        $('#divTamModalForms').removeClass('modal-lg');
+                        $('#divTamModalForms').removeClass('modal-sm modal-lg modal-xxl');
                         $('#divTamModalForms').addClass('modal-xl');
                         $('#divModalForms').modal('show');
                         $("#divForms").html(he);
@@ -37,6 +36,7 @@
                     data.placa = $('#txt_placa_filtro').val();
                     data.nombre = $('#txt_nombre_filtro').val();
                     data.num_serial = $('#txt_serial_filtro').val();
+                    data.es_componente = $('#sl_es_componente_filtro').val();
                     data.id_marca = $('#sl_marcas_filtro').val();
                     data.estado_gen = $('#sl_estadogen_filtro').val();
                     data.estado = $('#sl_estado_filtro').val();
@@ -119,6 +119,7 @@
     $('#tb_hojavida').on('click', '.btn_editar', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_hojavida.php", { id_hv: id }, function (he) {
+            $('#divTamModalForms').removeClass('modal-sm modal-lg modal-xxl');
             $('#divTamModalForms').addClass('modal-xl');
             $('#divModalForms').modal('show');
             $("#divForms").html(he);
@@ -127,8 +128,7 @@
 
     $('#divForms').on("dblclick", "#nom_articulo", function () {
         $.post("../common/buscar_articulos_act_frm.php", { proceso: 'hovi' }, function (he) {
-            $('#divTamModalBus').removeClass('modal-sm');
-            $('#divTamModalBus').removeClass('modal-xl');
+            $('#divTamModalBus').removeClass('modal-sm modal-xl modal-xxl');
             $('#divTamModalBus').addClass('modal-lg');
             $('#divModalBus').modal('show');
             $("#divFormsBus").html(he);
@@ -242,9 +242,8 @@
     $('#tb_hojavida').on('click', '.btn_imagen', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_imagen.php", { id_hv: id }, function (he) {
-            $('#divTamModalForms').removeClass('modal-xl');
-            $('#divTamModalForms').removeClass('modal-sm');
-            $('#divTamModalForms').addClass('modal-lg');
+            $('#divTamModalForms').removeClass('modal-sm modal-lg modal-xxl');
+            $('#divTamModalForms').addClass('modal-xl');
             $('#divModalForms').modal('show');
             $("#divForms").html(he);
         });
@@ -312,18 +311,24 @@
     });
 
     /* -----------------------------------------------------
-    REGISTRAR COMPONENTES
-    -------------------------------------------------------- */
+     REGISTRAR COMPONENTES PRINCIPALES
+     -------------------------------------------------------- */
 
-    $('#divModalBus').on('dblclick', '#tb_articulos_activos tr', function () {
-        let data = $('#tb_articulos_activos').DataTable().row(this).data();
-        if ($("#acf_reg_hojavida").is(":visible")) {
-            $('#id_articulo').val(data.id_med);
-            $('#nom_articulo').val(data.nom_medicamento);
-            $('#divModalBus').modal('hide');
+     $('#tb_hojavida').on('click', '.btn_componente', function () {
+        let id = $(this).attr('value');
+        $.post("frm_componentes_hojavida.php", { id_hv: id }, function (he) {
+            $('#divTamModalForms').removeClass('modal-sm modal-lg modal-xxl');
+            $('#divTamModalForms').addClass('modal-xl');
+            $('#divModalForms').modal('show');
+            $("#divForms").html(he);
+        });
+    });
 
-        } else if ($("#frm_reg_componentes").is(":visible")) {
-            $.post("frm_reg_componente.php", { id_med: data.id_med }, function (he) {
+    $('#divModalBus').on('dblclick', '#tb_activos_fijos tr', function () {
+        let data = $('#tb_activos_fijos').DataTable().row(this).data();
+        if ($("#frm_reg_componentes").is(":visible")) {
+            $.post("frm_reg_componente_pri.php", { id_activo_fijo: data.id_activo_fijo }, function (he) {
+                $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
                 $('#divTamModalReg').addClass('modal-lg');
                 $('#divModalReg').modal('show');
                 $("#divFormsReg").html(he);
@@ -331,19 +336,11 @@
         }
     });
 
-    $('#tb_hojavida').on('click', '.btn_componente', function () {
-        let id = $(this).attr('value');
-        $.post("frm_componentes_hojavida.php", { id_hv: id }, function (he) {
-            $('#divTamModalForms').addClass('modal-xl');
-            $('#divModalForms').modal('show');
-            $("#divForms").html(he);
-        });
-    });
-
     //Editar un componente
-    $('#divForms').on('click', '#tb_componentes_hojavida .btn_editar', function () {
+    $('#divForms').on('click', '#tb_componentes_pri .btn_editar', function () {
         let id = $(this).attr('value');
-        $.post("frm_reg_componente.php", { id: id }, function (he) {
+        $.post("frm_reg_componente_pri.php", { id: id }, function (he) {
+            $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
             $('#divTamModalReg').addClass('modal-lg');
             $('#divModalReg').modal('show');
             $("#divFormsReg").html(he);
@@ -351,26 +348,26 @@
     });
 
     //Guardar componente
-    $('#divModalReg').on("click", "#btn_guardar_componente", function () {
+    $('#divModalReg').on("click", "#btn_guardar_componente_pri", function () {
         $('.is-invalid').removeClass('is-invalid');
-
-        var error = verifica_vacio($('#txt_num_serial'));
-        error += verifica_vacio($('#sl_marca'));
-        error += verifica_vacio($('#txt_modelo'));
-
+        var error = verifica_vacio_2($('#id_txt_actfij'),$('#txt_des_actfij'));
+        
         if (error >= 1) {
             mjeError('Los datos resaltados son obligatorios');
         } else {
-            var data = $('#frm_reg_componente').serialize();
+            var data = $('#frm_reg_componente_pri').serialize();
             $.ajax({
                 type: 'POST',
-                url: 'editar_componente.php',
+                url: 'editar_componente_pri.php',
                 dataType: 'json',
                 data: data + '&id_hv=' + $('#id_hv').val() + '&oper=add'
             }).done(function (res) {
                 if (res.mensaje == 'ok') {
-                    $('#tb_componentes_hojavida').DataTable().ajax.reload(null, false);
+                    $('#tb_componentes_pri').DataTable().ajax.reload(null, false);
+                    $('#tb_activos_fijos').DataTable().ajax.reload(null, false);
                     $('#id_componente').val(res.id_componente);
+
+                    $('#divModalReg').modal('hide');
                     mje("Proceso realizado con éxito");
                 } else {
                     mjeError(res.mensaje);
@@ -385,7 +382,7 @@
     });
 
     //Borrar componente
-    $('#divForms').on('click', '#tb_componentes_hojavida .btn_eliminar', function () {
+    $('#divForms').on('click', '#tb_componentes_pri .btn_eliminar', function () {
         let id = $(this).attr('value');
         Swal.fire({
             title: "¿Está seguro de eliminar el registro?",
@@ -401,12 +398,120 @@
                 mostrarOverlay();
                 $.ajax({
                     type: 'POST',
-                    url: 'editar_componente.php',
+                    url: 'editar_componente_pri.php',
                     dataType: 'json',
                     data: { id: id, id_hv: $('#id_hv').val(), oper: 'del' }
                 }).done(function (r) {
                     if (r.mensaje == 'ok') {
-                        $('#tb_componentes_hojavida').DataTable().ajax.reload(null, false);
+                        $('#tb_componentes_pri').DataTable().ajax.reload(null, false);
+                        mje("Proceso realizado con éxito");
+                    } else {
+                        mjeError(r.mensaje);
+                    }
+                }).always(function () {
+                    ocultarOverlay();
+                }).fail(function (xhr, textStatus, errorThrown) {
+                    console.error(xhr.responseText)
+                    alert('Ocurrió un error');
+                });
+            }
+        });
+    });
+
+    /* -----------------------------------------------------
+    REGISTRAR COMPONENTES COMPLEMENTARIOS
+    -------------------------------------------------------- */
+        
+    $('#divModalBus').on('dblclick', '#tb_articulos_activos tr', function () {
+        let data = $('#tb_articulos_activos').DataTable().row(this).data();
+        if ($("#acf_reg_hojavida").is(":visible")) {
+            $('#id_articulo').val(data.id_med);
+            $('#nom_articulo').val(data.nom_medicamento);
+            if($('#vida_util').val() == '' || $('#id_hv').val() == -1){
+                $('#vida_util').val(data.vida_util);
+            }
+            $('#divModalBus').modal('hide');
+        } else if ($("#frm_reg_componentes").is(":visible")) {
+            $.post("frm_reg_componente_gen.php", { id_med: data.id_med }, function (he) {
+                $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
+                $('#divTamModalReg').addClass('modal-lg');
+                $('#divModalReg').modal('show');
+                $("#divFormsReg").html(he);
+            });
+        }
+    });
+
+    //Editar un componente
+    $('#divForms').on('click', '#tb_componentes_gen .btn_editar', function () {
+        let id = $(this).attr('value');
+        $.post("frm_reg_componente_gen.php", { id: id }, function (he) {
+            $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
+            $('#divTamModalReg').addClass('modal-lg');
+            $('#divModalReg').modal('show');
+            $("#divFormsReg").html(he);
+        });
+    });
+
+    //Guardar componente
+    $('#divModalReg').on("click", "#btn_guardar_componente_gen", function () {
+        $('.is-invalid').removeClass('is-invalid');
+
+        var error = verifica_vacio($('#txt_num_serial'));
+        error += verifica_vacio($('#sl_marca'));
+        error += verifica_vacio($('#txt_modelo'));
+
+        if (error >= 1) {
+            mjeError('Los datos resaltados son obligatorios');
+        } else {
+            var data = $('#frm_reg_componente_gen').serialize();
+            $.ajax({
+                type: 'POST',
+                url: 'editar_componente_gen.php',
+                dataType: 'json',
+                data: data + '&id_hv=' + $('#id_hv').val() + '&oper=add'
+            }).done(function (res) {
+                if (res.mensaje == 'ok') {
+                    $('#tb_componentes_gen').DataTable().ajax.reload(null, false);
+                    $('#tb_articulos_activos').DataTable().ajax.reload(null, false);                    
+                    $('#id_componente').val(res.id_componente);
+
+                    $('#divModalReg').modal('hide');
+                    mje("Proceso realizado con éxito");
+                } else {
+                    mjeError(res.mensaje);
+                }
+            }).always(
+                function () { }
+            ).fail(function (xhr, textStatus, errorThrown) {
+                console.error(xhr.responseText)
+                alert('Ocurrió un error');
+            });
+        }
+    });
+
+    //Borrar componente
+    $('#divForms').on('click', '#tb_componentes_gen .btn_eliminar', function () {
+        let id = $(this).attr('value');
+        Swal.fire({
+            title: "¿Está seguro de eliminar el registro?",
+            text: "No podrá revertir esta acción",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Si, eliminar",
+            cancelButtonText: "Cancelar",
+        }).then((result) => {
+            if (result.isConfirmed) {
+                mostrarOverlay();
+                $.ajax({
+                    type: 'POST',
+                    url: 'editar_componente_gen.php',
+                    dataType: 'json',
+                    data: { id: id, id_hv: $('#id_hv').val(), oper: 'del' }
+                }).done(function (r) {
+                    if (r.mensaje == 'ok') {
+                        $('#tb_componentes_gen').DataTable().ajax.reload(null, false);
                         mje("Proceso realizado con éxito");
                     } else {
                         mjeError(r.mensaje);
@@ -428,6 +533,7 @@
     $('#tb_hojavida').on('click', '.btn_archivos', function () {
         let id = $(this).attr('value');
         $.post("frm_documentos_hojavida.php", { id_hv: id }, function (he) {
+            $('#divTamModalForms').removeClass('modal-sm modal-lg modal-xxl');
             $('#divTamModalForms').addClass('modal-xl');
             $('#divModalForms').modal('show');
             $("#divForms").html(he);
@@ -438,6 +544,7 @@
     $('#divForms').on('click', '#tb_documentos_hojavida .btn_editar', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_documento.php", { id: id }, function (he) {
+            $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
             $('#divTamModalReg').addClass('modal-lg');
             $('#divModalReg').modal('show');
             $("#divFormsReg").html(he);
@@ -492,6 +599,8 @@
                 $('#tb_documentos_hojavida').DataTable().ajax.reload(null, false);
                 $('#id_documento').val(res.id_documento);
                 $('#archivo').val(res.nombre_archivo);
+
+                $('#divModalReg').modal('hide');
                 mje("Proceso realizado con éxito");
             } else {
                 mjeError(res.mensaje);
@@ -560,6 +669,7 @@
             placa: $('#txt_placa_filtro').val(),
             nombre: $('#txt_nombre_filtro').val(),
             num_serial: $('#txt_serial_filtro').val(),
+            es_componente: $('#sl_es_componente_filtro').val(),
             id_marca: $('#sl_marcas_filtro').val(),
             estado_gen: $('#sl_estadogen_filtro').val(),
             estado: $('#sl_estado_filtro').val(),
@@ -574,7 +684,7 @@
         });
     });
 
-    //Imprimit un registro
+    //Imprimir un registro
     $('#divForms').on("click", "#btn_imprimir", function () {
         $.post("imp_hojavida.php", {
             id: $('#id_hv').val()
@@ -587,7 +697,7 @@
         });
     });
 
-    //Imprimit un registro Activo Fijo y Componentes
+    //Imprimir un registro Activo Fijo y Componentes
     $('#divForms').on("click", "#btn_imprimir_componentes", function () {
         $.post("imp_hojavida.php", {
             id: $('#id_hv').val(),
@@ -601,7 +711,7 @@
         });
     });
 
-    //Imprimit un registro Activo Fijo y documentos
+    //Imprimir un registro Activo Fijo y documentos
     $('#divForms').on("click", "#btn_imprimir_documentos", function () {
         $.post("imp_hojavida.php", {
             id: $('#id_hv').val(),

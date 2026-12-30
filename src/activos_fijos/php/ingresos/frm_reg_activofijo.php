@@ -38,23 +38,23 @@ $obj = $rs ? $rs->fetch() : null;
                 <div class="row mb-2">
                     <div class="col-md-2">
                         <label for="txt_cod_med" class="small">Codigo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_cod_med" class="small" value="<?php echo $obj['cod_medicamento'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_cod_med" class="small" value="<?php echo $obj['cod_medicamento'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-4">
                         <label for="txt_desc_med" class="small">Descripción</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_desc_med" class="small" value="<?php echo $obj['nom_medicamento'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_desc_med" class="small" value="<?php echo $obj['nom_medicamento'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-1">
                         <label for="txt_cdd_med" class="small">Cantidad</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_cdd_med" class="small" value="<?php echo $obj['cantidad'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_cdd_med" class="small" value="<?php echo $obj['cantidad'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_vrunit_med" class="small">Vr. Unitario</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_vrunit_med" class="small" value="<?php echo $obj['valor'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_vrunit_med" class="small" value="<?php echo $obj['valor'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-3">
                         <label for="txt_observacion" class="small">Observaciones</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_observacion" class="small" value="<?php echo $obj['observacion'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_observacion" class="small" value="<?php echo $obj['observacion'] ?>" readonly="readonly">
                     </div>
                 </div>
             </form>

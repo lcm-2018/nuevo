@@ -512,13 +512,13 @@ function subgrupo_articulo($cmd, $titulo = '', $id = 0)
 {   // Id. Subgrupo 1-Consumible, 2-Consumible Control
     try {
         echo '<option value="">' . $titulo . '</option>';
-        $sql = "SELECT id_subgrupo,cod_subgrupo,nom_subgrupo FROM far_subgrupos WHERE id_grupo IN (1,2)";
+        $sql = "SELECT id_subgrupo,cod_subgrupo,nom_subgrupo,vida_util FROM far_subgrupos WHERE id_grupo IN (1,2)";
         $rs = $cmd->query($sql);
         $objs = $rs->fetchAll();
         $rs->closeCursor();
         unset($rs);
         foreach ($objs as $obj) {
-            $dtad = 'data-cod_subgrupo="' . $obj['cod_subgrupo'] . '"';
+            $dtad = 'data-cod_subgrupo="' . $obj['cod_subgrupo'] . '" data-vida_util="' . $obj['vida_util'] . '"';
             if ($obj['id_subgrupo']  == $id) {
                 echo '<option value="' . $obj['id_subgrupo'] . '" ' . $dtad . ' selected="selected">' . $obj['nom_subgrupo'] . '</option>';
             } else {

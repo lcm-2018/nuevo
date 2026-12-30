@@ -39,10 +39,10 @@ $content = <<<HTML
             </div>
             <div class="col-md-auto">
                 <button type="button" id="btn_buscar_filtro" class="btn btn-outline-success btn-sm" title="Filtrar">
-                    <i class="fas fa-search fa-lg"></i>
+                    <i class="fas fa-search"></i>
                 </button>
                 <button type="button" id="btn_imprime_filtro" class="btn btn-outline-success btn-sm" title="Imprimir">
-                    <i class="fas fa-print fa-lg"></i>
+                    <i class="fas fa-print"></i>
                 </button>
             </div>
         </div>
@@ -56,10 +56,11 @@ $content = <<<HTML
                         <th rowspan="2" class="bg-sofia align-middle">Código</th>
                         <th rowspan="2" class="bg-sofia align-middle">Nombre</th>
                         <th colspan="4" class="bg-sofia">Cuentas Contables Vigentes</th>
-                        <th rowspan="2" class="bg-sofia align-middle">Grupo</th>
-                        <th rowspan="2" class="bg-sofia align-middle">Activo Fijo<br>Menor Cuantía</th>
-                        <th rowspan="2" class="bg-sofia align-middle">Uso<br>Asistencial</th>
+                        <th rowspan="2" class="bg-sofia align-middle">Vida Útil (Años)</th>
+                        <th rowspan="2" class="bg-sofia align-middle">Grupo</th>                        
+                        <th rowspan="2" class="bg-sofia align-middle">Elemento Consumo<br>Controlado</th>
                         <th rowspan="2" class="bg-sofia align-middle">Lote X Defecto</th>
+                        <th rowspan="2" class="bg-sofia align-middle">Uso<br>Asistencial</th>                        
                         <th rowspan="2" class="bg-sofia align-middle">Estado</th>
                         <th rowspan="2" class="bg-sofia align-middle">Acciones</th>
                     </tr>

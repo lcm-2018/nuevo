@@ -33,19 +33,19 @@ $obj = $rs ? $rs->fetch() : null;
                 <div class="row mb-2">
                     <div class="col-md-2">
                         <label class="small">Placa</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_placa_nt" value="<?php echo $obj['placa'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_placa_nt" value="<?php echo $obj['placa'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-3">
                         <label class="small">Articulo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_articulo_nt" value="<?php echo $obj['nom_articulo'] ?> " readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_articulo_nt" value="<?php echo $obj['nom_articulo'] ?> " readonly="readonly">
                     </div>
                     <div class="col-md-5">
                         <label class="small">Nombre del Activo Fijo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_activo_nt" value="<?php echo $obj['des_activo'] ?> " readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_activo_nt" value="<?php echo $obj['des_activo'] ?> " readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label class="small">No. Serial</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_serial_nt" value="<?php echo $obj['num_serial'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_serial_nt" value="<?php echo $obj['num_serial'] ?>" readonly="readonly">
                     </div>
                 </div>
             </form>

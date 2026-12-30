@@ -35,6 +35,9 @@ if (isset($_POST['placa']) && $_POST['placa']) {
 if (isset($_POST['num_serial']) && $_POST['num_serial']) {
     $where .= " AND HV.num_serial LIKE '" . $_POST['num_serial'] . "%'";
 }
+if (isset($_POST['es_componente']) && strlen($_POST['es_componente'])) {
+    $where .= " AND FM.es_componente=" . $_POST['es_componente'];
+}
 if (isset($_POST['id_marca']) && $_POST['id_marca']) {
     $where .= " AND HV.id_marca=" . $_POST['id_marca'];
 }
@@ -109,14 +112,14 @@ try {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
 }
 
-$editar = NULL;
-$componente = NULL;
-$imagen = NULL;
-$archivos = NULL;
-$eliminar = NULL;
 $data = [];
 if (!empty($objs)) {
     foreach ($objs as $obj) {
+        $editar = NULL;
+        $componente = NULL;
+        $imagen = NULL;
+        $archivos = NULL;
+        $eliminar = NULL;
         $id = $obj['id_activo_fijo'];
         //Permite crear botones en la cuadricula si tiene permisos de 1-Consultar,2-Crear,3-Editar,4-Eliminar,5-Anular,6-Imprimir
         if ($permisos->PermisosUsuario($opciones, 5704, 3) || $id_rol == 1) {

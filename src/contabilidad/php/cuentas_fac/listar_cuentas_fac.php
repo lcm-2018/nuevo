@@ -48,8 +48,6 @@ try {
     //Consulta los datos para listarlos en la tabla
     $sql = "SELECT tb_homologacion.id_homo,tb_regimenes.descripcion_reg AS nom_regimen,
 	            tb_cobertura.nom_cobertura,tb_modalidad.nom_modalidad,tb_homologacion.fecha_vigencia,
-                c_presto.cod_pptal AS cta_presupuesto,
-                c_presto_ant.cod_pptal AS cta_presupuesto_ant,
                 c_debito.cuenta AS cta_debito,
                 c_credito.cuenta AS cta_credito,
                 c_copago.cuenta AS cta_copago,
@@ -69,8 +67,6 @@ try {
             INNER JOIN tb_regimenes ON (tb_regimenes.id_regimen=tb_homologacion.id_regimen)
             INNER JOIN tb_cobertura ON (tb_cobertura.id_cobertura=tb_homologacion.id_cobertura)
             INNER JOIN tb_modalidad ON (tb_modalidad.id_modalidad=tb_homologacion.id_modalidad)
-            LEFT JOIN pto_cargue  AS c_presto ON (c_presto.id_cargue=tb_homologacion.id_cta_presupuesto)
-            LEFT JOIN pto_cargue  AS c_presto_ant ON (c_presto_ant.id_cargue=tb_homologacion.id_cta_presupuesto_ant)
             LEFT JOIN ctb_pgcp AS c_debito ON (c_debito.id_pgcp=tb_homologacion.id_cta_debito)
             LEFT JOIN ctb_pgcp AS c_credito ON (c_credito.id_pgcp=tb_homologacion.id_cta_credito)
             LEFT JOIN ctb_pgcp AS c_copago ON (c_copago.id_pgcp=tb_homologacion.id_cta_copago)
@@ -120,8 +116,6 @@ if (!empty($objs)) {
             "nom_cobertura" => mb_strtoupper($obj['nom_cobertura']),
             "nom_modalidad" => mb_strtoupper($obj['nom_modalidad']),
             "fecha_vigencia" => $obj['fecha_vigencia'],
-            "cta_presupuesto" => $obj['cta_presupuesto'],
-            "cta_presupuesto_ant" => $obj['cta_presupuesto_ant'],
             "cta_debito" => $obj['cta_debito'],
             "cta_credito" => $obj['cta_credito'],
             "cta_copago" => $obj['cta_copago'],

@@ -100,11 +100,12 @@ try {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
 }
 
-$editar = NULL;
-$eliminar = NULL;
 $data = [];
 if (!empty($objs)) {
     foreach ($objs as $obj) {
+        $editar = NULL;
+        $eliminar = NULL;
+        $imprimir = NULL;
         $id = $obj['id_traslado'];
         //Permite crear botones en la cuadricula si tiene permisos de 3-Editar,4-Eliminar
         if ($permisos->PermisosUsuario($opciones, 5708, 3) || $id_rol == 1) {
@@ -112,6 +113,9 @@ if (!empty($objs)) {
         }
         if ($permisos->PermisosUsuario($opciones, 5708, 4) || $id_rol == 1) {
             $eliminar =  '<a value="' . $id . '" class="btn btn-outline-danger btn-xs rounded-circle me-1 shadow btn_eliminar" title="Eliminar"><span class="fas fa-trash-alt "></span></a>';
+        }
+        if ($permisos->PermisosUsuario($opciones, 5708, 1) || $id_rol == 1) {
+            $imprimir =  '<a value="' . $id . '" class="btn btn-outline-success btn-xs rounded-circle me-1 shadow btn_imprimir" title="Imprimir"><span class="fas fa-print "></span></a>';
         }
         $data[] = [
             "id_traslado" => $id,
@@ -126,7 +130,7 @@ if (!empty($objs)) {
             "nom_usuario_destino" => mb_strtoupper($obj['nom_usuario_destino']),
             "estado" => $obj['estado'],
             "nom_estado" => $obj['nom_estado'] . '<br>' . $obj['fec_estado'],
-            "botones" => '<div class="text-center">' . $editar . $eliminar . '</div>',
+            "botones" => '<div class="text-center">' . $editar . $eliminar . $imprimir . '</div>',
         ];
     }
 }

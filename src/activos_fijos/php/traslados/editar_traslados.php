@@ -52,7 +52,7 @@ try {
                 $id_area_origen = $obj_traslado['id_area_origen'] ?? 0;
             }
 
-            if ($id_area_origen != $id_area_destino) {
+            if ($id_area_origen != $id_area_destino || $id_usr_origen != $id_usr_destino) {
                 if ($id == -1) {
                     $sql = "INSERT INTO acf_traslado(fec_traslado,hor_traslado,observaciones,id_area_origen,id_usr_origen,
                             id_area_destino,id_usr_destino,id_usr_crea,fec_crea,estado) 
@@ -95,7 +95,7 @@ try {
                     }
                 }
             } else {
-                $res['mensaje'] = 'El Area Origen y el Area Destino deben ser diferentes';
+                $res['mensaje'] = 'El Area Origen y el Area Destino deben ser diferentes o el Usuario Origen y el Usuario Destino deben ser diferentes';
             }
         }
 

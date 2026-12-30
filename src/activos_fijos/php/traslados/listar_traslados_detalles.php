@@ -51,7 +51,8 @@ try {
     $totalRecordsFilter = $total['total'] ?? 0;
 
     //Consulta los datos para listarlos en la tabla
-    $sql = "SELECT TD.id_traslado_detalle,
+    $sql = "SELECT TD.id_traslado_detalle,TD.id_detalle_pri,HV.id_activo_fijo,
+                IF(TD.id_detalle_pri IS NULL,CONCAT('P-',TD.id_traslado_detalle),CONCAT('c-',TD.id_detalle_pri)) AS equipo,
                 HV.placa,FM.nom_medicamento AS nom_articulo,
                 HV.des_activo,TD.observacion,
                 CASE TD.estado_general WHEN 1 THEN 'BUENO' WHEN 2 THEN 'REGULAR' WHEN 3 THEN 'MALO' WHEN 4 THEN 'SIN SERVICIO' END AS estado_general
@@ -68,27 +69,34 @@ try {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
 }
 
-$editar = NULL;
-$eliminar = NULL;
 $data = [];
 if (!empty($objs)) {
     foreach ($objs as $obj) {
+        $editar = NULL;
+        $eliminar = NULL;
+        $imprimir = NULL;
         $id = $obj['id_traslado_detalle'];
+        $id_detalle_pri = $obj['id_detalle_pri'];
+        $id_activo_fijo = $obj['id_activo_fijo'];
         //Permite crear botones en la cuadricula si tiene permisos de 1-Consultar,2-Crear,3-Editar,4-Eliminar,5-Anular,6-Imprimir
-        if ($permisos->PermisosUsuario($opciones, 5708, 3) || $id_rol == 1) {
+        if (($permisos->PermisosUsuario($opciones, 5708, 3) || $id_rol == 1) && $id_detalle_pri === null) {
             $editar = '<a value="' . $id . '" class="btn btn-outline-primary btn-xs rounded-circle me-1 shadow btn_editar" title="Editar"><span class="fas fa-pencil-alt "></span></a>';
         }
-        if ($permisos->PermisosUsuario($opciones, 5708, 4) || $id_rol == 1) {
+        if (($permisos->PermisosUsuario($opciones, 5708, 4) || $id_rol == 1) && $id_detalle_pri === null) {
             $eliminar =  '<a value="' . $id . '" class="btn btn-outline-danger btn-xs rounded-circle me-1 shadow btn_eliminar" title="Eliminar"><span class="fas fa-trash-alt "></span></a>';
+        }
+        if ($permisos->PermisosUsuario($opciones, 5708, 1) || $id_rol == 1) {
+            $imprimir =  '<a value="' . $id_activo_fijo . '" class="btn btn-outline-success btn-xs rounded-circle me-1 shadow btn_imprimir" title="Imprimir"><span class="fas fa-print "></span></a>';
         }
         $data[] = [
             "id_traslado_detalle" => $id,
+            "equipo" => $obj['equipo'],
             "placa" => $obj['placa'],
             "nom_articulo" => $obj['nom_articulo'],
             "des_activo" => $obj['des_activo'],
             "estado_general" => $obj['estado_general'],
             "observacion" => $obj['observacion'],
-            "botones" => '<div class="text-center">' . $editar . $eliminar . '</div>',
+            "botones" => '<div class="text-center">' . $editar . $eliminar . $imprimir . '</div>',
         ];
     }
 }

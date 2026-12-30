@@ -10,7 +10,7 @@ include '../common/funciones_generales.php';
 
 $cmd = \Config\Clases\Conexion::getConexion();
 
-$where = "WHERE (far_subgrupos.id_grupo IN (3,4,5) OR far_subgrupos.af_menor_cuantia=1)";
+$where = "WHERE (far_subgrupos.id_grupo IN (3,4,5) OR far_subgrupos.consumo_controlado=1)";
 if (isset($_POST['codigo']) && $_POST['codigo']) {
     $where .= " AND far_medicamentos.cod_medicamento LIKE '" . $_POST['codigo'] . "%'";
 }
@@ -20,14 +20,18 @@ if (isset($_POST['nombre']) && $_POST['nombre']) {
 if (isset($_POST['subgrupo']) && $_POST['subgrupo']) {
     $where .= " AND far_medicamentos.id_subgrupo=" . $_POST['subgrupo'];
 }
+if (isset($_POST['es_componente']) && strlen($_POST['es_componente'])) {
+    $where .= " AND far_medicamentos.es_componente=" . $_POST['es_componente'];
+}
 if (isset($_POST['estado']) && strlen($_POST['estado'])) {
     $where .= " AND far_medicamentos.estado=" . $_POST['estado'];
 }
 
 try {
     $sql = "SELECT far_medicamentos.id_med,far_medicamentos.cod_medicamento,far_medicamentos.nom_medicamento,
-            far_subgrupos.nom_subgrupo,far_medicamentos.top_min,far_medicamentos.top_max,
+            far_subgrupos.nom_subgrupo,far_medicamentos.vida_util,far_medicamentos.top_min,far_medicamentos.top_max,
             e.existencia,acf_orden_ingreso_detalle.valor,
+            IF(far_medicamentos.es_componente=1,'SI','NO') AS es_componente,
             IF(far_medicamentos.estado=1,'ACTIVO','INACTIVO') AS estado
             FROM far_medicamentos
             INNER JOIN far_subgrupos ON (far_subgrupos.id_subgrupo=far_medicamentos.id_subgrupo) 
@@ -88,6 +92,8 @@ try {
                 <th>Código</th>
                 <th>Nombre</th>
                 <th>Subgrupo</th>
+                <th>Es Componente</th>
+                <th>Vida Útil</th>
                 <th>Tope Mínimo</th>
                 <th>Tope Máximo</th>
                 <th>Existencia</th>
@@ -103,7 +109,9 @@ try {
                         <td>' . $obj['id_med'] . '</td>
                         <td>' . $obj['cod_medicamento'] . '</td>
                         <td style="text-align:left">' . mb_strtoupper($obj['nom_medicamento']) . '</td>   
-                        <td style="text-align:left">' . mb_strtoupper($obj['nom_subgrupo']) . '</td>   
+                        <td style="text-align:left">' . mb_strtoupper($obj['nom_subgrupo']) . '</td>  
+                        <td>' . $obj['es_componente'] . '</td>
+                        <td>' . $obj['vida_util'] . '</td>   
                         <td>' . $obj['top_min'] . '</td>   
                         <td>' . $obj['top_max'] . '</td>   
                         <td>' . $obj['existencia'] . '</td>   
@@ -115,7 +123,7 @@ try {
         </tbody>
         <tfoot style="font-size:60%">
             <tr style="background-color:#CED3D3; color:#000000">
-                <td colspan="9" style="text-align:left">
+                <td colspan="11" style="text-align:left">
                     No. de Registros: <?php echo is_array($objs) ? count($objs) : 0; ?>
                 </td>
             </tr>

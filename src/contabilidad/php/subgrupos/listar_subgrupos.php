@@ -43,10 +43,11 @@ try {
     $totalRecordsFilter = $total['total'] ?? 0;
 
     //Consulta los datos para listarlos en la tabla
-    $sql = "SELECT far_subgrupos.id_subgrupo,far_subgrupos.cod_subgrupo,far_subgrupos.nom_subgrupo,far_grupos.nom_grupo,
-                IF(far_subgrupos.af_menor_cuantia=1,'SI','NO') AS af_menor_cuantia,
+    $sql = "SELECT far_subgrupos.id_subgrupo,far_subgrupos.cod_subgrupo,far_subgrupos.nom_subgrupo,
+                far_subgrupos.vida_util,far_grupos.nom_grupo,
+                IF(far_subgrupos.id_grupo IN (1,2),IF(far_subgrupos.consumo_controlado=1,'SI','NO'),'') AS consumo_controlado,
+                IF(far_subgrupos.id_grupo IN (1,2),IF(far_subgrupos.lote_xdef=1,'SI','NO'),'') AS lote_xdef,
                 IF(far_subgrupos.es_clinico=1,'SI','NO') AS es_clinico,
-                IF(far_subgrupos.lote_xdef=1,'SI','NO') AS lote_xdef,                
                 IF(far_subgrupos.estado=1,'ACTIVO','INACTIVO') AS estado
             FROM far_subgrupos
             INNER JOIN far_grupos ON (far_grupos.id_grupo=far_subgrupos.id_grupo)
@@ -107,10 +108,11 @@ if (!empty($objs)) {
             "cuenta_af" => $cuenta_af,
             "cuenta_dep" => $cuenta_dep,
             "cuenta_gas" => $cuenta_gas,
+            "vida_util" => $obj['vida_util'],
             "nom_grupo" => mb_strtoupper($obj['nom_grupo']),
-            "af_menor_cuantia" => $obj['af_menor_cuantia'],
-            "es_clinico" => $obj['es_clinico'],
+            "consumo_controlado" => $obj['consumo_controlado'],
             "lote_xdef" => $obj['lote_xdef'],
+            "es_clinico" => $obj['es_clinico'],
             "estado" => $obj['estado'],
             "botones" => '<div class="text-center centro-vertical">' . $editar . $eliminar . '</div>',
         ];

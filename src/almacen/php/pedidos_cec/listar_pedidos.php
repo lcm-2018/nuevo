@@ -110,12 +110,12 @@ try {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
 }
 
-$editar = NULL;
-$eliminar = NULL;
-$imprimir = NULL;
 $data = [];
 if (!empty($objs)) {
     foreach ($objs as $obj) {
+        $editar = NULL;
+        $eliminar = NULL;
+        $imprimir = NULL;
         $id = $obj['id_pedido'];
         //Permite crear botones en la cuadricula si tiene permisos de 3-Editar,4-Eliminar
         if ($permisos->PermisosUsuario($opciones, 5004, 3) || $id_rol == 1) {

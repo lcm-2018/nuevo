@@ -15,7 +15,6 @@ $tipo = isset($_POST['tipo']) ? $_POST['tipo'] : 'todo';
 
 try {
     $sql = "SELECT HV.*,
-                IF(HV.vida_util='' OR HV.vida_util IS NULL, ART.vida_util, HV.vida_util) AS vida_util1,
                 SED.nom_sede,ARE.nom_area,
                 CONCAT_WS(' ',USR.apellido1,USR.apellido2,USR.nombre1,USR.nombre2) AS nom_responsable,
                 ART.nom_medicamento AS nom_articulo,MAR.descripcion AS nom_marca,
@@ -41,7 +40,21 @@ try {
     $rs = $cmd->query($sql);
     $obj_e = $rs ? $rs->fetch() : null;
 
-    $sql = "SELECT HVC.*,
+    $sql = "SELECT HVC.*,HV.des_activo,
+                ART.nom_medicamento nom_articulo,
+                HV.placa,HV.num_serial,HV.modelo,
+                HV.des_activo,MAR.descripcion nom_marca                
+            FROM acf_hojavida_comp_acf AS HVC
+            INNER JOIN acf_hojavida AS HV ON (HV.id_activo_fijo=HVC.id_actfij_comp)
+            INNER JOIN far_medicamentos AS ART ON (ART.id_med=HV.id_articulo)
+            INNER JOIN acf_marca AS MAR ON (MAR.id = HV.id_marca)
+            WHERE HVC.id_activo_fijo=" . $id . " ORDER BY HVC.id_componente";
+    $rs = $cmd->query($sql);
+    $obj_pri = $rs->fetchAll();
+    $rs->closeCursor();
+    unset($rs);
+
+     $sql = "SELECT HVC.*,
                 ART.nom_medicamento AS nom_articulo,
                 MAR.descripcion AS nom_marca
             FROM acf_hojavida_componentes AS HVC
@@ -101,24 +114,22 @@ try {
         <tr style="background-color:#CED3D3; border:#A9A9A9 1px solid">
             <td>Sede</td>
             <td>Área</td>
-            <td>Responsable</td>
-            <td>Placa</td>
+            <td colspan="2">Responsable</td>            
         </tr>
         <tr>
             <td><?php echo $obj_e['nom_sede']; ?></td>
             <td><?php echo $obj_e['nom_area']; ?></td>
-            <td><?php echo $obj_e['nom_responsable']; ?></td>
-            <td><?php echo $obj_e['placa']; ?></td>
+            <td><?php echo $obj_e['nom_responsable']; ?></td>            
         </tr>
         <tr style="background-color:#CED3D3; border:#A9A9A9 1px solid">
+            <td>Placa</td>
             <td colspan="2">Artículo</td>
-            <td>No. Serial</td>
-            <td>Marca</td>
+            <td>No. Serial</td>            
         </tr>
         <tr>
+            <td><?php echo $obj_e['placa']; ?></td>
             <td colspan="2"><?php echo $obj_e['nom_articulo']; ?></td>
-            <td><?php echo $obj_e['num_serial']; ?></td>
-            <td><?php echo $obj_e['nom_marca']; ?></td>
+            <td><?php echo $obj_e['num_serial']; ?></td>                        
         </tr>
         <tr style="background-color:#CED3D3; border:#A9A9A9 1px solid">
             <td colspan="4" style="text-align:center">Nombre del Activo Fijo</td>
@@ -130,13 +141,13 @@ try {
             <tr style="background-color:#CED3D3; border:#A9A9A9 1px solid">
                 <td>Tipo Activo</td>
                 <td>Proveedor</td>
-                <td>Valor</td>
+                <td>Marca</td>
                 <td>Modelo</td>
             </tr>
             <tr>
                 <td><?php echo $obj_e['tipo_activo']; ?></td>
                 <td><?php echo $obj_e['nom_tercero']; ?></td>
-                <td><?php echo $obj_e['valor']; ?></td>
+                <td><?php echo $obj_e['nom_marca']; ?></td>
                 <td><?php echo $obj_e['modelo']; ?></td>
             </tr>
             <tr style="background-color:#CED3D3; border:#A9A9A9 1px solid">
@@ -171,82 +182,84 @@ try {
             </tr>
             <tr style="background-color:#CED3D3; border:#A9A9A9 1px solid">
                 <td>Tipo de Adquisición</td>
+                <td>Valor de Adquisición</td>
                 <td>Fecha de Adquisición</td>
-                <td>Fecha de Instalación</td>
-                <td>Periodo de Garantía</td>
+                <td>Vida Útil (Años)</td>                
             </tr>
             <tr>
                 <td><?php echo $obj_e['nom_tipo_ingreso']; ?></td>
+                <td><?php echo $obj_e['valor']; ?></td>
                 <td><?php echo $obj_e['fecha_adquisicion']; ?></td>
+                <td><?php echo $obj_e['vida_util']; ?></td>                
+            </tr>
+            <tr style="background-color:#CED3D3; border:#A9A9A9 1px solid">
+                <td>Fecha de Instalación</td>
+                <td>Periodo de Garantía</td>
+                <td>Calificación 4725</td>
+                <td>Calibración</td>                
+            </tr>
+            <tr>
                 <td><?php echo $obj_e['fecha_instalacion']; ?></td>
                 <td><?php echo $obj_e['periodo_garantia']; ?></td>
-            </tr>
-            <tr style="background-color:#CED3D3; border:#A9A9A9 1px solid">
-                <td>Vida Útil</td>
-                <td>Calificación 4725</td>
-                <td>Calibración</td>
-                <td>Voltaje Mínimo</td>
-            </tr>
-            <tr>
-                <td><?php echo $obj_e['vida_util1']; ?></td>
                 <td><?php echo $obj_e['calificacion_4725']; ?></td>
-                <td><?php echo $obj_e['calibracion']; ?></td>
-                <td><?php echo $obj_e['vol_min']; ?></td>
+                <td><?php echo $obj_e['calibracion']; ?></td>                
             </tr>
             <tr style="background-color:#CED3D3; border:#A9A9A9 1px solid">
+                <td>Voltaje Mínimo</td>
                 <td>Voltaje Máximo</td>
                 <td>Frecuencia Mínima</td>
-                <td>Frecuencia Máxima</td>
-                <td>Potencia Mínima</td>
+                <td>Frecuencia Máxima</td>                
             </tr>
             <tr>
+                <td><?php echo $obj_e['vol_min']; ?></td>
                 <td><?php echo $obj_e['vol_max']; ?></td>
                 <td><?php echo $obj_e['frec_min']; ?></td>
                 <td><?php echo $obj_e['frec_max']; ?></td>
-                <td><?php echo $obj_e['pot_min']; ?></td>
             </tr>
             <tr style="background-color:#CED3D3; border:#A9A9A9 1px solid">
+                <td>Potencia Mínima</td>
                 <td>Potencia Máxima</td>
                 <td>Corriente Mínima</td>
-                <td>Corriente Máxima</td>
-                <td>Temperatura Mínima</td>
+                <td>Corriente Máxima</td>                
             </tr>
             <tr>
+                <td><?php echo $obj_e['pot_min']; ?></td>
                 <td><?php echo $obj_e['pot_max']; ?></td>
                 <td><?php echo $obj_e['cor_min']; ?></td>
                 <td><?php echo $obj_e['cor_max']; ?></td>
-                <td><?php echo $obj_e['temp_min']; ?></td>
             </tr>
             <tr style="background-color:#CED3D3; border:#A9A9A9 1px solid">
+                <td>Temperatura Mínima</td>
                 <td>Temperatura Máxima</td>
                 <td>Riesgo</td>
-                <td>Uso</td>
-                <td>CB Diagnóstico</td>
+                <td>Uso</td>                
             </tr>
             <tr>
+                <td><?php echo $obj_e['temp_min']; ?></td>
                 <td><?php echo $obj_e['temp_max']; ?></td>
                 <td><?php echo $obj_e['riesgo']; ?></td>
                 <td><?php echo $obj_e['uso']; ?></td>
-                <td><?php echo $obj_e['cb_diagnostico']; ?></td>
             </tr>
             <tr style="background-color:#CED3D3; border:#A9A9A9 1px solid">
+                <td>CB Diagnóstico</td>
                 <td>CB Prevención</td>
                 <td>CB Rehabilitación</td>
-                <td>CB Análisis de Laboratorio</td>
-                <td>CB Tratamiento y Mantenimiento</td>
+                <td>CB Análisis de Laboratorio</td>                
             </tr>
             <tr>
+                <td><?php echo $obj_e['cb_diagnostico']; ?></td>
                 <td><?php echo $obj_e['cb_prevencion']; ?></td>
                 <td><?php echo $obj_e['cb_rehabilitacion']; ?></td>
-                <td><?php echo $obj_e['cb_analisis_lab']; ?></td>
-                <td><?php echo $obj_e['cb_trat_mant']; ?></td>
+                <td><?php echo $obj_e['cb_analisis_lab']; ?></td>                
             </tr>
             <tr style="background-color:#CED3D3; border:#A9A9A9 1px solid">
+                <td>CB Tratamiento y Mantenimiento</td>
                 <td>Estado de Funcionamiento</td>
                 <td>Fecha Fuera de Servicio</td>
                 <td>Estado</td>
             </tr>
             <tr>
+                <td><?php echo $obj_e['cb_trat_mant']; ?></td>
                 <td><?php echo $obj_e['estado_general']; ?></td>
                 <td><?php echo $obj_e['fecha_fuera_servicio']; ?></td>
                 <td><?php echo $obj_e['estado']; ?></td>
@@ -266,17 +279,53 @@ try {
         <?php endif ?>
     </table>
 
+    <?php if ((is_array($obj_pri) ? count($obj_pri) : 0) > 0 && ($tipo == 'com' || $tipo == 'todo')): ?>
+        <table style="width:100%; border:#A9A9A9 1px solid;">
+            <thead style="font-size:60%">
+                <tr style="background-color:#CED3D3; color:#000000; text-align:center">
+                    <th colspan="7" style="text-align:center">COMPONENTES PRINCIPALES</th>
+                </tr>
+                <tr style="background-color:#CED3D3; color:#000000; text-align:center">
+                    <th>Componente</th>
+                    <th>Descripción</th>
+                    <th>Placa</th>
+                    <th>No. Serial</th>
+                    <th>Marca</th>
+                    <th>Modelo</th>
+                    <th>Observaciones</th>
+                </tr>
+            </thead>
+            <tbody style="font-size: 60%;">
+                <?php
+                $tabla = '';
+                foreach ($obj_pri as $obj) {
+                    $tabla .=  '<tr class="resaltar"> 
+                            <td style="text-align:left">' . mb_strtoupper($obj['nom_articulo']) . '</td>   
+                            <td>' . $obj['des_activo'] . '</td>
+                            <td>' . $obj['placa'] . '</td>
+                            <td>' . $obj['num_serial'] . '</td>
+                            <td>' . $obj['nom_marca'] . '</td>
+                            <td>' . $obj['modelo'] . '</td>
+                            <td>' . $obj['observaciones'] . '</td></tr>';
+                }
+                echo $tabla;
+                ?>
+            </tbody>
+        </table>
+    <?php endif ?>
+
     <?php if ((is_array($obj_com) ? count($obj_com) : 0) > 0 && ($tipo == 'com' || $tipo == 'todo')): ?>
         <table style="width:100%; border:#A9A9A9 1px solid;">
             <thead style="font-size:60%">
                 <tr style="background-color:#CED3D3; color:#000000; text-align:center">
-                    <th colspan="4" style="text-align:center">COMPONENTES</th>
+                    <th colspan="5" style="text-align:center">COMPONENTES COMPLEMENTARIOS</th>
                 </tr>
                 <tr style="background-color:#CED3D3; color:#000000; text-align:center">
                     <th>Componente</th>
                     <th>No. Serial</th>
-                    <th>Modelo</th>
                     <th>Marca</th>
+                    <th>Modelo</th>
+                    <th>Observaciones</th>
                 </tr>
             </thead>
             <tbody style="font-size: 60%;">
@@ -286,8 +335,9 @@ try {
                     $tabla .=  '<tr class="resaltar"> 
                             <td style="text-align:left">' . mb_strtoupper($obj['nom_articulo']) . '</td>   
                             <td>' . $obj['num_serial'] . '</td>
+                            <td>' . $obj['nom_marca'] . '</td>
                             <td>' . $obj['modelo'] . '</td>
-                            <td>' . $obj['nom_marca'] . '</td></tr>';
+                            <td>' . $obj['observaciones'] . '</td></tr>';
                 }
                 echo $tabla;
                 ?>

@@ -7,9 +7,8 @@
                 text: '<span class="fa-solid fa-plus "></span>',
                 className: 'btn btn-success btn-sm shadow',
                 action: function (e, dt, node, config) {
-                    $.post("../common/buscar_articulos_act_frm.php", function (he) {
-                        $('#divTamModalBus').removeClass('modal-xl');
-                        $('#divTamModalBus').removeClass('modal-sm');
+                    $.post("../common/buscar_articulos_act_frm.php", { proceso: 'ingr' },function (he) {
+                        $('#divTamModalBus').removeClass('modal-sm modal-xl modal-xxl');
                         $('#divTamModalBus').addClass('modal-lg');
                         $('#divModalBus').modal('show');
                         $("#divFormsBus").html(he);

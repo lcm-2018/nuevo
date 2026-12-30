@@ -25,7 +25,7 @@ if ($length != -1) {
 $col = $_POST['order'][0]['column'] + 1;
 $dir = $_POST['order'][0]['dir'];
 
-$where_ta = " WHERE (far_subgrupos.id_grupo IN (3,4,5) OR far_subgrupos.af_menor_cuantia=1)";
+$where_ta = " WHERE (far_subgrupos.id_grupo IN (3,4,5) OR far_subgrupos.consumo_controlado=1)";
 $where = "";
 if (isset($_POST['codigo']) && $_POST['codigo']) {
     $where .= " AND far_medicamentos.cod_medicamento LIKE '" . $_POST['codigo'] . "%'";
@@ -35,6 +35,9 @@ if (isset($_POST['nombre']) && $_POST['nombre']) {
 }
 if (isset($_POST['subgrupo']) && $_POST['subgrupo']) {
     $where .= " AND far_medicamentos.id_subgrupo=" . $_POST['subgrupo'];
+}
+if (isset($_POST['es_componente']) && strlen($_POST['es_componente'])) {
+    $where .= " AND far_medicamentos.es_componente=" . $_POST['es_componente'];
 }
 if (isset($_POST['estado']) && strlen($_POST['estado'])) {
     $where .= " AND far_medicamentos.estado=" . $_POST['estado'];
@@ -59,8 +62,10 @@ try {
 
     //Consulta los datos para listarlos en la tabla
     $sql = "SELECT far_medicamentos.id_med,far_medicamentos.cod_medicamento,far_medicamentos.nom_medicamento,
-	            far_subgrupos.nom_subgrupo,far_medicamentos.top_min,far_medicamentos.top_max,
+	            far_subgrupos.nom_subgrupo,far_medicamentos.vida_util,far_subgrupos.id_grupo,
+                far_medicamentos.top_min,far_medicamentos.top_max,
 	            e.existencia,acf_orden_ingreso_detalle.valor,
+                IF(far_medicamentos.es_componente=1,'SI','NO') AS es_componente,
 	            IF(far_medicamentos.estado=1,'ACTIVO','INACTIVO') AS estado
             FROM far_medicamentos
             INNER JOIN far_subgrupos ON (far_subgrupos.id_subgrupo=far_medicamentos.id_subgrupo)
@@ -84,17 +89,18 @@ try {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
 }
 
-$editar = NULL;
-$eliminar = NULL;
 $data = [];
 if (!empty($objs)) {
     foreach ($objs as $obj) {
         $id = $obj['id_med'];
+        $id_grupo = $obj['id_grupo'];
+        $editar = NULL;
+        $eliminar = NULL;
         //Permite crear botones en la cuadricula si tiene permisos de 1-Consultar,2-Crear,3-Editar,4-Eliminar,5-Anular,6-Imprimir
-        if ($permisos->PermisosUsuario($opciones, 5701, 3) || $id_rol == 1) {
+        if (($permisos->PermisosUsuario($opciones, 5701, 3) || $id_rol == 1)) {
             $editar = '<a value="' . $id . '" class="btn btn-outline-primary btn-xs rounded-circle me-1 shadow btn_editar" title="Editar"><span class="fas fa-pencil-alt "></span></a>';
         }
-        if ($permisos->PermisosUsuario($opciones, 5701, 4) || $id_rol == 1) {
+        if (($permisos->PermisosUsuario($opciones, 5701, 4) || $id_rol == 1) && in_array($id_grupo, [3, 4, 5])) {
             $eliminar =  '<a value="' . $id . '" class="btn btn-outline-danger btn-xs rounded-circle me-1 shadow btn_eliminar" title="Eliminar"><span class="fas fa-trash-alt "></span></a>';
         }
         $data[] = [
@@ -102,6 +108,8 @@ if (!empty($objs)) {
             "cod_medicamento" => $obj['cod_medicamento'],
             "nom_medicamento" => mb_strtoupper($obj['nom_medicamento']),
             "nom_subgrupo" => mb_strtoupper($obj['nom_subgrupo']),
+            "es_componente" => $obj['es_componente'],
+            "vida_util" => $obj['vida_util'],
             "top_min" => $obj['top_min'],
             "top_max" => $obj['top_max'],
             "existencia" => $obj['existencia'],

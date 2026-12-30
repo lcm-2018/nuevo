@@ -43,6 +43,7 @@ $cmd = \Config\Clases\Conexion::getConexion();
                             <th class="bg-sofia">Id</th>
                             <th class="bg-sofia">Código</th>
                             <th class="bg-sofia">Artículo</th>
+                            <th class="bg-sofia">Vida Útil</th>
                             <th class="bg-sofia">Existencia</th>
                             <th class="bg-sofia">Vr. Última Compra</th>
                         </tr>
@@ -86,6 +87,9 @@ $cmd = \Config\Clases\Conexion::getConexion();
                         'data': 'nom_medicamento'
                     },
                     {
+                        'data': 'vida_util'
+                    },
+                    {
                         'data': 'existencia'
                     },
                     {
@@ -98,7 +102,7 @@ $cmd = \Config\Clases\Conexion::getConexion();
                     },
                     {
                         width: '5%',
-                        targets: [0, 1, 3, 4]
+                        targets: [0, 1, 3, 4, 5]
                     }
                 ],
                 order: [

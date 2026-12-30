@@ -11,8 +11,6 @@ $cmd = \Config\Clases\Conexion::getConexion();
 
 $id = isset($_POST['id']) ? $_POST['id'] : -1;
 $sql = "SELECT tb_homologacion.*,
-            IF(c_presto.cod_pptal IS NULL,'',CONCAT_WS(' - ',c_presto.cod_pptal,c_presto.nom_rubro)) AS cta_presupuesto,
-            IF(c_presto_ant.cod_pptal IS NULL,'',CONCAT_WS(' - ',c_presto_ant.cod_pptal,c_presto_ant.nom_rubro)) AS cta_presupuesto_ant,
             IF(c_debito.cuenta IS NULL,'',CONCAT_WS(' - ',c_debito.cuenta,c_debito.nombre)) AS cta_debito,
             IF(c_credito.cuenta IS NULL,'',CONCAT_WS(' - ',c_credito.cuenta,c_credito.nombre)) AS cta_credito,
             IF(c_copago.cuenta IS NULL,'',CONCAT_WS(' - ',c_copago.cuenta,c_copago.nombre)) AS cta_copago,
@@ -27,8 +25,6 @@ $sql = "SELECT tb_homologacion.*,
             IF(c_x_ide.cuenta IS NULL,'',CONCAT_WS(' - ',c_x_ide.cuenta,c_x_ide.nombre)) AS cta_x_ident,
             IF(c_baja.cuenta IS NULL,'',CONCAT_WS(' - ',c_baja.cuenta,c_baja.nombre)) AS cta_baja
         FROM tb_homologacion 
-        LEFT JOIN pto_cargue  AS c_presto ON (c_presto.id_cargue=tb_homologacion.id_cta_presupuesto)
-        LEFT JOIN pto_cargue  AS c_presto_ant ON (c_presto_ant.id_cargue=tb_homologacion.id_cta_presupuesto_ant)
         LEFT JOIN ctb_pgcp AS c_debito ON (c_debito.id_pgcp=tb_homologacion.id_cta_debito)
         LEFT JOIN ctb_pgcp AS c_credito ON (c_credito.id_pgcp=tb_homologacion.id_cta_credito)
         LEFT JOIN ctb_pgcp AS c_copago ON (c_copago.id_pgcp=tb_homologacion.id_cta_copago)
@@ -88,25 +84,7 @@ if (empty($obj)) {
                             <?php modalidad($cmd, '', $obj['id_modalidad']) ?>
                         </select>
                     </div>
-                </div>
-                <div class="row mb-1">
-                    <div class="col-md-3">
-                        <label for="txt_cta_pre" class="small">Cta. Presupuesto</label>
-                    </div>
-                    <div class="col-md-9">
-                        <input type="text" class="form-control form-control-sm bg-input cuenta_pre" id="txt_cta_pre" data-campoid="id_txt_cta_pre" value="<?php echo $obj['cta_presupuesto'] ?>">
-                        <input type="hidden" id="id_txt_cta_pre" name="id_txt_cta_pre" value="<?php echo $obj['id_cta_presupuesto'] ?>">
-                    </div>
-                </div>
-                <div class="row mb-1">
-                    <div class="col-md-3">
-                        <label for="txt_cta_pre_ant" class="small">Cta. Presupuesto Anterior</label>
-                    </div>
-                    <div class="col-md-9">
-                        <input type="text" class="form-control form-control-sm bg-input cuenta_pre" id="txt_cta_pre_ant" data-campoid="id_txt_cta_pre_ant" value="<?php echo $obj['cta_presupuesto_ant'] ?>">
-                        <input type="hidden" id="id_txt_cta_pre_ant" name="id_txt_cta_pre_ant" value="<?php echo $obj['id_cta_presupuesto_ant'] ?>">
-                    </div>
-                </div>
+                </div>                
                 <div class="row mb-1">
                     <div class="col-md-3">
                         <label for="txt_cta_deb" class="small">Cta. Debito</label>

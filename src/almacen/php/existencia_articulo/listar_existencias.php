@@ -87,10 +87,10 @@ try {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
 }
 
-$examinar = NULL;
 $data = [];
 if (!empty($objs)) {
     foreach ($objs as $obj) {
+        $examinar = NULL;
         $id = $obj['id_med'];
         //1-Consultar,2-Crear,3-Editar,4-Eliminar,5-Anular,6-Imprimir
         if ($permisos->PermisosUsuario($opciones, 5011, 1) || $id_rol == 1) {

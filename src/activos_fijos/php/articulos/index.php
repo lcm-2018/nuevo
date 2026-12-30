@@ -22,8 +22,11 @@ $host = Plantilla::getHost();
 // Construir opciones de combos
 include '../common/cargar_combos.php';
 ob_start();
-subgrupo_articulo($cmd, '--Subgrupo--');
+subgrupo_articulo($cmd, '--Subgrupo--', 1);
 $opcionesSubgrupo = ob_get_clean();
+ob_start();
+estados_sino('--Es Componente--');
+$opcionesEsComponente = ob_get_clean();
 ob_start();
 estados_registros('--Estado--');
 $opcionesEstado = ob_get_clean();
@@ -51,6 +54,11 @@ $content = <<<HTML
                 </select>
             </div>
             <div class="col-md-1">
+                <select class="form-select form-select-sm bg-input" id="sl_es_componente_filtro">
+                    {$opcionesEsComponente}
+                </select>
+            </div>
+            <div class="col-md-1">
                 <select class="form-select form-select-sm bg-input" id="sl_estado_filtro">
                     {$opcionesEstado}
                 </select>
@@ -72,10 +80,12 @@ $content = <<<HTML
                     <tr>
                         <th class="bg-sofia">Id</th>
                         <th class="bg-sofia">Código</th>
-                        <th class="bg-sofia">Nombre</th>
+                        <th class="bg-sofia">Nombre</th>                        
                         <th class="bg-sofia">Subgrupo</th>
+                        <th class="bg-sofia">Es Componente</th>
+                        <th class="bg-sofia">Vida Útil</th>
                         <th class="bg-sofia">Tope Mínimo</th>
-                        <th class="bg-sofia">Tope Máximo</th>
+                        <th class="bg-sofia">Tope Máximo</th>                        
                         <th class="bg-sofia">Existencia</th>
                         <th class="bg-sofia">Vr. Última Compra</th>
                         <th class="bg-sofia">Estado</th>

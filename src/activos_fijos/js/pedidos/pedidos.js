@@ -17,8 +17,7 @@
                 className: 'btn btn-success btn-sm shadow',
                 action: function (e, dt, node, config) {
                     $.post("frm_reg_pedidos.php", function (he) {
-                        $('#divTamModalForms').removeClass('modal-sm');
-                        $('#divTamModalForms').removeClass('modal-lg');
+                        $('#divTamModalForms').removeClass('modal-sm modal-lg modal-xxl');
                         $('#divTamModalForms').addClass('modal-xl');
                         $('#divModalForms').modal('show');
                         $("#divForms").html(he);
@@ -99,6 +98,7 @@
     $('#tb_pedidos').on('click', '.btn_editar', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_pedidos.php", { id: id }, function (he) {
+            $('#divTamModalForms').removeClass('modal-sm modal-lg modal-xxl');
             $('#divTamModalForms').addClass('modal-xl');
             $('#divModalForms').modal('show');
             $("#divForms").html(he);
@@ -316,6 +316,7 @@
     $('#divModalBus').on('dblclick', '#tb_articulos_activos tr', function () {
         let id_med = $(this).find('td:eq(0)').text();
         $.post("frm_reg_pedidos_detalles.php", { id_med: id_med }, function (he) {
+            $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
             $('#divTamModalReg').addClass('modal-lg');
             $('#divModalReg').modal('show');
             $("#divFormsReg").html(he);
@@ -325,6 +326,7 @@
     $('#divForms').on('click', '#tb_pedidos_detalles .btn_editar', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_pedidos_detalles.php", { id: id }, function (he) {
+            $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
             $('#divTamModalReg').addClass('modal-lg');
             $('#divModalReg').modal('show');
             $("#divFormsReg").html(he);
@@ -433,6 +435,20 @@
     $('#divForms').on("click", "#btn_imprimir", function () {
         $.post("imp_pedido.php", {
             id: $('#id_pedido').val()
+        }, function (he) {
+            $('#divTamModalImp').removeClass('modal-sm');
+            $('#divTamModalImp').removeClass('modal-lg');
+            $('#divTamModalImp').addClass('modal-xl');
+            $('#divModalImp').modal('show');
+            $("#divImp").html(he);
+        });
+    });
+
+    //Imprimit un Pedido desde el formulario principal
+    $('#tb_pedidos').on('click', '.btn_imprimir', function () {
+        let id = $(this).attr('value');
+        $.post("imp_pedido.php", {
+            id: id
         }, function (he) {
             $('#divTamModalImp').removeClass('modal-sm');
             $('#divTamModalImp').removeClass('modal-lg');

@@ -65,34 +65,34 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                 <div class="row mb-2">
                     <div class="col-md-1">
                         <label for="txt_ide" class="small">Id.</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_ide" name="txt_ide" class="small" value="<?php echo ($id == -1 ? '' : $id) ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_ide" name="txt_ide" class="small" value="<?php echo ($id == -1 ? '' : $id) ?>" readonly="readonly">
                     </div>
                     <div class="col-md-3">
                         <label for="txt_nom_sed" class="small">Sede</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_sed" class="small" value="<?php echo $obj['nom_sede'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_sed" class="small" value="<?php echo $obj['nom_sede'] ?>" readonly="readonly">
                         <input type="hidden" id="id_txt_nom_sed" name="id_txt_nom_sed" value="<?php echo $obj['id_sede'] ?>">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_fec_ped" class="small">Fecha pedido</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_fec_ped" name="txt_fec_ped" class="small" value="<?php echo $obj['fec_pedido'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_fec_ped" name="txt_fec_ped" class="small" value="<?php echo $obj['fec_pedido'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_hor_ped" class="small">Hora pedido</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_hor_ped" name="txt_hor_ped" class="small" value="<?php echo $obj['hor_pedido'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_hor_ped" name="txt_hor_ped" class="small" value="<?php echo $obj['hor_pedido'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_num_ped" class="small">No. pedido</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_num_ped" name="txt_num_ped" class="small" value="<?php echo $obj['num_pedido'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_num_ped" name="txt_num_ped" class="small" value="<?php echo $obj['num_pedido'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_est_ped" class="small">Estado pedido</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_est_ped" name="txt_est_ped" class="small" value="<?php echo $obj['nom_estado'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_est_ped" name="txt_est_ped" class="small" value="<?php echo $obj['nom_estado'] ?>" readonly="readonly">
                     </div>
                 </div>
                 <div class="row mb-2">
                     <div class="col-md-12">
-                        <label for="txt_det_ped" class="small">Detalle</label>
-                        <textarea class="form-control" id="txt_det_ped" name="txt_det_ped" rows="2"><?php echo $obj['detalle'] ?></textarea>
+                        <label for="txt_det_ped" class="small">DETALLE</label>
+                        <textarea class="form-control form-control-sm bg-input" id="txt_det_ped" name="txt_det_ped" rows="2"><?php echo $obj['detalle'] ?></textarea>
                     </div>
                 </div>
             </form>

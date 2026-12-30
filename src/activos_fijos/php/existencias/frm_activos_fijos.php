@@ -35,15 +35,15 @@ $obj = $rs ? $rs->fetch() : null;
                 <div class="row mb-2">
                     <div class="col-md-2">
                         <label class="small">Código</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="placa_componente" value="<?php echo $obj['cod_medicamento'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="placa_componente" value="<?php echo $obj['cod_medicamento'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-5">
                         <label class="small">Articulo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="nom_articulo_componente" value="<?php echo $obj['nom_medicamento'] ?> " readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="nom_articulo_componente" value="<?php echo $obj['nom_medicamento'] ?> " readonly="readonly">
                     </div>
                     <div class="col-md-5">
                         <label class="small">Subgrupo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="serial_componente" value="<?php echo $obj['nom_subgrupo'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="serial_componente" value="<?php echo $obj['nom_subgrupo'] ?>" readonly="readonly">
                     </div>
                 </div>
             </form>

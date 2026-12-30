@@ -60,7 +60,6 @@ if (isset($_POST['modulo']) && strlen($_POST['modulo'])) {
     $where .= " AND far_pedido.creado_far=" . $_POST['modulo'];
 }
 
-
 try {
     $cmd = \Config\Clases\Conexion::getConexion();
 
@@ -109,15 +108,14 @@ try {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
 }
 
-$editar = NULL;
-$eliminar = NULL;
-$imprimir = NULL;
 $data = [];
 if (!empty($objs)) {
     foreach ($objs as $obj) {
+        $editar = NULL;
+        $eliminar = NULL;
+        $imprimir = NULL;
         $id = $obj['id_pedido'];
-        $creado_far = $obj['creado_far'];
-
+        $creado_far = $obj['creado_far'];        
         //Permite crear botones en la cuadricula si tiene permisos de 3-Editar,4-Eliminar
         if (($permisos->PermisosUsuario($opciones, 5003, 3) || $id_rol == 1) && $creado_far == 0) {
             $editar = '<a value="' . $id . '" class="btn btn-outline-primary btn-xs rounded-circle me-1 shadow btn_editar" title="Editar"><span class="fas fa-pencil-alt "></span></a>';

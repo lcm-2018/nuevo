@@ -11,8 +11,7 @@ include '../common/funciones_generales.php';
 $cmd = \Config\Clases\Conexion::getConexion();
 
 $id = isset($_POST['id_hv']) ? $_POST['id_hv'] : -1;
-$sql = "SELECT HV.*,ART.nom_medicamento AS nom_articulo,
-                IF(HV.vida_util='' OR HV.vida_util IS NULL, ART.vida_util, HV.vida_util) AS vida_util1
+$sql = "SELECT HV.*,ART.nom_medicamento AS nom_articulo
         FROM acf_hojavida HV
         INNER JOIN far_medicamentos AS ART  ON (ART.id_med=HV.id_articulo)
         WHERE HV.id_activo_fijo=" . $id . " LIMIT 1";
@@ -85,6 +84,8 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                         <input type="hidden" id="id_responsable" name="id_responsable"
                             value="<?php echo $obj['id_responsable'] ?>">
                     </div>
+                </div>    
+                <div class="row mb-2">    
                     <div class="col-md-3">
                         <label for="placa" class="small">Placa</label>
                         <input type="text" class="form-control form-control-sm bg-input" id="placa" name="placa"
@@ -92,7 +93,7 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                     </div>
                     <div class="col-md-6">
                         <label for="nom_articulo" class="small">Artículo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="nom_articulo"
+                        <input type="text" class="form-control form-control-sm bg-light" id="nom_articulo"
                             name="nom_articulo" class="small" value="<?php echo $obj['nom_articulo'] ?>"
                             readonly="readonly" title="Doble Click para Seleccionar el Articulo" <?php echo $edit_art ?>>
                         <input type="hidden" id="id_articulo" name="id_articulo"
@@ -102,13 +103,7 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                         <label for="num_serial" class="small">No. Serial</label>
                         <input type="text" class="form-control form-control-sm bg-input" id="num_serial"
                             name="num_serial" value="<?php echo $obj['num_serial'] ?>">
-                    </div>
-                    <div class="col-md-3">
-                        <label for="sl_marca" class="small">Marca</label>
-                        <select class="form-select form-select-sm bg-input" id="sl_marca" name="sl_marca">
-                            <?php marcas($cmd, '', $obj['id_marca']) ?>
-                        </select>
-                    </div>
+                    </div>                   
                     <div class="col-md-12">
                         <label for="des_activo" class="small">Nombre del Activo Fijo</label>
                         <textarea class="form-control form-control-sm bg-input" id="des_activo" name="des_activo"
@@ -126,11 +121,12 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                             <?php terceros($cmd, '', $obj['id_proveedor']) ?>
                         </select>
                     </div>
-                    <div class="col-md-3">
-                        <label for="valor" class="small">Valor</label>
-                        <input type="number" step="0.0001" class="form-control form-control-sm bg-input" id="valor"
-                            name="valor" value="<?php echo $obj['valor'] ?>">
-                    </div>
+                     <div class="col-md-3">
+                        <label for="sl_marca" class="small">Marca</label>
+                        <select class="form-select form-select-sm bg-input" id="sl_marca" name="sl_marca">
+                            <?php marcas($cmd, '', $obj['id_marca']) ?>
+                        </select>
+                    </div>                    
                     <div class="col-md-3">
                         <label for="modelo" class="small">Modelo</label>
                         <input type="text" class="form-control form-control-sm bg-input" id="modelo" name="modelo"
@@ -188,9 +184,19 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                         </select>
                     </div>
                     <div class="col-md-3">
+                        <label for="valor" class="small">Valor de Adquisición</label>
+                        <input type="number" step="0.0001" class="form-control form-control-sm bg-input numberfloat" id="valor"
+                            name="valor" value="<?php echo $obj['valor'] ?>">
+                    </div>
+                    <div class="col-md-3">
                         <label for="fecha_adquisicion" class="small">Fecha de Adquisición</label>
                         <input type="date" class="form-control form-control-sm bg-input" id="fecha_adquisicion"
                             name="fecha_adquisicion" value="<?php echo $obj['fecha_adquisicion'] ?>">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="vida_util" class="small">Vida Útil (años)</label>
+                        <input type="text" class="form-control form-control-sm bg-input numberint" id="vida_util"
+                            name="vida_util" value="<?php echo $obj['vida_util'] ?>">
                     </div>
                     <div class="col-md-3">
                         <label for="fecha_instalacion" class="small">Fecha de Instalación</label>
@@ -201,12 +207,7 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                         <label for="periodo_garantia" class="small">Periodo de Garantía</label>
                         <input type="text" class="form-control form-control-sm bg-input" id="periodo_garantia"
                             name="periodo_garantia" value="<?php echo $obj['periodo_garantia'] ?>">
-                    </div>
-                    <div class="col-md-3">
-                        <label for="vida_util" class="small">Vida Útil (años)</label>
-                        <input type="text" class="form-control form-control-sm bg-input numberint" id="vida_util"
-                            name="vida_util" value="<?php echo $obj['vida_util1'] ?>">
-                    </div>
+                    </div>                    
                     <div class="col-md-3">
                         <label for="sl_calif_4725" class="small">Calificación 4725</label>
                         <select class="form-select form-select-sm bg-input" id="sl_calif_4725" name="sl_calif_4725">
@@ -311,8 +312,7 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                             name="sl_estado_general" <?php echo $edit_est ?>>
                             <?php estado_general_activo('', $obj['estado_general']) ?>
                         </select>
-                        <input type="hidden" id="id_estado_general" name="id_estado_general"
-                            value="<?php echo $obj['estado_general'] ?>">
+                        <input type="hidden" id="id_estado_general" name="id_estado_general" value="<?php echo $obj['estado_general'] ?>">
                     </div>
                     <div class="col-md-3">
                         <label for="fecha_fuera_servicio" class="small">Fecha Fuera de Servicio</label>

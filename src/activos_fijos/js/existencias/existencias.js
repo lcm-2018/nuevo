@@ -24,6 +24,7 @@
                     data.codigo = $('#txt_codigo_filtro').val();
                     data.nombre = $('#txt_nombre_filtro').val();
                     data.id_subgrupo = $('#sl_subgrupo_filtro').val();
+                    data.es_componente = $('#sl_es_componente_filtro').val(),
                     data.con_existencia = $('#sl_conexi_filtro').val();
                     data.art_activo = $('#chk_artact_filtro').is(':checked') ? 1 : 0;
                 }
@@ -113,6 +114,7 @@
             codigo: $('#txt_codigo_filtro').val(),
             nombre: $('#txt_nombre_filtro').val(),
             id_subgrupo: $('#sl_subgrupo_filtro').val(),
+            es_componente: $('#sl_es_componente_filtro').val(),
             con_existencia: $('#sl_conexi_filtro').val(),
             art_activo: $('#chk_artact_filtro').is(':checked') ? 1 : 0,
             id_reporte: id_reporte,

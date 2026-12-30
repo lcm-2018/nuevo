@@ -43,15 +43,15 @@ if (empty($obj)) {
                 <div class="row mb-2">
                     <div class="col-md-3">
                         <label for="txt_fec_not" class="small">Fecha Nota</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_fec_not" name="txt_fec_not" class="small" value="<?php echo $obj['fec_nota'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_fec_not" name="txt_fec_not" class="small" value="<?php echo $obj['fec_nota'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-3">
                         <label for="txt_hor_not" class="small">Hora Nota</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_hor_not" name="txt_hor_not" class="small" value="<?php echo $obj['hor_nota'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_hor_not" name="txt_hor_not" class="small" value="<?php echo $obj['hor_nota'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-12">
                         <label for="txt_observacio_not" class="small">Observación</label>
-                        <textarea class="form-control" id="txt_observacio_not" name="txt_observacio_not" rows="4"><?php echo $obj['observacion'] ?></textarea>
+                        <textarea class="form-control form-control-sm bg-input" id="txt_observacio_not" name="txt_observacio_not" rows="4"><?php echo $obj['observacion'] ?></textarea>
                     </div>
                     <div class="col-md-12">
                         <label class="small text-start">Archivo Documento</label>

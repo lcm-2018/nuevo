@@ -16,8 +16,9 @@ if (isset($_POST['nombre']) && $_POST['nombre']) {
 }
 
 try {
-    $sql = "SELECT far_subgrupos.id_subgrupo,far_subgrupos.cod_subgrupo,far_subgrupos.nom_subgrupo,far_grupos.id_grupo,far_grupos.nom_grupo,
-                IF(far_subgrupos.af_menor_cuantia=1,'SI','NO') AS af_menor_cuantia,
+    $sql = "SELECT far_subgrupos.id_subgrupo,far_subgrupos.cod_subgrupo,far_subgrupos.nom_subgrupo,
+                    far_subgrupos.vida_util,far_grupos.id_grupo,far_grupos.nom_grupo,
+                IF(far_subgrupos.id_grupo IN (1,2),IF(far_subgrupos.consumo_controlado=1,'SI','NO'),'') AS consumo_controlado,
                 IF(far_subgrupos.estado=1,'ACTIVO','INACTIVO') AS estado
             FROM far_subgrupos
             INNER JOIN far_grupos ON (far_grupos.id_grupo=far_subgrupos.id_grupo)
@@ -32,7 +33,7 @@ try {
 ?>
 <div class="text-end py-3">
     <a type="button" id="btnExcelEntrada" class="btn btn-outline-success btn-sm" value="01" title="Exprotar a Excel">
-        <span class="fas fa-file-excel fa-lg" aria-hidden="true"></span>
+        <span class="fas fa-file-excel" aria-hidden="true"></span>
     </a>
     <a type="button" class="btn btn-primary btn-sm" id="btnImprimir">Imprimir</a>
     <a type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal"> Cerrar</a>
@@ -68,8 +69,9 @@ try {
                 <th>Id</th>
                 <th>Código</th>
                 <th>Nombre</th>
+                <th>Vida Útil (Años)</th>
                 <th>Grupo</th>
-                <th>Act. Fij. Menor Cuantia</th>
+                <th>Consumo Controlado</th>
                 <th>Estado</th>
             </tr>
         </thead>
@@ -107,29 +109,30 @@ try {
                         <td>' . $obj['id_subgrupo'] . '</td>
                         <td>' . $obj['cod_subgrupo'] . '</td>
                         <td>' . $obj['nom_subgrupo'] . '</td>
+                        <td>' . $obj['vida_util'] . '</td>
                         <td>' . $obj['nom_grupo'] . '</td>
-                        <td>' . $obj['af_menor_cuantia'] . '</td>
+                        <td>' . $obj['consumo_controlado'] . '</td>
                         <td>' . $obj['estado'] . '</td>
                     </tr>
                     <tr class="resaltar" style="text-align:left"> 
                         <td colspan="5">
-                            <table>';
+                            <table><tbody style="font-size: 60%;">';
                             if ($obj['id_grupo'] == 1 || $obj['id_grupo'] == 2) {
                                 $tabla .=
                                     '<tr>    
-                                        <td>Cta. Inventario:</td><td>' . $cuenta_cs . '</td>
-                                    </tr></table></td></tr>';
+                                        <td>' . str_repeat('&nbsp', 10) . 'Cta. Inventario:</td><td>' . $cuenta_cs . '</td>
+                                    </tr></tbody></tbody></table></td></tr>';
                             } else {
                                 $tabla .=
                                     '<tr>    
-                                        <td>Cta. Activo Fijo:</td><td> ' . $cuenta_af . '</td>
+                                        <td>' . str_repeat('&nbsp', 10) . 'Cta. Activo Fijo:</td><td> ' . $cuenta_af . '</td>
                                     </tr>
                                     <tr>        
-                                        <td>Cta. Depreciación Activo Fijo:</td><td> ' . $cuenta_dep . '</td>
+                                        <td>' . str_repeat('&nbsp', 10) . 'Cta. Depreciación Activo Fijo:</td><td> ' . $cuenta_dep . '</td>
                                     </tr>
                                         <tr>        
-                                        <td>Cta. Gasto Depreciación Activo Fijo:</td><td> ' . $cuenta_gas . '</td>
-                                    </tr></table></td></tr>';
+                                        <td>' . str_repeat('&nbsp', 10) . 'Cta. Gasto Depreciación Activo Fijo:</td><td> ' . $cuenta_gas . '</td>
+                                    </tr></tbody></table></td></tr>';
                             }
                         }
             echo $tabla;
@@ -137,7 +140,7 @@ try {
         </tbody>
         <tfoot style="font-size:60%">
             <tr style="background-color:#CED3D3; color:#000000">
-                <td colspan="5" style="text-align:left">
+                <td colspan="6" style="text-align:left">
                     No. de Registros: <?php echo is_array($objs) ? count($objs) : 0; ?>
                 </td>
             </tr>

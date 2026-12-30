@@ -20,8 +20,15 @@ $dir = $_POST['order'][0]['dir'];
 $where_gen = " WHERE 1<>1";
 if ($_POST['proceso'] == "mant") {           //mant-Proceso de mantenimiento
     $where_gen = " WHERE HV.estado IN (1,2,3)";
+
+} if ($_POST['proceso'] == "comp") {         //comp-componente de activo fijo
+    $where_gen = " WHERE HV.estado IN (1,2,3) AND FM.es_componente=1 AND HV.id_area=" . $_POST['id_area'] .
+                 " AND HV.id_activo_fijo NOT IN (SELECT id_actfij_comp FROM acf_hojavida_comp_acf)";
+
 } else if ($_POST['proceso'] == "tras") {   //tras-Proceso de traslado
-    $where_gen = " WHERE HV.estado IN (1,2,3,4) AND HV.id_area=" . $_POST['id_area'];
+    $where_gen = " WHERE HV.estado IN (1,2,3,4) AND HV.id_area=" . $_POST['id_area'] .
+                 " AND HV.id_activo_fijo NOT IN (SELECT id_actfij_comp FROM acf_hojavida_comp_acf)";
+                 
 } else if ($_POST['proceso'] == "baja") {   //baja-Proceso de dar de baja
     $where_gen = " WHERE HV.estado IN (4)";
 }

@@ -21,15 +21,23 @@ $host = Plantilla::getHost();
 
 // Construir opciones de combos
 include '../common/cargar_combos.php';
+
+ob_start();
+estados_sino('--Es Componente--');
+$opcionesEsComponente = ob_get_clean();
+
 ob_start();
 marcas($cmd, '--Marca--');
 $opcionesMarcas = ob_get_clean();
+
 ob_start();
 estado_general_activo('--Estado General--');
 $opcionesEstadoGeneral = ob_get_clean();
+
 ob_start();
 estado_activo('--Estado Proceso--');
 $opcionesEstadoProceso = ob_get_clean();
+
 ob_start();
 sedes($cmd, '--Sede--');
 $opcionesSedes = ob_get_clean();
@@ -53,6 +61,11 @@ $content = <<<HTML
             </div>
             <div class="col-md-1 mb-2">
                 <input type="text" class="filtro form-control form-control-sm bg-input" id="txt_serial_filtro" placeholder="Serial">
+            </div>
+            <div class="col-md-1">
+                <select class="form-select form-select-sm bg-input" id="sl_es_componente_filtro">
+                    {$opcionesEsComponente}
+                </select>
             </div>
             <div class="col-md-2 mb-2">
                 <select class="form-select form-select-sm bg-input" id="sl_marcas_filtro">

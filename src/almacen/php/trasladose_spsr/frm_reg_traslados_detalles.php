@@ -56,11 +56,11 @@ if (empty($obj)) {
                 <div class=" row">
                     <div class="col-md-9">
                         <label for="txt_nom_art" class="small">Articulo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_art" class="small" value="<?php echo $obj['nom_articulo'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_art" class="small" value="<?php echo $obj['nom_articulo'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-3">
                         <label for="txt_nom_lot" class="small">Lote</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_lot" class="small" value="<?php echo $obj['lote'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_lot" class="small" value="<?php echo $obj['lote'] ?>" readonly="readonly">
                         <input type="hidden" id="id_txt_nom_lot" name="id_txt_nom_lot" value="<?php echo $obj['id_lote_origen'] ?>">
                     </div>
                     <div class="col-md-3">
@@ -69,11 +69,11 @@ if (empty($obj)) {
                     </div>
                     <div class="col-md-3">
                         <label for="txt_val_pro" class="small">Vr. Promedio</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_val_pro" name="txt_val_pro" value="<?php echo $obj['valor'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_val_pro" name="txt_val_pro" value="<?php echo $obj['valor'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-3">
                         <label for="txt_exi_lote" class="small">Existencia Actual</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_exi_lote" name="txt_exi_lote" value="<?php echo $obj['existencia'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_exi_lote" name="txt_exi_lote" value="<?php echo $obj['existencia'] ?>" readonly="readonly">
                     </div>
                 </div>
             </form>

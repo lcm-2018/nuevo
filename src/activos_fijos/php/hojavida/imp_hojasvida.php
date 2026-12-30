@@ -20,6 +20,9 @@ if (isset($_POST['placa']) && $_POST['placa']) {
 if (isset($_POST['num_serial']) && $_POST['num_serial']) {
     $where .= " AND HV.num_serial LIKE '" . $_POST['num_serial'] . "%'";
 }
+if (isset($_POST['es_componente']) && strlen($_POST['es_componente'])) {
+    $where .= " AND FM.es_componente=" . $_POST['es_componente'];
+}
 if (isset($_POST['id_marca']) && $_POST['id_marca']) {
     $where .= " AND HV.id_marca=" . $_POST['id_marca'];
 }

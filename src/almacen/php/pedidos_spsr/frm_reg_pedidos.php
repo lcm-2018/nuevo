@@ -72,34 +72,34 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                 <div class="row mb-2">
                     <div class="col-md-1">
                         <label for="txt_ide" class="small">Id.</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_ide" name="txt_ide" class="small" value="<?php echo ($id == -1 ? '' : $id) ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_ide" name="txt_ide" class="small" value="<?php echo ($id == -1 ? '' : $id) ?>" readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_fec_pedido" class="small">Fecha Pedido</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_fec_pedido" name="txt_fec_pedido" class="small" value="<?php echo $obj['fec_pedido'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_fec_pedido" name="txt_fec_pedido" class="small" value="<?php echo $obj['fec_pedido'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_hor_pedido" class="small">Hora Pedido</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_hor_pedido" name="txt_hor_pedido" class="small" value="<?php echo $obj['hor_pedido'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_hor_pedido" name="txt_hor_pedido" class="small" value="<?php echo $obj['hor_pedido'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_num_pedido" class="small">No. Pedido</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_num_pedido" name="txt_num_pedido" class="small" value="<?php echo $obj['num_pedido'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_num_pedido" name="txt_num_pedido" class="small" value="<?php echo $obj['num_pedido'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_est_pedido" class="small">Estado Pedido</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_est_pedido" name="txt_est_pedido" class="small" value="<?php echo $obj['nom_estado'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_est_pedido" name="txt_est_pedido" class="small" value="<?php echo $obj['nom_estado'] ?>" readonly="readonly">
                     </div>
                 </div>
                 <div class="row mb-2">
                     <div class="col-md-3">
                         <label for="txt_sede_proveedor" class="small">Sede Principal</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_sede_proveedor" class="small" value="<?php echo $obj['nom_sede_origen'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_sede_proveedor" class="small" value="<?php echo $obj['nom_sede_origen'] ?>" readonly="readonly">
                         <input type="hidden" id="id_sede_proveedor" name="id_sede_proveedor" value="<?php echo $obj['id_sede_origen'] ?>">
                     </div>
                     <div class="col-md-3">
                         <label for="txt_bodega_proveedor" class="small">Bodega Principal</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_bodega_proveedor" class="small" value="<?php echo $obj['nom_bodega_origen'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_bodega_proveedor" class="small" value="<?php echo $obj['nom_bodega_origen'] ?>" readonly="readonly">
                         <input type="hidden" id="id_bodega_proveedor" name="id_bodega_proveedor" value="<?php echo $obj['id_bodega_origen'] ?>">
                     </div>
                     <div class="col-md-3">
@@ -118,7 +118,7 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                     </div>
                     <div class="col-md-12">
                         <label for="txt_det_pedido" class="small">DETALLE</label>
-                        <textarea class="form-control" id="txt_det_pedido" name="txt_det_pedido" rows="2"><?php echo $obj['detalle'] ?></textarea>
+                        <textarea class="form-control form-control-sm bg-input" id="txt_det_pedido" name="txt_det_pedido" rows="2"><?php echo $obj['detalle'] ?></textarea>
                     </div>
                 </div>
             </form>

@@ -63,26 +63,26 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                 <div class="row mb-2">
                     <div class="col-md-1">
                         <label for="txt_id_mant" class="small">Id.</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_id_mant"
-                            name="txt_id_mant" class="small" value="<?php echo ($id == -1 ? '' : $id) ?>"
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_id_mant"
+                            name="txt_id_mant" value="<?php echo ($id == -1 ? '' : $id) ?>"
                             readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_fec_mant" class="small">Fecha</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_fec_mant"
-                            name="txt_fec_mant" class="small" value="<?php echo $obj['fec_mantenimiento'] ?>"
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_fec_mant"
+                            name="txt_fec_mant" value="<?php echo $obj['fec_mantenimiento'] ?>"
                             readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_hor_mant" class="small">Hora</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_hor_mant"
-                            name="txt_hor_mant" class="small" value="<?php echo $obj['hor_mantenimiento'] ?>"
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_hor_mant"
+                            name="txt_hor_mant" value="<?php echo $obj['hor_mantenimiento'] ?>"
                             readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_est_mant" class="small">Estado</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_est_mant"
-                            name="txt_est_mant" class="small" value="<?php echo $obj['nom_estado'] ?>"
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_est_mant"
+                            name="txt_est_mant" value="<?php echo $obj['nom_estado'] ?>"
                             readonly="readonly">
                     </div>
                 </div>
@@ -117,8 +117,8 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                             name="txt_fec_fin_mant" class="small" value="<?php echo $obj['fec_fin_mantenimiento'] ?>">
                     </div>
                     <div class="col-md-12">
-                        <label for="txt_observaciones_mant" class="small">Observaciones</label>
-                        <textarea class="form-control" id="txt_observaciones_mant" name="txt_observaciones_mant"
+                        <label for="txt_observaciones_mant" class="small">OBSERVACIONES</label>
+                        <textarea class="form-control form-control-sm bg-input" id="txt_observaciones_mant" name="txt_observaciones_mant"
                             rows="2"><?php echo $obj['observaciones'] ?></textarea>
                     </div>
                 </div>

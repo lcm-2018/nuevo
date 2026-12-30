@@ -17,8 +17,7 @@
                 className: 'btn btn-success btn-sm shadow',
                 action: function (e, dt, node, config) {
                     $.post("frm_reg_articulos.php", function (he) {
-                        $('#divTamModalForms').removeClass('modal-sm');
-                        $('#divTamModalForms').removeClass('modal-lg');
+                        $('#divTamModalForms').removeClass('modal-sm modal-lg modal-xxl');
                         $('#divTamModalForms').addClass('modal-xl');
                         $('#divModalForms').modal('show');
                         $("#divForms").html(he);
@@ -37,6 +36,7 @@
                     data.codigo = $('#txt_codigo_filtro').val();
                     data.nombre = $('#txt_nombre_filtro').val();
                     data.subgrupo = $('#sl_subgrupo_filtro').val();
+                    data.es_componente = $('#sl_es_componente_filtro').val();
                     data.estado = $('#sl_estado_filtro').val();
                 }
             },
@@ -45,6 +45,8 @@
                 { 'data': 'cod_medicamento' },
                 { 'data': 'nom_medicamento' },
                 { 'data': 'nom_subgrupo' },
+                { 'data': 'es_componente' },
+                { 'data': 'vida_util' },
                 { 'data': 'top_min' },
                 { 'data': 'top_max' },
                 { 'data': 'existencia' },
@@ -54,7 +56,7 @@
             ],
             columnDefs: [
                 { class: 'text-wrap', targets: [2, 3] },
-                { orderable: false, targets: 9 }
+                { orderable: false, targets: 11 }
             ],
             order: [
                 [0, "desc"]
@@ -122,10 +124,18 @@
         });
     });
 
+    $('#divForms').on("change", "#sl_subgrp_art", function () {
+        if($('#txt_vidautil_art').val() == '' || $('#id_articulo').val() == -1) {
+            let lote = $(this).find('option:selected');
+            $('#txt_vidautil_art').val(lote.attr('data-vida_util'));        
+        }
+    });
+
     //Editar un registro Articulo
     $('#tb_articulos').on('click', '.btn_editar', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_articulos.php", { id: id }, function (he) {
+            $('#divTamModalForms').removeClass('modal-sm modal-lg modal-xxl');
             $('#divTamModalForms').addClass('modal-xl');
             $('#divModalForms').modal('show');
             $("#divForms").html(he);
@@ -214,6 +224,7 @@
             codigo: $('#txt_codigo_filtro').val(),
             nombre: $('#txt_nombre_filtro').val(),
             subgrupo: $('#sl_subgrupo_filtro').val(),
+            es_componente: $('#sl_es_componente_filtro').val(),
             estado: $('#sl_estado_filtro').val()
         }, function (he) {
             $('#divTamModalImp').removeClass('modal-sm');

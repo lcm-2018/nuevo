@@ -53,7 +53,7 @@ if (empty($obj)) {
                     </div>
                     <div class="col-md-12">
                         <label for="txt_estado_remision" class="small">Estado</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_estado_remision" name="txt_estado_remision" value="<?php echo $obj['des_estado'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_estado_remision" name="txt_estado_remision" value="<?php echo $obj['des_estado'] ?>" readonly="readonly">
                     </div>
                 </div>
             </form>

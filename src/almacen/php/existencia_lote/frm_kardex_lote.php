@@ -42,13 +42,13 @@ if (empty($obj) || !is_array($obj)) {
                 <input type="hidden" id="id_lote" name="id_lote" value="<?php echo $id ?>">
                 <div class=" row">
                     <div class="col-md-1">
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_cod_art" name="txt_cod_art" value="<?php echo $obj['cod_medicamento'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_cod_art" name="txt_cod_art" value="<?php echo $obj['cod_medicamento'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-5">
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_art" name="txt_nom_art" value="<?php echo $obj['nom_medicamento'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_art" name="txt_nom_art" value="<?php echo $obj['nom_medicamento'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-2">
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_lote" name="txt_lote" value="<?php echo $obj['lote'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_lote" name="txt_lote" value="<?php echo $obj['lote'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-3">
                         <div class=" row">

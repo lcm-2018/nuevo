@@ -20,8 +20,6 @@ if (isset($_POST['nombre']) && $_POST['nombre']) {
 try {
     $sql = "SELECT tb_homologacion.id_homo,tb_regimenes.descripcion_reg AS nom_regimen,
 	            tb_cobertura.nom_cobertura,tb_modalidad.nom_modalidad,tb_homologacion.fecha_vigencia,
-                IF(c_presto.cod_pptal IS NULL,'',CONCAT_WS(' - ',c_presto.cod_pptal,c_presto.nom_rubro)) AS cta_presupuesto,
-                IF(c_presto_ant.cod_pptal IS NULL,'',CONCAT_WS(' - ',c_presto_ant.cod_pptal,c_presto_ant.nom_rubro)) AS cta_presupuesto_ant,
                 IF(c_debito.cuenta IS NULL,'',CONCAT_WS(' - ',c_debito.cuenta,c_debito.nombre)) AS cta_debito,
                 IF(c_credito.cuenta IS NULL,'',CONCAT_WS(' - ',c_credito.cuenta,c_credito.nombre)) AS cta_credito,
                 IF(c_copago.cuenta IS NULL,'',CONCAT_WS(' - ',c_copago.cuenta,c_copago.nombre)) AS cta_copago,
@@ -40,8 +38,6 @@ try {
             INNER JOIN tb_regimenes ON (tb_regimenes.id_regimen=tb_homologacion.id_regimen)
             INNER JOIN tb_cobertura ON (tb_cobertura.id_cobertura=tb_homologacion.id_cobertura)
             INNER JOIN tb_modalidad ON (tb_modalidad.id_modalidad=tb_homologacion.id_modalidad)
-            LEFT JOIN pto_cargue  AS c_presto ON (c_presto.id_cargue=tb_homologacion.id_cta_presupuesto)
-            LEFT JOIN pto_cargue  AS c_presto_ant ON (c_presto_ant.id_cargue=tb_homologacion.id_cta_presupuesto_ant)
             LEFT JOIN ctb_pgcp AS c_debito ON (c_debito.id_pgcp=tb_homologacion.id_cta_debito)
             LEFT JOIN ctb_pgcp AS c_credito ON (c_credito.id_pgcp=tb_homologacion.id_cta_credito)
             LEFT JOIN ctb_pgcp AS c_copago ON (c_copago.id_pgcp=tb_homologacion.id_cta_copago)
@@ -66,7 +62,7 @@ try {
 ?>
 <div class="text-end py-3">
     <a type="button" id="btnExcelEntrada" class="btn btn-outline-success btn-sm" value="01" title="Exprotar a Excel">
-        <span class="fas fa-file-excel fa-lg" aria-hidden="true"></span>
+        <span class="fas fa-file-excel" aria-hidden="true"></span>
     </a>
     <a type="button" class="btn btn-primary btn-sm" id="btnImprimir">Imprimir</a>
     <a type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal"> Cerrar</a>
@@ -121,68 +117,60 @@ try {
                         <td>' . $obj['estado'] . '</td></tr>                             
                     <tr class="resaltar" style="text-align:left">
                         <td colspan="6">
-                            <table>    
+                            <table><tbody style="font-size: 60%;">    
                                 <tr>
-                                    <td>Cta. Presupuesto:</td>
-                                    <td>' . $obj['cta_presupuesto'] . '</td>
-                                </tr>    
-                                <tr>
-                                    <td>Cta. Presupuesto Anterior:</td>
-                                    <td>' . $obj['cta_presupuesto_ant'] . '</td>                                    
-                                </tr>
-                                <tr>
-                                    <td>Cta. Débito:</td>                                
+                                    <td>' . str_repeat('&nbsp', 10) . 'Cta. Débito:</td>                                
                                     <td>' . $obj['cta_debito'] . '</td>
                                 </tr>
                                 <tr>
-                                    <td>Cta. Crédito:</td>
+                                    <td>' . str_repeat('&nbsp', 10) . 'Cta. Crédito:</td>
                                     <td>' . $obj['cta_credito'] . '</td>
                                 </tr>    
                                 <tr>
-                                    <td>Cta. Copago:</td>
+                                    <td>' . str_repeat('&nbsp', 10) . 'Cta. Copago:</td>
                                     <td>' . $obj['cta_copago'] . '</td>
                                 </tr>
                                 <tr>
-                                    <td>Cta. Copago Capitado:</td>
+                                    <td>' . str_repeat('&nbsp', 10) . 'Cta. Copago Capitado:</td>
                                     <td>' . $obj['cta_copago_capitado'] . '</td>
                                 </tr>
                                 <tr>
-                                    <td>Cta. Glosa Inicial Débito:</td>
+                                    <td>' . str_repeat('&nbsp', 10) . 'Cta. Glosa Inicial Débito:</td>
                                     <td>' . $obj['cta_glosaini_debito'] . '</td>
                                 </tr>
                                 <tr>
-                                    <td>Cta. Glosa Inicial Crédito:</td>
+                                    <td>' . str_repeat('&nbsp', 10) . 'Cta. Glosa Inicial Crédito:</td>
                                     <td>' . $obj['cta_glosaini_credito'] . '</td>                                    
                                 </tr>
                                 <tr>
-                                    <td>Cta. Glosa Definitiva:</td>
+                                    <td>' . str_repeat('&nbsp', 10) . 'Cta. Glosa Definitiva:</td>
                                     <td>' . $obj['cta_glosadefinitiva'] . '</td>
                                 </tr>
                                 <tr>
-                                    <td>Cta. Devolución:</td>
+                                    <td>' . str_repeat('&nbsp', 10) . 'Cta. Devolución:</td>
                                     <td>' . $obj['cta_devolucion'] . '</td>
                                 </tr>
                                 <tr>
-                                    <td>Cta. Devolución Anterior:</td>
+                                    <td>' . str_repeat('&nbsp', 10) . 'Cta. Devolución Anterior:</td>
                                     <td>' . $obj['cta_devolucion_anterior'] . '</td>
                                 </tr>
                                 <tr>
-                                    <td>Cta. Caja:</td>
+                                    <td>' . str_repeat('&nbsp', 10) . 'Cta. Caja:</td>
                                     <td>' . $obj['cta_caja'] . '</td>
                                 </tr>
                                 <tr>
-                                    <td>Cta. Factura Global:</td>
+                                    <td>' . str_repeat('&nbsp', 10) . 'Cta. Factura Global:</td>
                                     <td>' . $obj['cta_fac_global'] . '</td>
                                 </tr>
                                 <tr>
-                                    <td>Cta. Por Identificar:</td>
+                                    <td>' . str_repeat('&nbsp', 10) . 'Cta. Por Identificar:</td>
                                     <td>' . $obj['cta_x_ident'] . '</td>
                                 </tr>
                                 <tr>
-                                    <td>Cta. Baja:</td>
+                                    <td>' . str_repeat('&nbsp', 10) . 'Cta. Baja:</td>
                                     <td>' . $obj['cta_baja'] . '</td>
                                 </tr>
-                            </table>
+                            </tbody></table>
                         </td>  
                     </tr>';
             }

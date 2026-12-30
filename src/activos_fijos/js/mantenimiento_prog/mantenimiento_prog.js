@@ -86,8 +86,7 @@
     $('#tb_progreso_mantenimientos').on('click', '.btn_editar', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_mantenimiento_detalle.php", { id_md: id }, function (he) {
-            $('#divTamModalForms').removeClass('modal-sm');
-            $('#divTamModalForms').removeClass('modal-xl');
+            $('#divTamModalForms').removeClass('modal-sm modal-xl modal-xxl');
             $('#divTamModalForms').addClass('modal-lg');
             $('#divModalForms').modal('show');
             $("#divForms").html(he);
@@ -180,8 +179,7 @@
     $('#tb_progreso_mantenimientos').on('click', '.btn_notas', function () {
         let id = $(this).attr('value');
         $.post("frm_notas_mantenimiento.php", { id_md: id }, function (he) {
-            $('#divTamModalForms').removeClass('modal-sm');
-            $('#divTamModalForms').removeClass('modal-lg');
+            $('#divTamModalForms').removeClass('modal-sm modal-lg modal-xxl');
             $('#divTamModalForms').addClass('modal-xl');
             $('#divModalForms').modal('show');
             $("#divForms").html(he);
@@ -192,8 +190,7 @@
     $('#divForms').on('click', '#tb_notas_mantenimiento .btn_editar', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_nota_detalle.php", { id: id }, function (he) {
-            $('#divTamModalReg').removeClass('modal-xl');
-            $('#divTamModalReg').removeClass('modal-sm');
+            $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
             $('#divTamModalReg').addClass('modal-lg');
             $('#divModalReg').modal('show');
             $("#divFormsReg").html(he);

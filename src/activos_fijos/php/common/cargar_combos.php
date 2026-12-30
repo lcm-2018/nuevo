@@ -330,20 +330,28 @@ function tipos_activo($titulo = '', $valor = -1)
     echo '<option value="3"' . $selected . '>PROPIEDAD DE INVERSION</option>';
 }
 
-function subgrupo_articulo($cmd, $titulo = '', $id = -1)
-{
+function subgrupo_articulo($cmd, $titulo = '', $tipo = 1, $id = -1)
+{   //tipo: 1-todos subgrupos activos fijos incluido los de consumo controlado, 2-solo los grupos activos fijos, 3-solo el subgrupo específico
     try {
         echo '<option value="">' . $titulo . '</option>';
-        $sql = "SELECT id_subgrupo,cod_subgrupo,nom_subgrupo FROM far_subgrupos WHERE id_grupo IN (3,4,5) OR far_subgrupos.af_menor_cuantia=1";
+        $sql = "SELECT id_subgrupo,cod_subgrupo,nom_subgrupo,vida_util FROM far_subgrupos WHERE id_grupo IN (3,4,5)";
+        if($tipo == 1){
+            $sql = "SELECT id_subgrupo,cod_subgrupo,nom_subgrupo,vida_util FROM far_subgrupos WHERE id_grupo IN (3,4,5) OR far_subgrupos.consumo_controlado=1";
+        }
+        if($tipo == 3){
+            $sql = "SELECT id_subgrupo,cod_subgrupo,nom_subgrupo,vida_util FROM far_subgrupos WHERE id_subgrupo = $id";
+        }
+
         $rs = $cmd->query($sql);
         $objs = $rs ? $rs->fetchAll() : [];
         $rs->closeCursor();
         unset($rs);
         foreach ($objs as $obj) {
+           $dtad = 'data-cod_subgrupo="' . $obj['cod_subgrupo'] . '" data-vida_util="' . $obj['vida_util'] . '"';
             if ($obj['id_subgrupo']  == $id) {
-                echo '<option value="' . $obj['id_subgrupo'] . '" selected="selected" data-cod_subgrupo="' . $obj['cod_subgrupo'] . '">' . $obj['nom_subgrupo'] . '</option>';
+                echo '<option value="' . $obj['id_subgrupo'] . '" ' . $dtad . ' selected="selected">' . $obj['nom_subgrupo'] . '</option>';
             } else {
-                echo '<option value="' . $obj['id_subgrupo'] . '" data-cod_subgrupo="' . $obj['cod_subgrupo'] . '">' . $obj['nom_subgrupo'] . '</option>';
+                echo '<option value="' . $obj['id_subgrupo'] . '" ' . $dtad . '>' . $obj['nom_subgrupo'] . '</option>';
             }
         }
         $cmd = null;

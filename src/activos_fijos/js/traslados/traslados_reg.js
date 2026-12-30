@@ -8,8 +8,7 @@
                 className: 'btn btn-success btn-sm shadow',
                 action: function (e, dt, node, config) {
                     $.post("../common/buscar_activo_fijo_frm.php", { proceso: 'tras', id_area: $('#sl_area_origen').val() }, function (he) {
-                        $('#divTamModalBus').removeClass('modal-lg');
-                        $('#divTamModalBus').removeClass('modal-sm');
+                        $('#divTamModalBus').removeClass('modal-sm modal-lg modal-xxl');
                         $('#divTamModalBus').addClass('modal-xl');
                         $('#divModalBus').modal('show');
                         $("#divFormsBus").html(he);
@@ -29,6 +28,7 @@
             },
             columns: [
                 { 'data': 'id_traslado_detalle' }, //Index=0
+                { 'data': 'equipo' },
                 { 'data': 'placa' },
                 { 'data': 'nom_articulo' },
                 { 'data': 'des_activo' },
@@ -37,8 +37,8 @@
                 { 'data': 'botones' }
             ],
             columnDefs: [
-                { class: 'text-wrap', targets: [2, 3, 5] },
-                { orderable: false, targets: 6 }
+                { class: 'text-wrap', targets: [2, 3, 4, 5, 6] },
+                { orderable: false, targets: 7 }
             ],
             order: [
                 [0, "asc"]

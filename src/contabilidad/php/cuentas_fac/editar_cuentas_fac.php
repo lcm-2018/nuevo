@@ -36,8 +36,6 @@ try {
             $id_regimen = $_POST['sl_regimen'];
             $id_cobertura = $_POST['sl_cobertura'];
             $id_modalidad = $_POST['sl_modalidad'];
-            $id_cta_pre = $_POST['id_txt_cta_pre'] ? $_POST['id_txt_cta_pre'] : 'NULL';
-            $id_cta_pre_ant = $_POST['id_txt_cta_pre_ant'] ? $_POST['id_txt_cta_pre_ant'] : 'NULL';
             $id_cta_deb = $_POST['id_txt_cta_deb'] ? $_POST['id_txt_cta_deb'] : 'NULL';
             $id_cta_cre = $_POST['id_txt_cta_cre'] ? $_POST['id_txt_cta_cre'] : 'NULL';
             $id_cta_cop = $_POST['id_txt_cta_cop'] ? $_POST['id_txt_cta_cop'] : 'NULL';
@@ -55,8 +53,7 @@ try {
             $estado = $_POST['sl_estado'];
 
             if ($id == -1) {
-                $sql = "INSERT INTO tb_homologacion(id_regimen,id_cobertura,id_modalidad,
-                                id_cta_presupuesto,id_cta_presupuesto_ant,
+                $sql = "INSERT INTO tb_homologacion(id_regimen,id_cobertura,id_modalidad,                                
                                 id_cta_debito,id_cta_credito,
                                 id_cta_copago,id_cta_copago_capitado,
                                 id_cta_glosaini_debito,id_cta_glosaini_credito,
@@ -65,7 +62,6 @@ try {
                                 id_cta_fac_global,id_cta_x_ident,id_cta_baja,
                                 fecha_vigencia,estado,id_usr_crea,fec_creacion) 
                         VALUES($id_regimen,$id_cobertura,$id_modalidad,
-                                $id_cta_pre,$id_cta_pre_ant,
                                 $id_cta_deb,$id_cta_cre,
                                 $id_cta_cop,$id_cta_cop_cap,
                                 $id_cta_gli_deb,$id_cta_gli_cre,
@@ -77,7 +73,7 @@ try {
 
                 if ($rs) {
                     $res['mensaje'] = 'ok';
-                    Logs::guardaLog("INSERT INTO tb_homologacion(id_regimen,id_cobertura,id_modalidad,id_cta_presupuesto,id_cta_debito,id_cta_credito,estado,id_usr_crea) VALUES($id_regimen,$id_cobertura,$id_modalidad,$id_cta_pre,$id_cta_deb,$id_cta_cre,$estado,$id_usr_ope)");
+                    Logs::guardaLog("INSERT INTO tb_homologacion(id_regimen,id_cobertura,id_modalidad,id_cta_debito,id_cta_credito,id_cta_copago,id_cta_copago_capitado,id_cta_glosaini_debito,id_cta_glosaini_credito,id_cta_glosadefinitiva,id_cta_devolucion,id_cta_devolucion_anterior,id_cta_caja,id_cta_fac_global,id_cta_x_ident,id_cta_baja,fecha_vigencia,estado,id_usr_crea,fec_creacion) VALUES($id_regimen,$id_cobertura,$id_modalidad,$id_cta_deb,$id_cta_cre,$id_cta_cop,$id_cta_cop_cap,$id_cta_gli_deb,$id_cta_gli_cre,$id_cta_glo_def,$id_cta_dev,$id_cta_dev_ant,$id_cta_caj,$id_cta_fac_glo,$id_cta_x_ide,$id_cta_baja,$fec_vig,$estado,$id_usr_ope,'$fecha_ope')");
                     $sql_i = 'SELECT LAST_INSERT_ID() AS id';
                     $rs = $cmd->query($sql_i);
                     $obj = $rs ? $rs->fetch() : null;
@@ -88,8 +84,6 @@ try {
             } else {
                 $sql = "UPDATE tb_homologacion 
                         SET id_regimen=$id_regimen,id_cobertura=$id_cobertura,id_modalidad=$id_modalidad,
-                            id_cta_presupuesto=$id_cta_pre,
-                            id_cta_presupuesto_ant=$id_cta_pre_ant,
                             id_cta_debito=$id_cta_deb,
                             id_cta_credito=$id_cta_cre,
                             id_cta_copago=$id_cta_cop,
@@ -109,7 +103,7 @@ try {
 
                 if ($rs) {
                     $res['mensaje'] = 'ok';
-                    Logs::guardaLog("UPDATE tb_homologacion SET id_regimen=$id_regimen,id_cobertura=$id_cobertura,id_modalidad=$id_modalidad,id_cta_presupuesto=$id_cta_pre,id_cta_debito=$id_cta_deb,id_cta_credito=$id_cta_cre,estado=$estado WHERE id_homo=$id");
+                    Logs::guardaLog("UPDATE tb_homologacion SET id_regimen=$id_regimen,id_cobertura=$id_cobertura,id_modalidad=$id_modalidad,id_cta_debito=$id_cta_deb,id_cta_credito=$id_cta_cre,id_cta_copago=$id_cta_cop,id_cta_copago_capitado=$id_cta_cop_cap,id_cta_glosaini_debito=$id_cta_gli_deb,id_cta_glosaini_credito=$id_cta_gli_cre,id_cta_glosadefinitiva=$id_cta_glo_def,id_cta_devolucion=$id_cta_dev,id_cta_devolucion_anterior=$id_cta_dev_ant,id_cta_caja=$id_cta_caj,id_cta_fac_global=$id_cta_fac_glo,id_cta_x_ident=$id_cta_x_ide,id_cta_baja=$id_cta_baja,fecha_vigencia=$fec_vig,estado=$estado WHERE id_homo=$id");
                     $res['id'] = $id;
                 } else {
                     $res['mensaje'] = $cmd->errorInfo()[2];

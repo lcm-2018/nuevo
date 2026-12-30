@@ -57,61 +57,61 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                 <div class="row mb-2">
                     <div class="col-md-1">
                         <label for="txt_ide" class="small">Id.</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_ide" name="txt_ide" class="small" value="<?php echo ($id == -1 ? '' : $id) ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_ide" name="txt_ide" class="small" value="<?php echo ($id == -1 ? '' : $id) ?>" readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_fec_traslado" class="small">Fecha traslado</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_fec_traslado" name="txt_fec_traslado" class="small" value="<?php echo $obj['fec_traslado'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_fec_traslado" name="txt_fec_traslado" class="small" value="<?php echo $obj['fec_traslado'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_hor_traslado" class="small">Hora traslado</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_hor_traslado" name="txt_hor_traslado" class="small" value="<?php echo $obj['hor_traslado'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_hor_traslado" name="txt_hor_traslado" class="small" value="<?php echo $obj['hor_traslado'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-2">
                         <label for="txt_est_traslado" class="small">Estado traslado</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_est_traslado" name="txt_est_traslado" class="small" value="<?php echo $obj['nom_estado'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_est_traslado" name="txt_est_traslado" class="small" value="<?php echo $obj['nom_estado'] ?>" readonly="readonly">
                     </div>
                 </div>
                 <div class="row mb-2">
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label for="sl_sede_origen" class="small">Sede Origen</label>
                         <select class="form-select form-select-sm bg-input" id="sl_sede_origen" name="sl_sede_origen">
                             <?php sedes($cmd, '', $obj['id_sede_origen']) ?>
                         </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label for="sl_area_origen" class="small">Area Origen</label>
                         <select class="form-select form-select-sm bg-input" id="sl_area_origen" name="sl_area_origen">
                             <?php areas_sede($cmd, '', $obj['id_sede_origen'], $obj['id_area_origen']) ?>
                         </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label for="sl_responsable_origen" class="small">Usuario Responsable Origen</label>
                         <select class="form-select form-select-sm bg-input" id="sl_responsable_origen" name="sl_responsable_origen">
                             <?php usuarios($cmd, '', $obj['id_usr_origen']) ?>
                         </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label for="sl_sede_destino" class="small">Sede Destino</label>
                         <select class="form-select form-select-sm bg-input" id="sl_sede_destino" name="sl_sede_destino">
                             <?php sedes($cmd, '', $obj['id_sede_destino']) ?>
                         </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label for="sl_area_destino" class="small">Area Destino</label>
                         <select class="form-select form-select-sm bg-input" id="sl_area_destino" name="sl_area_destino">
                             <?php areas_sede($cmd, '', $obj['id_sede_destino'], $obj['id_area_destino']) ?>
                         </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label for="sl_responsable_destino" class="small">Usuario Responsable Destino</label>
                         <select class="form-select form-select-sm bg-input" id="sl_responsable_destino" name="sl_responsable_destino">
                             <?php usuarios($cmd, '', $obj['id_usr_destino']) ?>
                         </select>
                     </div>
                     <div class="col-md-12">
-                        <label for="txt_obs_traslado" class="small">Observaciones</label>
-                        <textarea class="form-control" id="txt_obs_traslado" name="txt_obs_traslado" rows="2"><?php echo $obj['observaciones'] ?></textarea>
+                        <label for="txt_obs_traslado" class="small">OBSERVACIONES</label>
+                        <textarea class="form-control form-select-sm bg-input" id="txt_obs_traslado" name="txt_obs_traslado" rows="2"><?php echo $obj['observaciones'] ?></textarea>
                     </div>
                 </div>
             </form>
@@ -119,6 +119,7 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                 <thead>
                     <tr class="text-center">
                         <th class="bg-sofia">Id</th>
+                        <th class="bg-sofia">Reg. No.</th>
                         <th class="bg-sofia">Placa</th>
                         <th class="bg-sofia">Articulo</th>
                         <th class="bg-sofia">Activo Fijo</th>

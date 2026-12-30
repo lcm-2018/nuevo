@@ -123,6 +123,13 @@
         });
     });
 
+    $('#divForms').on("change", "#sl_subgrp_art", function () {
+        if($('#txt_vidautil_art').val() == '' || $('#id_articulo').val() == -1) {
+            let lote = $(this).find('option:selected');
+            $('#txt_vidautil_art').val(lote.attr('data-vida_util'));        
+        }
+    });
+
     //Editar un registro Articulo
     $('#tb_articulos').on('click', '.btn_editar', function () {
         let id = $(this).attr('value');

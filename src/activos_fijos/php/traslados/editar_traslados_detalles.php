@@ -72,6 +72,13 @@ try {
                                     $rs = $cmd->query($sql_i);
                                     $obj = $rs ? $rs->fetch() : null;
                                     $res['id'] = $obj['id'] ?? null;
+
+                                    $sql = "INSERT INTO acf_traslado_detalle(id_traslado,id_activo_fijo,estado_general,observacion,id_detalle_pri)
+                                            SELECT $id_traslado,acf_hojavida_comp_acf.id_actfij_comp,acf_hojavida.estado_general,'$observacion'," . $res['id'] . "
+                                            FROM acf_hojavida_comp_acf
+                                            INNER JOIN acf_hojavida ON (acf_hojavida.id_activo_fijo=acf_hojavida_comp_acf.id_actfij_comp)
+                                            WHERE acf_hojavida_comp_acf.id_activo_fijo=$id_activo_fijo";
+                                    $rs1 = $cmd->query($sql);
                                 } else {
                                     $res['mensaje'] = $cmd->errorInfo()[2];
                                 }
@@ -89,6 +96,9 @@ try {
                             if ($rs) {
                                 $res['mensaje'] = 'ok';
                                 $res['id'] = $id;
+
+                                $sql = "UPDATE acf_traslado_detalle SET observacion='$observacion' WHERE id_detalle_pri=" . $id;
+                                $rs1 = $cmd->query($sql);
                             } else {
                                 $res['mensaje'] = $cmd->errorInfo()[2];
                             }
@@ -104,6 +114,9 @@ try {
                     $rs = $cmd->query($sql);
                     if ($rs) {
                         $res['mensaje'] = 'ok';
+
+                        $sql = "DELETE FROM acf_traslado_detalle WHERE id_detalle_pri=" . $id;
+                        $rs1 = $cmd->query($sql);
                     } else {
                         $res['mensaje'] = $cmd->errorInfo()[2];
                     }

@@ -570,8 +570,13 @@ class Menu
                 <i class="fas fa-calculator me-2 fa-fw"></i> Ctas. Facturación
             </a>
         </li>
+        <!-- <li>
+            <a href="{$this->host}/src/contabilidad/php/cuentas_pre/index.php" class="nav-link text-muted px-1 py-2 sombra">
+                <i class="fas fa-calculator me-2 fa-fw"></i> Ctas. Presupuesto
+            </a>
+        </li> -->
         <li>
-            <a href="{$this->host}/src/contabilidad/php/centro_costos/index.php" class="nav-link text-warning px-1 py-2 sombra">
+            <a href="{$this->host}/src/contabilidad/php/centro_costos/index.php" class="nav-link text-muted px-1 py-2 sombra">
                 <i class="fas fa-kaaba me-2 fa-fw"></i> Centros de Costo
             </a>
         </li>

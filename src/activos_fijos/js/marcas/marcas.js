@@ -17,9 +17,7 @@
                 className: 'btn btn-success btn-sm shadow',
                 action: function (e, dt, node, config) {
                     $.post("frm_reg_marcas.php", function (he) {
-                        //$('#divTamModalForms').removeClass('modal-xl');
-                        //$('#divTamModalForms').removeClass('modal-sm');
-                        //$('#divTamModalForms').removeClass('modal-lg');
+                        $('#divTamModalForms').removeClass('modal-sm modal-xl modal-xxl');
                         $('#divTamModalForms').addClass('modal-lg');
                         $('#divModalForms').modal('show');
                         $("#divForms").html(he);
@@ -75,6 +73,7 @@
     $('#tb_marcas').on('click', '.btn_editar', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_marcas.php", { id: id }, function (he) {
+            $('#divTamModalForms').removeClass('modal-sm modal-xl modal-xxl');
             $('#divTamModalForms').addClass('modal-lg');
             $('#divModalForms').modal('show');
             $("#divForms").html(he);

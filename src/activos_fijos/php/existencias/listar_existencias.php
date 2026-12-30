@@ -35,7 +35,7 @@ if (isset($_POST['id_area']) && $_POST['id_area']) {
     $where_usr .= " AND HV.id_area=" . $_POST['id_area'];
 }
 
-$where = " WHERE (FG.id_grupo IN (3,4,5) OR FG.af_menor_cuantia=1)";
+$where = " WHERE (FG.id_grupo IN (3,4,5) OR FG.consumo_controlado=1)";
 if (isset($_POST['codigo']) && $_POST['codigo']) {
     $where .= " AND ME.cod_medicamento LIKE '" . $_POST['codigo'] . "%'";
 }
@@ -44,6 +44,9 @@ if (isset($_POST['nombre']) && $_POST['nombre']) {
 }
 if (isset($_POST['id_subgrupo']) && $_POST['id_subgrupo']) {
     $where .= " AND ME.id_subgrupo=" . $_POST['id_subgrupo'];
+}
+if (isset($_POST['es_componente']) && strlen($_POST['es_componente'])) {
+    $where .= " AND ME.es_componente=" . $_POST['es_componente'];
 }
 if (isset($_POST['art_activo']) && $_POST['art_activo']) {
     $where .= " AND ME.estado=1";
@@ -63,7 +66,7 @@ try {
     //Consulta el total de registros de la tabla
     $sql = "SELECT COUNT(*) AS total FROM far_medicamentos AS ME
             INNER JOIN far_subgrupos AS FG ON (FG.id_subgrupo=ME.id_subgrupo)
-            WHERE FG.id_grupo IN (3,4,5) OR FG.af_menor_cuantia=1";
+            WHERE FG.id_grupo IN (3,4,5) OR FG.consumo_controlado=1";
     $rs = $cmd->query($sql);
     $total = $rs ? $rs->fetch() : null;
     $totalRecords = $total['total'] ?? 0;
@@ -110,10 +113,10 @@ try {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getMessage();
 }
 
-$examinar = NULL;
 $data = [];
 if (!empty($objs)) {
     foreach ($objs as $obj) {
+        $examinar = NULL;
         $id = $obj['id_med'];
         //1-Consultar,2-Crear,3-Editar,4-Eliminar,5-Anular,6-Imprimir
         if ($permisos->PermisosUsuario($opciones, 5710, 1) || $id_rol == 1) {

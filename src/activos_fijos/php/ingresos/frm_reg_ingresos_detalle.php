@@ -50,7 +50,7 @@ if (empty($obj)) {
                 <div class="row mb-2">
                     <div class="col-md-12">
                         <label for="txt_nom_art" class="small">Articulo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_art" class="small" value="<?php echo $obj['nom_articulo'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_art" class="small" value="<?php echo $obj['nom_articulo'] ?>" readonly="readonly">
                         <input type="hidden" id="id_txt_nom_art" name="id_txt_nom_art" value="<?php echo $obj['id_articulo'] ?>">
                     </div>
                     <div class="col-md-3">
@@ -69,7 +69,7 @@ if (empty($obj)) {
                     </div>
                     <div class="col-md-3">
                         <label for="txt_val_cos" class="small">Vr. Costo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_val_cos" name="txt_val_cos" value="<?php echo $obj['valor'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_val_cos" name="txt_val_cos" value="<?php echo $obj['valor'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-12">
                         <label for="txt_observacion" class="small">Observación</label>

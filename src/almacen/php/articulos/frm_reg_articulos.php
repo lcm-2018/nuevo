@@ -11,7 +11,7 @@ $cmd = \Config\Clases\Conexion::getConexion();
 
 $id = isset($_POST['id']) ? $_POST['id'] : -1;
 $sql = "SELECT far_medicamentos.*,
-            IF(id_uni=0,unidad,CONCAT(unidad,' (',descripcion,')')) AS unidad_medida
+            IF(far_med_unidad.id_uni=0,far_med_unidad.unidad,CONCAT(far_med_unidad.unidad,' (',far_med_unidad.descripcion,')')) AS unidad_medida
         FROM far_medicamentos 
         LEFT JOIN far_med_unidad ON (far_med_unidad.id_uni=far_medicamentos.id_unidadmedida_2)
         WHERE id_med=" . $id . " LIMIT 1";
@@ -68,7 +68,7 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <label for="txt_vidautil_art" class="small">Vida Últil</label>
+                        <label for="txt_vidautil_art" class="small">Vida Últil (Años)</label>
                         <input type="text" class="form-control form-control-sm bg-input numberint" id="txt_vidautil_art" name="txt_vidautil_art" value="<?php echo $obj['vida_util'] ?>">
                     </div>
                     <div class="col-md-2">

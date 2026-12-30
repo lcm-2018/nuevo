@@ -65,7 +65,7 @@ if (empty($obj)) {
                 <div class=" row">
                     <div class="col-md-7">
                         <label for="txt_nom_art" class="small">Articulo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_nom_art" class="small" value="<?php echo $obj['nom_articulo'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_nom_art" class="small" value="<?php echo $obj['nom_articulo'] ?>" readonly="readonly">
                         <input type="hidden" id="id_txt_nom_art" name="id_txt_nom_art" value="<?php echo $obj['id_med'] ?>">
                     </div>
                     <div class="col-md-4">
@@ -88,7 +88,7 @@ if (empty($obj)) {
                     </div>
                     <div class="col-md-2">
                         <label for="txt_can_lot" class="small">Cant. X UMPL</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_can_lot" name="txt_can_lot" value="<?php echo $obj['cantidad_umpl'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_can_lot" name="txt_can_lot" value="<?php echo $obj['cantidad_umpl'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-3">
                         <label for="txt_can_ing" class="small">Cantidad</label>
@@ -106,7 +106,7 @@ if (empty($obj)) {
                     </div>
                     <div class="col-md-3">
                         <label for="txt_val_cos" class="small">Vr. Costo</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_val_cos" name="txt_val_cos" value="<?php echo $obj['valor'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_val_cos" name="txt_val_cos" value="<?php echo $obj['valor'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-12">
                         <label for="txt_observacion" class="small">Observación</label>

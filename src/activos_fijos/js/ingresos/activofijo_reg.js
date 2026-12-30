@@ -11,8 +11,7 @@
                         id_ing_detalle: $('#id_ing_detalle').val(),
                         val_unitario: $('#txt_vrunit_med').val()
                     }, function (he) {
-                        $('#divTamModalReg').removeClass('modal-xl');
-                        $('#divTamModalReg').removeClass('modal-sm');
+                        $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
                         $('#divTamModalReg').addClass('modal-lg');
                         $('#divModalReg').modal('show');
                         $("#divFormsReg").html(he);

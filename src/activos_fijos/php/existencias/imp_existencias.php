@@ -21,7 +21,7 @@ if (isset($_POST['id_area']) && $_POST['id_area']) {
     $where_usr .= " AND HV.id_area=" . $_POST['id_area'];
 }
 
-$where = " WHERE (FG.id_grupo IN (3,4,5) OR FG.af_menor_cuantia=1)";
+$where = " WHERE (FG.id_grupo IN (3,4,5) OR FG.consumo_controlado=1)";
 if (isset($_POST['codigo']) && $_POST['codigo']) {
     $where .= " AND ME.cod_medicamento LIKE '" . $_POST['codigo'] . "%'";
 }
@@ -30,6 +30,9 @@ if (isset($_POST['nombre']) && $_POST['nombre']) {
 }
 if (isset($_POST['id_subgrupo']) && $_POST['id_subgrupo']) {
     $where .= " AND ME.id_subgrupo=" . $_POST['id_subgrupo'];
+}
+if (isset($_POST['es_componente']) && strlen($_POST['es_componente'])) {
+    $where .= " AND ME.es_componente=" . $_POST['es_componente'];
 }
 if (isset($_POST['art_activo']) && $_POST['art_activo']) {
     $where .= " AND ME.estado=1";
@@ -70,16 +73,6 @@ try {
     $rs->closeCursor();
     unset($rs);
 
- $sql = "SELECT SUM(IF(EX.val_total IS NULL,0,EX.val_total)) AS val_total
-        FROM far_medicamentos AS ME
-        INNER JOIN far_subgrupos AS FG ON (FG.id_subgrupo=ME.id_subgrupo)
-        LEFT JOIN (SELECT id_articulo, SUM(valor) AS val_total
-                    FROM acf_hojavida AS HV
-                    $where_usr
-                    GROUP BY id_articulo) AS EX ON (EX.id_articulo=ME.id_med)
-        $where";
-    $rs = $cmd->query($sql);
-    $obj_tot = $rs ? $rs->fetch() : null;
 } catch (PDOException $e) {
     echo $e->getCode() == 2002 ? 'Sin Conexión a Mysql (Error: 2002)' : 'Error: ' . $e->getCode();
 }
@@ -133,6 +126,7 @@ try {
         <tbody style="font-size: 60%;">
             <?php
             $tabla = '';
+            $total = 0;
             foreach ($objs as $obj) {
                 $tabla .=  '<tr class="resaltar"> 
                         <td>' . $obj['id_med'] . '</td>                                                
@@ -144,6 +138,7 @@ try {
                         <td style="text-align:right">' . formato_valor($obj['val_total']) . '</td>  
                         <td style="text-align:right">' . formato_valor($obj['val_ult_compra']) . '</td>                        
                         <td style="text-align:center">' . $obj['estado'] . '</td></tr>';
+                $total += $obj['val_total'];
             }
             echo $tabla;
             ?>
@@ -157,7 +152,7 @@ try {
                     TOTAL:
                 </td>
                 <td style="text-align:right">
-                    <?php echo formato_valor($obj_tot['val_total']); ?>
+                    <?php echo formato_valor($total); ?>
                 </td>
                 <td colspan="2"></td>
             </tr>

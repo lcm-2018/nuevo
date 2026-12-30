@@ -10,13 +10,15 @@ include '../common/cargar_combos.php';
 $cmd = \Config\Clases\Conexion::getConexion();
 
 $id = isset($_POST['id']) ? $_POST['id'] : -1;
-$sql = "SELECT far_medicamentos.*,
-            IF(id_uni=0,unidad,CONCAT(unidad,' (',descripcion,')')) AS unidad_medida
+$sql = "SELECT far_medicamentos.*,far_subgrupos.id_grupo,
+            IF(far_med_unidad.id_uni=0,far_med_unidad.unidad,CONCAT(far_med_unidad.unidad,' (',far_med_unidad.descripcion,')')) AS unidad_medida
         FROM far_medicamentos 
+        INNER JOIN far_subgrupos ON (far_subgrupos.id_subgrupo=far_medicamentos.id_subgrupo)
         LEFT JOIN far_med_unidad ON (far_med_unidad.id_uni=far_medicamentos.id_unidadmedida_2)
         WHERE id_med=" . $id . " LIMIT 1";
 $rs = $cmd->query($sql);
 $obj = $rs ? $rs->fetch() : null;
+$tipo = 2;
 
 if (empty($obj)) {
     $obj = [];
@@ -29,8 +31,12 @@ if (empty($obj)) {
         }
     endfor;
     //Inicializa variable por defecto
-    $obj['estado'] = 1;
+    $obj['es_componente'] = 0;
+    $obj['estado'] = 1;    
+} else {
+    $tipo = in_array($obj['id_grupo'], [3, 4, 5]) ? 2 : 3;
 }
+
 ?>
 
 <div class="px-0">
@@ -60,7 +66,13 @@ if (empty($obj)) {
                     <div class="col-md-2">
                         <label for="sl_subgrp_art" class="small">Subgrupo</label>
                         <select class="form-select form-select-sm bg-input" id="sl_subgrp_art" name="sl_subgrp_art" required>
-                            <?php subgrupo_articulo($cmd, '', $obj['id_subgrupo']) ?>
+                            <?php subgrupo_articulo($cmd, '', $tipo, $obj['id_subgrupo']) ?>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="sl_componente_art" class="small">Es Componente</label>
+                        <select class="form-select form-select-sm bg-input" id="sl_componente_art" name="sl_componente_art">
+                            <?php estados_sino('', $obj['es_componente']) ?>
                         </select>
                     </div>
                     <div class="col-md-2">
@@ -79,7 +91,7 @@ if (empty($obj)) {
                         <label for="txt_unimed_art" class="small">Unidad Medida</label>
                         <input type="text" class="form-control form-control-sm bg-input" id="txt_unimed_art" required value="<?php echo $obj['unidad_medida'] ?>">
                         <input type="hidden" id="id_txt_unimed_art" name="id_txt_unimed_art" value="<?php echo $obj['id_unidadmedida_2'] ?>">
-                    </div>
+                    </div>                    
                     <div class="col-md-2">
                         <label for="sl_estado" class="small">Estado</label>
                         <select class="form-select form-select-sm bg-input" id="sl_estado" name="sl_estado">

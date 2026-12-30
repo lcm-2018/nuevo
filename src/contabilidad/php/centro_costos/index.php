@@ -39,10 +39,10 @@ $content = <<<HTML
             </div>
             <div class="col-md-auto">
                 <button type="button" id="btn_buscar_filtro" class="btn btn-outline-success btn-sm" title="Filtrar">
-                    <i class="fas fa-search fa-lg"></i>
+                    <i class="fas fa-search"></i>
                 </button>
                 <button type="button" id="btn_imprime_filtro" class="btn btn-outline-success btn-sm" title="Imprimir">
-                    <i class="fas fa-print fa-lg"></i>
+                    <i class="fas fa-print"></i>
                 </button>
             </div>
         </div>

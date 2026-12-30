@@ -29,7 +29,7 @@ $obj = $rs ? $rs->fetch() : null;
                 <div class="row mb-2">
                     <div class="col-md-5">
                         <label for="txt_tercero_rem" class="small">Tercero</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_tercero_rem" name="txt_tercero_rem" value="<?php echo $obj['nom_tercero'] ?? '' ?>" readonly>
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_tercero_rem" name="txt_tercero_rem" value="<?php echo $obj['nom_tercero'] ?? '' ?>" readonly>
                     </div>
                     <div class="col-md-3">
                         <label for="sl_estado_rem" class="small">Estado Remision</label>

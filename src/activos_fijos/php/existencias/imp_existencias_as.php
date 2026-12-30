@@ -16,7 +16,7 @@ $idrol = $_SESSION['rol'];
 $id_reporte = $_POST['id_reporte'];
 $titulo = 'REPORTE DE EXISTENCIAS POR ARTICULO - AGRUPADO POR SEDE';
 
-$where = " WHERE HV.estado IN (1,2,3,4) AND (FG.id_grupo IN (3,4,5) OR FG.af_menor_cuantia=1)";
+$where = " WHERE HV.estado IN (1,2,3,4) AND (FG.id_grupo IN (3,4,5) OR FG.consumo_controlado=1)";
 if (isset($_POST['id_sede']) && $_POST['id_sede']) {
     $where .= " AND HV.id_sede=" . $_POST['id_sede'];
 }
@@ -31,6 +31,9 @@ if (isset($_POST['nombre']) && $_POST['nombre']) {
 }
 if (isset($_POST['id_subgrupo']) && $_POST['id_subgrupo']) {
     $where .= " AND ME.id_subgrupo=" . $_POST['id_subgrupo'];
+}
+if (isset($_POST['es_componente']) && strlen($_POST['es_componente'])) {
+    $where .= " AND ME.es_componente=" . $_POST['es_componente'];
 }
 if (isset($_POST['art_activo']) && $_POST['art_activo']) {
     $where .= " AND ME.estado=1";

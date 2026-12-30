@@ -17,8 +17,7 @@
                 className: 'btn btn-success btn-sm shadow',
                 action: function (e, dt, node, config) {
                     $.post("frm_reg_mantenimiento.php", function (he) {
-                        $('#divTamModalForms').removeClass('modal-sm');
-                        $('#divTamModalForms').removeClass('modal-lg');
+                        $('#divTamModalForms').removeClass('modal-sm modal-lg modal-xxl');
                         $('#divTamModalForms').addClass('modal-xl');
                         $('#divModalForms').modal('show');
                         $("#divForms").html(he);
@@ -121,6 +120,7 @@
     $('#tb_mantenimientos').on('click', '.btn_editar', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_mantenimiento.php", { id: id }, function (he) {
+            $('#divTamModalForms').removeClass('modal-sm modal-lg modal-xxl');
             $('#divTamModalForms').addClass('modal-xl');
             $('#divModalForms').modal('show');
             $("#divForms").html(he);
@@ -385,8 +385,7 @@
     $('#divModalBus').on('dblclick', '#tb_activos_fijos tr', function () {
         let data = $('#tb_activos_fijos').DataTable().row(this).data();
         $.post("frm_reg_mantenimiento_detalle.php", { id_acf: data.id_activo_fijo }, function (he) {
-            $('#divTamModalReg').removeClass('modal-sm');
-            $('#divTamModalReg').removeClass('modal-xl');
+            $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
             $('#divTamModalReg').addClass('modal-lg');
             $('#divModalReg').modal('show');
             $("#divFormsReg").html(he);
@@ -396,8 +395,7 @@
     $('#divForms').on('click', '#tb_mantenimientos_detalles .btn_editar', function () {
         let id = $(this).attr('value');
         $.post("frm_reg_mantenimiento_detalle.php", { id: id }, function (he) {
-            $('#divTamModalReg').removeClass('modal-sm');
-            $('#divTamModalReg').removeClass('modal-xl');
+            $('#divTamModalReg').removeClass('modal-sm modal-xl modal-xxl');
             $('#divTamModalReg').addClass('modal-lg');
             $('#divModalReg').modal('show');
             $("#divFormsReg").html(he);

@@ -79,7 +79,7 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                 <div class="row mb-2">
                     <div class="col-md-1">
                         <label for="txt_fec_ing" class="small">Id.</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_ide" name="txt_ide" class="small" value="<?php echo ($id == -1 ? '' : $id) ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_ide" name="txt_ide" class="small" value="<?php echo ($id == -1 ? '' : $id) ?>" readonly="readonly">
                     </div>
                     <div class="col-md-5">
                         <div class="row mb-2">
@@ -103,19 +103,19 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                         <div class="row mb-2">
                             <div class="col-md-3">
                                 <label for="txt_fec_egr" class="small">Fecha egreso</label>
-                                <input type="text" class="form-control form-control-sm bg-input" id="txt_fec_egr" name="txt_fec_egr" class="small" value="<?php echo $obj['fec_egreso'] ?>" readonly="readonly">
+                                <input type="text" class="form-control form-control-sm bg-light" id="txt_fec_egr" name="txt_fec_egr" class="small" value="<?php echo $obj['fec_egreso'] ?>" readonly="readonly">
                             </div>
                             <div class="col-md-3">
                                 <label for="txt_hor_egr" class="small">Hora egreso</label>
-                                <input type="text" class="form-control form-control-sm bg-input" id="txt_hor_egr" name="txt_hor_egr" class="small" value="<?php echo $obj['hor_egreso'] ?>" readonly="readonly">
+                                <input type="text" class="form-control form-control-sm bg-light" id="txt_hor_egr" name="txt_hor_egr" class="small" value="<?php echo $obj['hor_egreso'] ?>" readonly="readonly">
                             </div>
                             <div class="col-md-3">
                                 <label for="txt_num_egr" class="small">No. egreso</label>
-                                <input type="text" class="form-control form-control-sm bg-input" id="txt_num_egr" name="txt_num_egr" class="small" value="<?php echo $obj['num_egreso'] ?>" readonly="readonly">
+                                <input type="text" class="form-control form-control-sm bg-light" id="txt_num_egr" name="txt_num_egr" class="small" value="<?php echo $obj['num_egreso'] ?>" readonly="readonly">
                             </div>
                             <div class="col-md-3">
                                 <label for="txt_est_egr" class="small">Estado egreso</label>
-                                <input type="text" class="form-control form-control-sm bg-input" id="txt_est_egr" name="txt_est_egr" class="small" value="<?php echo $obj['nom_estado'] ?>" readonly="readonly">
+                                <input type="text" class="form-control form-control-sm bg-light" id="txt_est_egr" name="txt_est_egr" class="small" value="<?php echo $obj['nom_estado'] ?>" readonly="readonly">
                             </div>
                         </div>
                     </div>
@@ -128,7 +128,7 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                     </div>
                     <div class="col-md-1">
                         <label for="txt_num_egr_tipo" class="small">No. Tipo Egr.</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_num_egr_tipo" name="txt_num_egr_tipo" class="small" value="<?php echo $obj['num_egreso_tipo'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_num_egr_tipo" name="txt_num_egr_tipo" class="small" value="<?php echo $obj['num_egreso_tipo'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-3">
                         <label for="sl_centrocosto" class="small">Centro de Costo</label>
@@ -158,7 +158,7 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                 <div class="row border p-2 my-2 mx-0" id="divConPedido" <?php echo $obj['con_pedido'] == 1 ? '' : 'style="display: none;"' ?>>
                     <div class="col-md-1">
                         <label for="txt_id_pedido" class="small">Id. Pedido</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_id_pedido" name="txt_id_pedido" class="small" value="<?php echo $obj['id_pedido'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_id_pedido" name="txt_id_pedido" class="small" value="<?php echo $obj['id_pedido'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-6">
                         <div class="row mb-2">
@@ -184,7 +184,7 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                 <div class="row border p-2 my-2 mx-0" id="divDevFianza" <?php echo $obj['dev_fianza'] == 1 ? '' : 'style="display: none;"' ?>>
                     <div class="col-md-1">
                         <label for="txt_id_ingreso" class="small">Id. Ingreso</label>
-                        <input type="text" class="form-control form-control-sm bg-input" id="txt_id_ingreso" name="txt_id_ingreso" class="small" value="<?php echo $obj['id_ingreso'] ?>" readonly="readonly">
+                        <input type="text" class="form-control form-control-sm bg-light" id="txt_id_ingreso" name="txt_id_ingreso" class="small" value="<?php echo $obj['id_ingreso'] ?>" readonly="readonly">
                     </div>
                     <div class="col-md-6">
                         <div class="row mb-2">
@@ -209,8 +209,8 @@ $imprimir = $id != -1 ? '' : 'disabled="disabled"';
                 </div>
                 <div class="row mb-2">
                     <div class="col-md-12">
-                        <label for="txt_det_egr" class="small">Detalle</label>
-                        <textarea class="form-control" id="txt_det_egr" name="txt_det_egr" rows="2"><?php echo $obj['detalle'] ?></textarea>
+                        <label for="txt_det_egr" class="small">DETALLE</label>
+                        <textarea class="form-control form-control-sm bg-input" id="txt_det_egr" name="txt_det_egr" rows="2"><?php echo $obj['detalle'] ?></textarea>
                     </div>
                 </div>
             </form>

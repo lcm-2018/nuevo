@@ -34,7 +34,8 @@ try {
     $rs = $cmd->query($sql);
     $obj_e = $rs ? $rs->fetch() : null;
 
-    $sql = "SELECT HV.placa,FM.nom_medicamento AS nom_articulo,HV.des_activo,TD.observacion,
+    $sql = "SELECT HV.placa,FM.nom_medicamento AS nom_articulo,HV.des_activo,TD.observacion,TD.id_detalle_pri,
+                IF(TD.id_detalle_pri IS NULL,CONCAT('P-',TD.id_traslado_detalle),CONCAT('c-',TD.id_detalle_pri)) AS equipo,
                 CASE TD.estado_general WHEN 1 THEN 'BUENO' WHEN 2 THEN 'REGULAR' WHEN 3 THEN 'MALO' WHEN 4 THEN 'SIN SERVICIO' END AS estado_general
             FROM acf_traslado_detalle AS TD
             INNER JOIN acf_hojavida AS HV ON (HV.id_activo_fijo = TD.id_activo_fijo)
@@ -122,6 +123,7 @@ try {
     <table style="width:100% !important">
         <thead style="font-size:60%">
             <tr style="background-color:#CED3D3; color:#000000; text-align:center">
+                <th>Equipo</th>
                 <th>Placa</th>
                 <th>Articulo</th>
                 <th>Activo Fijo</th>
@@ -134,6 +136,7 @@ try {
             $tabla = '';
             foreach ($obj_ds as $obj) {
                 $tabla .=  '<tr class="resaltar"> 
+                        <td>' . ($obj['id_detalle_pri'] ? str_repeat('&nbsp', 5) . $obj['equipo'] : $obj['equipo']) . '</td>
                         <td>' . $obj['placa'] . '</td>
                         <td style="text-align:left">' . mb_strtoupper($obj['nom_articulo']) . '</td>   
                         <td style="text-align:left">' . mb_strtoupper($obj['des_activo'] ?? '') . '</td>   
@@ -146,7 +149,7 @@ try {
         <tfoot style="font-size:60%">
             <tr style="background-color:#CED3D3; color:#000000">
                 <td>TOTAL REGISTROS:<?php echo is_array($obj_ds) ? count($obj_ds) : 0; ?> </td>
-                <td colspan="4"></td>
+                <td colspan="5"></td>
             </tr>
         </tfoot>
     </table>
